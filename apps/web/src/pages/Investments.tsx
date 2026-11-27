@@ -106,16 +106,16 @@ export function InvestmentsPage() {
       <section><h2 className="mb-1 font-medium">Positions</h2>
         {open.length === 0 ? <p className="text-slate-500">No positions yet. Add an instrument, then record a buy.</p> : (
           <div className="overflow-x-auto"><table className="w-full text-sm">
-            <thead><tr className="text-left text-xs text-slate-500"><th>Account</th><th>Symbol</th><th className="text-right">Qty</th><th className="text-right">Cost</th><th className="text-right">Price</th><th className="text-right">Value</th><th className="text-right">Unrealized</th><th className="text-right">Realized</th><th className="text-right">Dividends</th></tr></thead>
+            <thead><tr className="text-start text-xs text-slate-500"><th>Account</th><th>Symbol</th><th className="text-end">Qty</th><th className="text-end">Cost</th><th className="text-end">Price</th><th className="text-end">Value</th><th className="text-end">Unrealized</th><th className="text-end">Realized</th><th className="text-end">Dividends</th></tr></thead>
             <tbody>{open.map((p) => (
               <tr key={`${p.accountId}${p.instrumentId}`} className="border-t border-slate-200 tabular-nums dark:border-slate-800">
-                <td>{p.accountName}</td><td className="font-medium">{p.symbol}</td><td className="text-right">{trim(p.quantity)}</td>
-                <td className="text-right">{money(p.costBasis, p.accountCurrency)}</td>
-                <td className="text-right" title={p.priceDate ?? ''}>{p.price ? trim(p.price) : '—'}</td>
-                <td className="text-right">{money(p.marketValue, p.accountCurrency)}</td>
-                <td className={`text-right ${pnlClass(p.unrealizedPnl)}`}>{money(p.unrealizedPnl, p.accountCurrency)}{p.unrealizedPct ? ` (${p.unrealizedPct}%)` : ''}</td>
-                <td className={`text-right ${pnlClass(p.realizedPnl)}`}>{money(p.realizedPnl, p.accountCurrency)}</td>
-                <td className="text-right">{money(p.dividends, p.accountCurrency)}</td>
+                <td>{p.accountName}</td><td className="font-medium">{p.symbol}</td><td className="text-end">{trim(p.quantity)}</td>
+                <td className="text-end">{money(p.costBasis, p.accountCurrency)}</td>
+                <td className="text-end" title={p.priceDate ?? ''}>{p.price ? trim(p.price) : '—'}</td>
+                <td className="text-end">{money(p.marketValue, p.accountCurrency)}</td>
+                <td className={`text-end ${pnlClass(p.unrealizedPnl)}`}>{money(p.unrealizedPnl, p.accountCurrency)}{p.unrealizedPct ? ` (${p.unrealizedPct}%)` : ''}</td>
+                <td className={`text-end ${pnlClass(p.realizedPnl)}`}>{money(p.realizedPnl, p.accountCurrency)}</td>
+                <td className="text-end">{money(p.dividends, p.accountCurrency)}</td>
               </tr>))}</tbody>
           </table></div>
         )}

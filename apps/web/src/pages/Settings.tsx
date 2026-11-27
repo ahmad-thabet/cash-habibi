@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError, type User } from '../api';
+import { LANGS, setLanguage, type Lang } from '../i18n';
 
 interface Flags { fxFrankfurter: boolean; fxErapi: boolean; priceYahoo: boolean; priceCoingecko: boolean; lockedOff: string[] }
 interface Channel { id: string; type: 'webhook' | 'ntfy' | 'email'; isActive: boolean; config: Record<string, string | undefined>; hasSecret: boolean }
@@ -121,11 +123,25 @@ function Channels() {
   );
 }
 
+function LanguagePicker() {
+  const { t, i18n } = useTranslation();
+  return (
+    <section className={card}>
+      <label className="block text-sm font-medium">{t('language')}
+        <select className={box} value={i18n.language} onChange={(e) => void setLanguage(e.target.value as Lang)}>
+          {Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </label>
+    </section>
+  );
+}
+
 export function SettingsPage() {
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<User & { totpEnabled?: boolean }>('GET', '/me') });
   return (
     <div className="space-y-4 p-4">
       <h1 className="text-2xl font-semibold">Settings</h1>
+      <LanguagePicker />
       {me.data ? <TwoFactor user={me.data} /> : null}
       <Channels />
       <Providers />

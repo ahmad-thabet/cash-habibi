@@ -47,7 +47,7 @@ export function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
         />
         {needCode ? (
-          <Field label="Two-factor code or recovery code" autoComplete="one-time-code" required value={totp} onChange={(e) => setTotp(e.target.value)} />
+          <Field label={t('twoFactorCode')} autoComplete="one-time-code" required value={totp} onChange={(e) => setTotp(e.target.value)} />
         ) : null}
         {login.error && !(login.error instanceof ApiError && login.error.message === 'Two-factor code required') ? (
           <p role="alert" className="text-sm text-red-600">

@@ -79,7 +79,7 @@ export function ImportPage() {
         <section className="space-y-3">
           <h2 className="font-medium">2. Review</h2>
           <p className="text-sm">{preview.summary.willImport} will import, {preview.summary.duplicates} duplicates skipped, {preview.summary.errors} rows with errors (skipped).</p>
-          <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left text-xs text-slate-500"><th>Line</th><th>Date</th><th>Description</th><th className="text-end">Amount</th><th>Status</th></tr></thead>
+          <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-start text-xs text-slate-500"><th>Line</th><th>Date</th><th>Description</th><th className="text-end">Amount</th><th>Status</th></tr></thead>
             <tbody>{preview.rows.map((r) => (
               <tr key={r.line} className="border-t border-slate-200 dark:border-slate-800">
                 <td>{r.line}</td><td>{r.postedDate ?? ''}</td><td>{r.description}</td>

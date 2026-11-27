@@ -68,7 +68,7 @@ export function ReportsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
-        <h1 className="mr-auto text-xl font-semibold">Reports</h1>
+        <h1 className="me-auto text-xl font-semibold">Reports</h1>
         <label className="text-sm">From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={box} /></label>
         <label className="text-sm">To<input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={box} /></label>
       </div>
@@ -85,9 +85,9 @@ export function ReportsPage() {
       </section>
 
       <section><h2 className="mb-1 font-medium">Cash flow</h2>
-        <table className="w-full text-sm tabular-nums"><thead><tr className="text-left text-xs text-slate-500"><th>Month</th><th className="text-right">Income</th><th className="text-right">Expense</th><th className="text-right">Net</th></tr></thead>
-          <tbody>{(flow.data?.months ?? []).map((r) => <tr key={r.month} className="border-t border-slate-200 dark:border-slate-800"><td>{r.month}</td><td className="text-right">{m(r.income)}</td><td className="text-right">{m(r.expense)}</td><td className="text-right">{m(r.net)}</td></tr>)}</tbody>
-          {flow.data && <tfoot><tr className="border-t border-slate-300 font-medium"><td>Total</td><td className="text-right">{m(flow.data.totals.income)}</td><td className="text-right">{m(flow.data.totals.expense)}</td><td className="text-right">{m(flow.data.totals.net)}</td></tr></tfoot>}
+        <table className="w-full text-sm tabular-nums"><thead><tr className="text-start text-xs text-slate-500"><th>Month</th><th className="text-end">Income</th><th className="text-end">Expense</th><th className="text-end">Net</th></tr></thead>
+          <tbody>{(flow.data?.months ?? []).map((r) => <tr key={r.month} className="border-t border-slate-200 dark:border-slate-800"><td>{r.month}</td><td className="text-end">{m(r.income)}</td><td className="text-end">{m(r.expense)}</td><td className="text-end">{m(r.net)}</td></tr>)}</tbody>
+          {flow.data && <tfoot><tr className="border-t border-slate-300 font-medium"><td>Total</td><td className="text-end">{m(flow.data.totals.income)}</td><td className="text-end">{m(flow.data.totals.expense)}</td><td className="text-end">{m(flow.data.totals.net)}</td></tr></tfoot>}
         </table>
         <p className="mt-1 text-xs text-slate-500">Transfers, investment cash legs and adjustments are not counted.</p>
       </section>
@@ -95,10 +95,10 @@ export function ReportsPage() {
       <section><div className="mb-1 flex items-center gap-2"><h2 className="font-medium">Spending by</h2>
         <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as typeof groupBy)} className="rounded-md border border-slate-300 px-2 py-0.5 text-sm dark:border-slate-700 dark:bg-slate-900">
           {['category', 'month', 'tag', 'payee'].map((g) => <option key={g}>{g}</option>)}</select>
-        <span className="ml-auto text-sm tabular-nums">Total {m(spend.data?.total ?? null)}{spend.data?.incomplete ? ' (incomplete)' : ''}</span></div>
+        <span className="ms-auto text-sm tabular-nums">Total {m(spend.data?.total ?? null)}{spend.data?.incomplete ? ' (incomplete)' : ''}</span></div>
         {(spend.data?.items.length ?? 0) === 0 ? <p className="text-slate-500">No spending in this range.</p> : (
           <table className="w-full text-sm tabular-nums"><tbody>{spend.data!.items.map((i) => (
-            <tr key={i.key ?? i.name} className="border-t border-slate-200 dark:border-slate-800"><td className={i.parentId ? 'pl-4 text-slate-600' : ''}>{i.name}</td><td className="text-right">{m(i.total)}</td></tr>))}</tbody></table>
+            <tr key={i.key ?? i.name} className="border-t border-slate-200 dark:border-slate-800"><td className={i.parentId ? 'ps-4 text-slate-600' : ''}>{i.name}</td><td className="text-end">{m(i.total)}</td></tr>))}</tbody></table>
         )}
         {groupBy === 'tag' && <p className="mt-1 text-xs text-slate-500">A transaction with several tags counts under each one.</p>}
       </section>
