@@ -35,3 +35,19 @@ Separators:
 Reference column (external id):
 Quirks:
 ```
+
+## Worked example
+
+A bank exports semicolon-separated files with two preamble lines, `Booking date` as `DD/MM/YYYY`, a `Details` column, separate `Debit` and `Credit` columns, and European decimals (`1.234,56`):
+
+```
+{
+  "delimiter": ";", "skipRows": 2, "hasHeader": true,
+  "dateColumn": "Booking date", "dateFormat": "DD/MM/YYYY",
+  "descriptionColumn": "Details",
+  "debitColumn": "Debit", "creditColumn": "Credit",
+  "decimalSeparator": ",", "thousandsSeparator": "."
+}
+```
+
+Use Preview first. If rows show as errors, the reason column says which field failed to parse.
