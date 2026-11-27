@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
 FROM node:22-alpine AS build
+ENV CI=true
 RUN corepack enable
 WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json tsconfig.base.json ./
@@ -10,17 +11,25 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --froze
 COPY packages packages
 COPY apps apps
 RUN pnpm --filter @ledger/core build && pnpm --filter @ledger/api build && pnpm --filter @ledger/web build
-RUN pnpm --filter @ledger/api deploy --prod --legacy /out
+# Keep production dependencies of the API only; the web app is already built to static files.
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile --prod --filter @ledger/api...
 
 FROM node:22-alpine
-ENV NODE_ENV=production PORT=3000 WEB_DIST=/app/web
-RUN addgroup -S ledger && adduser -S ledger -G ledger
+ENV NODE_ENV=production PORT=3000
 WORKDIR /app
-COPY --from=build /out /app
-COPY --from=build /repo/apps/api/dist /app/dist
-COPY --from=build /repo/apps/api/drizzle /app/drizzle
-COPY --from=build /repo/apps/web/dist /app/web
+COPY --from=build /repo/node_modules ./node_modules
+COPY --from=build /repo/packages/core/package.json ./packages/core/package.json
+COPY --from=build /repo/packages/core/dist ./packages/core/dist
+COPY --from=build /repo/packages/core/node_modules ./packages/core/node_modules
+COPY --from=build /repo/apps/api/package.json ./apps/api/package.json
+COPY --from=build /repo/apps/api/dist ./apps/api/dist
+COPY --from=build /repo/apps/api/drizzle ./apps/api/drizzle
+COPY --from=build /repo/apps/api/node_modules ./apps/api/node_modules
+COPY --from=build /repo/apps/web/dist ./apps/web/dist
+ENV WEB_DIST=/app/apps/web/dist
+RUN addgroup -S ledger && adduser -S ledger -G ledger
 USER ledger
+WORKDIR /app/apps/api
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=3s --retries=5 CMD wget -qO- http://127.0.0.1:3000/healthz || exit 1
 CMD ["node", "dist/main.js"]
