@@ -7,9 +7,9 @@ import { LANGS, setLanguage, type Lang } from '../i18n';
 interface Flags { fxFrankfurter: boolean; fxErapi: boolean; priceYahoo: boolean; priceCoingecko: boolean; lockedOff: string[] }
 interface Channel { id: string; type: 'webhook' | 'ntfy' | 'email'; isActive: boolean; config: Record<string, string | undefined>; hasSecret: boolean }
 
-const box = 'mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-900';
-const btn = 'rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50';
-const card = 'space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800';
+const box = 'mt-1 block w-full rounded-lg border border-edge/60 bg-panel px-2 py-1.5 text-zinc-100 outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20';
+const btn = 'rounded-lg bg-brand-deep px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand disabled:opacity-50';
+const card = 'space-y-3 glass-panel rounded-2xl p-5';
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Failed');
 
 const PROVIDERS = ['fxFrankfurter', 'fxErapi', 'priceYahoo', 'priceCoingecko'] as const;
@@ -23,7 +23,7 @@ function Providers() {
   return (
     <section className={card}>
       <h2 className="text-lg font-semibold">{t('dataProviders')}</h2>
-      <p className="text-sm text-slate-500">{t('providersHelp')}</p>
+      <p className="text-sm text-zinc-500">{t('providersHelp')}</p>
       {PROVIDERS.map((k) => (
         <label key={k} className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={flags.data?.[k] ?? false} disabled={!flags.data || flags.data.lockedOff.includes(k) || patch.isPending} onChange={(e) => patch.mutate({ [k]: e.target.checked })} />
@@ -32,7 +32,7 @@ function Providers() {
       ))}
       <button className={btn} disabled={refresh.isPending} onClick={() => refresh.mutate()}>{t('refreshRates')}</button>
       {refresh.data ? <p className="text-sm">{t('ratesUpdated', { count: Object.keys(refresh.data.updated).length })}{refresh.data.missing.length ? t('ratesMissing', { list: refresh.data.missing.join(', ') }) : ''}</p> : null}
-      {refresh.error ? <p role="alert" className="text-sm text-red-600">{msg(refresh.error)}</p> : null}
+      {refresh.error ? <p role="alert" className="text-sm text-crit">{msg(refresh.error)}</p> : null}
     </section>
   );
 }
@@ -55,7 +55,7 @@ function TwoFactor({ user }: { user: User & { totpEnabled?: boolean } }) {
       {codes ? (
         <div>
           <p className="text-sm">{t('saveRecovery')}</p>
-          <pre className="mt-2 rounded bg-slate-100 p-2 text-sm dark:bg-slate-900">{codes.join('\n')}</pre>
+          <pre className="mt-2 rounded-lg bg-panel p-3 font-mono text-sm bg-panel">{codes.join('\n')}</pre>
           <button className={btn} onClick={() => setCodes(null)}>{t('savedThem')}</button>
         </div>
       ) : user.totpEnabled ? (
@@ -68,15 +68,15 @@ function TwoFactor({ user }: { user: User & { totpEnabled?: boolean } }) {
       ) : setup ? (
         <div className="space-y-2">
           <p className="text-sm">{t('addKeyHelp')}</p>
-          <code className="block break-all rounded bg-slate-100 p-2 text-sm dark:bg-slate-900">{setup.secret}</code>
-          <a className="text-sm text-emerald-700 underline" href={setup.otpauthUrl}>{t('openAuthApp')}</a>
+          <code className="block break-all rounded-lg bg-panel p-3 font-mono text-sm bg-panel">{setup.secret}</code>
+          <a className="text-sm text-ok underline" href={setup.otpauthUrl}>{t('openAuthApp')}</a>
           <input className={box} inputMode="numeric" placeholder={t('sixDigit')} value={code} onChange={(e) => setCode(e.target.value)} />
           <button className={btn} disabled={!code || enable.isPending} onClick={() => enable.mutate()}>{t('turnOn')}</button>
         </div>
       ) : (
         <button className={btn} disabled={start.isPending} onClick={() => start.mutate()}>{t('setUp2fa')}</button>
       )}
-      {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-crit">{error}</p> : null}
     </section>
   );
 }
@@ -98,15 +98,15 @@ function Channels() {
   return (
     <section className={card}>
       <h2 className="text-lg font-semibold">{t('reminders')}</h2>
-      <p className="text-sm text-slate-500">{t('remindersHelp')}</p>
+      <p className="text-sm text-zinc-500">{t('remindersHelp')}</p>
       <ul className="space-y-2">
         {(list.data ?? []).map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
             <span className="font-medium">{c.type}</span>
-            <span className="text-slate-500">{c.config.url ?? c.config.topic ?? c.config.to}</span>
+            <span className="text-zinc-500">{c.config.url ?? c.config.topic ?? c.config.to}</span>
             <button className="underline" onClick={() => toggle.mutate(c)}>{c.isActive ? t('pause') : t('resume')}</button>
             <button className="underline" onClick={() => test.mutate(c.id)}>{t('sendTest')}</button>
-            <button className="underline text-red-700" onClick={() => del.mutate(c.id)}>{t('delete')}</button>
+            <button className="underline text-crit" onClick={() => del.mutate(c.id)}>{t('delete')}</button>
             {tested[c.id] ? <span>{tested[c.id]}</span> : null}
           </li>
         ))}
@@ -118,7 +118,7 @@ function Channels() {
         {fields[type].map((k) => <input key={k} className={box} placeholder={t(`fld_${k}`)} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} />)}
         <button className={btn} disabled={add.isPending} onClick={() => add.mutate()}>{t('addChannel')}</button>
       </div>
-      {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-crit">{error}</p> : null}
     </section>
   );
 }
@@ -141,7 +141,7 @@ export function SettingsPage() {
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<User & { totpEnabled?: boolean }>('GET', '/me') });
   return (
     <div className="space-y-4 p-4">
-      <h1 className="text-2xl font-semibold">{t('settingsTitle')}</h1>
+      <h1 className="text-2xl font-bold text-white">{t('settingsTitle')}</h1>
       <LanguagePicker />
       {me.data ? <TwoFactor user={me.data} /> : null}
       <Channels />

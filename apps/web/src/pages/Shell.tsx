@@ -1,12 +1,71 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, Outlet, useNavigate } from '@tanstack/react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
+import { flushSync } from 'react-dom';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, resetCsrf } from '../api';
+import { LANGS, setLanguage, type Lang } from '../i18n';
+import type { Dashboard } from './data';
+
+type WithVT = Document & { startViewTransition?: (cb: () => void) => void };
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={d} />
+    </svg>
+  );
+}
+
+const ICONS = {
+  dashboard: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
+  accounts: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h4',
+  transactions: 'M7 10l-4 4 4 4M3 14h14M17 6l4 4-4 4M21 10H7',
+  scheduled: 'M8 2v4M16 2v4M3 8h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 12v4l2 2',
+  investments: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  reports: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
+  import: 'M12 3v12M7 10l5 5 5-5M4 21h16',
+};
+
+function Logo() {
+  return (
+    <Link to="/" className="flex items-center gap-3 px-2">
+      <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand to-brand-deep shadow-lg shadow-brand/30">
+        <svg viewBox="0 0 24 24" className="size-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+          <path d="M5 19V9M10 19V5M15 19v-7M20 19H4" />
+        </svg>
+      </span>
+      <span className="text-lg font-bold tracking-tight text-white">ledger</span>
+    </Link>
+  );
+}
+
+function useOnline(): boolean {
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
+    return () => {
+      window.removeEventListener('online', up);
+      window.removeEventListener('offline', down);
+    };
+  }, []);
+  return online;
+}
 
 export function Shell({ email }: { email: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [drawer, setDrawer] = useState(false);
+  const [q, setQ] = useState('');
+  const online = useOnline();
+  const dash = useQuery({ queryKey: ['dashboard'], queryFn: () => api<Dashboard>('GET', '/dashboard') });
+  const attention = (dash.data?.needsReviewCount ?? 0) + (dash.data?.overdueCount ?? 0);
   const logout = useMutation({
     mutationFn: () => api<void>('POST', '/auth/logout'),
     onSuccess: async () => {
@@ -15,26 +74,186 @@ export function Shell({ email }: { email: string }) {
       await navigate({ to: '/login' });
     },
   });
-  const link = 'rounded-md px-3 py-1 text-sm hover:bg-slate-100 dark:hover:bg-slate-800';
-  return (
-    <div className="mx-auto max-w-4xl p-4">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-        <nav className="flex flex-wrap gap-1">
-          <Link to="/" className={link} activeProps={{ className: 'font-semibold' }} activeOptions={{ exact: true }}>{t('navDashboard')}</Link>
-          <Link to="/accounts" className={link} activeProps={{ className: 'font-semibold' }}>{t('navAccounts')}</Link>
-          <Link to="/transactions" className={link} activeProps={{ className: 'font-semibold' }}>{t('navTransactions')}</Link>
-          <Link to="/scheduled" className={link} activeProps={{ className: 'font-semibold' }}>{t('navScheduled')}</Link>
-          <Link to="/investments" className={link} activeProps={{ className: 'font-semibold' }}>{t('navInvestments')}</Link>
-          <Link to="/reports" className={link} activeProps={{ className: 'font-semibold' }}>{t('navReports')}</Link>
-          <Link to="/settings" className={link} activeProps={{ className: 'font-semibold' }}>{t('navSettings')}</Link>
-          <Link to="/import" className={link} activeProps={{ className: 'font-semibold' }}>{t('navImport')}</Link>
-        </nav>
-        <div className="flex items-center gap-3 text-sm text-slate-500">
-          <span>{email}</span>
-          <button onClick={() => logout.mutate()} className="rounded-md border border-slate-300 px-3 py-1 dark:border-slate-700">{t('signOut')}</button>
+
+  const vtGo = (to: string) => (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    const doc = document as WithVT;
+    if (!doc.startViewTransition) return;
+    e.preventDefault();
+    setDrawer(false);
+    doc.startViewTransition(() => {
+      flushSync(() => {
+        void navigate({ to });
+      });
+    });
+  };
+
+  const search = (e: React.FormEvent) => {
+    e.preventDefault();
+    const term = q.trim();
+    void navigate({ to: '/transactions', search: term ? { q: term } : {} });
+    setQ('');
+  };
+
+  const nav: { to: string; label: string; icon: string; badge?: number }[] = [
+    { to: '/', label: t('navDashboard'), icon: ICONS.dashboard },
+    { to: '/accounts', label: t('navAccounts'), icon: ICONS.accounts },
+    { to: '/transactions', label: t('navTransactions'), icon: ICONS.transactions },
+    { to: '/scheduled', label: t('navScheduled'), icon: ICONS.scheduled, badge: attention },
+    { to: '/investments', label: t('navInvestments'), icon: ICONS.investments },
+    { to: '/reports', label: t('navReports'), icon: ICONS.reports },
+    { to: '/settings', label: t('navSettings'), icon: ICONS.settings },
+    { to: '/import', label: t('navImport'), icon: ICONS.import },
+  ];
+
+  const navList = (
+    <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
+      {nav.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          onClick={vtGo(item.to)}
+          activeOptions={{ exact: item.to === '/' }}
+          className="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white"
+          activeProps={{ className: 'bg-brand/10 text-white shadow-[0_0_24px_rgba(59,130,246,0.18)]' }}
+        >
+          <span className="absolute inset-s-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-brand opacity-0 transition group-data-[status=active]:opacity-100" />
+          <Icon d={item.icon} />
+          <span className="flex-1">{item.label}</span>
+          {item.badge ? (
+            <span className="rounded-full bg-crit/90 px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+              {item.badge}
+            </span>
+          ) : null}
+        </Link>
+      ))}
+    </nav>
+  );
+
+  const profile = (
+    <div className="border-t border-edge/40 p-4">
+      <div className="flex items-center gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand/15 text-sm font-bold text-brand">
+          {email.slice(0, 1).toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-zinc-200">{email}</p>
+          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">{t('ownerRole')}</p>
         </div>
-      </header>
-      <main className="py-4"><Outlet /></main>
+        <button
+          onClick={() => logout.mutate()}
+          aria-label={t('signOut')}
+          title={t('signOut')}
+          className="rounded-lg border border-edge/60 p-2 text-zinc-400 transition hover:border-crit/60 hover:text-crit"
+        >
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen">
+      {/* Desktop sidebar */}
+      <aside className="vt-nav sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col border-e border-edge/40 bg-panel/60 lg:flex">
+        <div className="px-4 pb-2 pt-5">
+          <Logo />
+        </div>
+        {navList}
+        {profile}
+      </aside>
+
+      {/* Mobile drawer */}
+      {drawer ? (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setDrawer(false)} />
+          <aside className="vt-nav absolute inset-y-0 start-0 flex w-[280px] flex-col border-e border-edge/40 bg-panel">
+            <div className="flex items-center justify-between px-4 pb-2 pt-5">
+              <Logo />
+              <button onClick={() => setDrawer(false)} aria-label={t('closeMenu')} className="rounded-lg p-2 text-zinc-400 hover:text-white">
+                <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                  <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+            {navList}
+            {profile}
+          </aside>
+        </div>
+      ) : null}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Toolbar */}
+        <header className="vt-toolbar sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-edge/40 bg-ink/80 px-4 backdrop-blur-md">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              onClick={() => setDrawer(true)}
+              aria-label={t('openMenu')}
+              className="rounded-lg border border-edge/60 p-2 text-zinc-400 transition hover:text-white lg:hidden"
+            >
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <form onSubmit={search} role="search" className="hidden sm:block">
+              <div className="relative">
+                <svg viewBox="0 0 24 24" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+                <input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  aria-label={t('searchGlobal')}
+                  placeholder={t('searchGlobal')}
+                  className="w-60 rounded-lg border border-edge/40 bg-panel py-2 pe-3 ps-9 text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20 xl:w-96"
+                />
+              </div>
+            </form>
+            {/* Language pill switcher */}
+            <div className="flex scale-90 items-center rounded-full border border-edge/60 bg-panel p-1 sm:scale-100" role="group" aria-label={t('langSwitch')}>
+              {(Object.keys(LANGS) as Lang[]).map((lng) => (
+                <button
+                  key={lng}
+                  onClick={() => void setLanguage(lng)}
+                  aria-pressed={i18n.language === lng}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold uppercase transition ${
+                    i18n.language === lng ? 'bg-brand-deep text-white' : 'text-zinc-500 hover:text-white'
+                  }`}
+                >
+                  {lng === 'ar' ? 'ع' : lng}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className={`hidden items-center gap-2 font-mono text-xs tracking-wider sm:flex ${online ? 'text-ok' : 'text-crit'}`}>
+              <span className={`inline-block size-1.5 rounded-full bg-current ${online ? '' : 'status-pulse'}`} />
+              {online ? t('statusLive') : t('statusOffline')}
+            </span>
+            <Link
+              to="/scheduled"
+              onClick={vtGo('/scheduled')}
+              aria-label={t('notifications')}
+              className="relative rounded-lg border border-edge/60 p-2 text-zinc-400 transition hover:text-white"
+            >
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+              </svg>
+              {attention > 0 ? <span className="pulse-dot absolute -end-0.5 -top-0.5 size-2 rounded-full bg-brand" /> : null}
+            </Link>
+          </div>
+        </header>
+
+        {/* Workspace */}
+        <main className="vt-main min-w-0 flex-1">
+          <div key={pathname} className="page-enter mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
+            <Outlet />
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

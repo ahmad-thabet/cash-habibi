@@ -1,9 +1,158 @@
 @import 'tailwindcss';
-@custom-variant dark (@media (prefers-color-scheme: dark));
 
-:root { color-scheme: light dark; }
-body { @apply bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100; }
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Industrial Dark palette */
+  --color-ink: #09090b;
+  --color-panel: #18181b;
+  --color-edge: #3f3f46;
+  --color-brand: #3b82f6;
+  --color-brand-deep: #2563eb;
+  --color-ok: #10b981;
+  --color-warn: #f97316;
+  --color-crit: #ef4444;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-ink font-sans text-zinc-200 antialiased;
+}
 
 /* Numbers and signs stay left-to-right inside a right-to-left page, or "-12.50" renders as "12.50-". */
-[dir='rtl'] .tabular-nums { direction: ltr; unicode-bidi: isolate; }
-[dir='rtl'] .tabular-nums.text-end { text-align: left; }
+[dir='rtl'] .tabular-nums {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir='rtl'] .tabular-nums.text-end {
+  text-align: left;
+}
+
+/* Glassmorphism panel: the spec's surface card. */
+@utility glass-panel {
+  background: rgb(24 24 27 / 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgb(63 63 70 / 0.4);
+}
+
+/* 4px scrollbars, zinc track and thumb. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3f3f46 #18181b;
+}
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: #18181b;
+}
+::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 4px;
+}
+
+/* View Transitions: persistent chrome keeps its identity, the root cross-fades in 0.25s. */
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes vt-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+::view-transition-old(root) {
+  animation: 0.25s ease-in-out both vt-fade-out;
+}
+::view-transition-new(root) {
+  animation: 0.25s ease-in-out both vt-fade-in;
+}
+.vt-nav {
+  view-transition-name: main-nav;
+}
+.vt-toolbar {
+  view-transition-name: toolbar;
+}
+.vt-main {
+  view-transition-name: main-content;
+}
+
+/* 0.25s content fade for route changes (and as the no-ViewTransition fallback). */
+@keyframes page-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-enter {
+  animation: page-fade 0.25s ease-in-out both;
+}
+
+/* Toast slide-in from the right. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.toast-enter {
+  animation: toast-in 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+/* Blue pulse for the notification dot. */
+@keyframes pulse-dot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(59 130 246 / 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(59 130 246 / 0);
+  }
+}
+.pulse-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+/* Status pulse for critical/attention states. */
+@keyframes status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.status-pulse {
+  animation: status-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .toast-enter,
+  .pulse-dot,
+  .status-pulse {
+    animation: none;
+  }
+}

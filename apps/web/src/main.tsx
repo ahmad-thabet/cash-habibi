@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { fetchMe } from './api';
 import './i18n';
 import './index.css';
+import { ToastProvider } from './toast';
 import { AccountsPage } from './pages/Accounts';
 import { DashboardPage } from './pages/Dashboard';
 import { ImportPage } from './pages/Import';
@@ -49,7 +50,13 @@ const routeTree = root.addChildren([
     return shell.addChildren([
       createRoute({ getParentRoute: () => shell, path: '/', component: Dash }),
       createRoute({ getParentRoute: () => shell, path: '/accounts', component: AccountsPage }),
-      createRoute({ getParentRoute: () => shell, path: '/transactions', component: TransactionsPage }),
+      createRoute({
+        getParentRoute: () => shell,
+        path: '/transactions',
+        component: TransactionsPage,
+        validateSearch: (search: Record<string, unknown>): { q?: string } =>
+          typeof search.q === 'string' && search.q ? { q: search.q } : {},
+      }),
       createRoute({ getParentRoute: () => shell, path: '/scheduled', component: ScheduledPage }),
       createRoute({ getParentRoute: () => shell, path: '/import', component: ImportPage }),
       createRoute({ getParentRoute: () => shell, path: '/investments', component: InvestmentsPage }),
@@ -71,7 +78,9 @@ declare module '@tanstack/react-router' {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

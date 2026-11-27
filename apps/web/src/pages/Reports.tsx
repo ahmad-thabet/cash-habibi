@@ -13,8 +13,8 @@ interface Recon { accountId: string; name: string; currency: string; latest: { i
 
 const today = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
-const box = 'mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-900';
-const btn = 'rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white';
+const box = 'mt-1 block w-full rounded-lg border border-edge/60 bg-panel px-2 py-1.5 text-zinc-100 outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20';
+const btn = 'rounded-lg bg-brand-deep px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand disabled:opacity-50';
 
 export function ReportsPage() {
   const { t } = useTranslation();
@@ -70,48 +70,48 @@ export function ReportsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
-        <h1 className="me-auto text-xl font-semibold">{t('reportsTitle')}</h1>
+        <h1 className="me-auto text-xl font-bold text-white">{t('reportsTitle')}</h1>
         <label className="text-sm">{t('from')}<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={box} /></label>
         <label className="text-sm">{t('to')}<input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={box} /></label>
       </div>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {warn.length > 0 && <p className="text-sm text-amber-700">{t('missingRatesWarn', { list: warn.join(', ') })}</p>}
+      {error && <p role="alert" className="text-sm text-crit">{error}</p>}
+      {warn.length > 0 && <p className="text-sm text-warn">{t('missingRatesWarn', { list: warn.join(', ') })}</p>}
 
-      <section><h2 className="mb-1 font-medium">{t('netWorthCur', { currency: cur })}</h2>
-        {pts.length === 0 ? <p className="text-slate-500">{t('noDataRange')}</p> : (<>
+      <section><h2 className="mb-2 font-semibold text-white">{t('netWorthCur', { currency: cur })}</h2>
+        {pts.length === 0 ? <p className="text-zinc-500">{t('noDataRange')}</p> : (<>
           <svg viewBox="0 0 300 80" className="h-32 w-full" role="img" aria-label={t('netWorthOverTime')}>
             <polyline fill="none" stroke="#047857" strokeWidth="1.5" points={pts.map((p, i) => `${x(i)},${y(p.v)}`).join(' ')} />
           </svg>
-          <p className="text-sm text-slate-600">{pts[0]!.d}: {m(String(pts[0]!.v))} · {pts.at(-1)!.d}: {m(String(pts.at(-1)!.v))}{hasGap ? ' · ' + t('someDatesMissing') : ''}</p>
+          <p className="text-sm text-zinc-400">{pts[0]!.d}: {m(String(pts[0]!.v))} · {pts.at(-1)!.d}: {m(String(pts.at(-1)!.v))}{hasGap ? ' · ' + t('someDatesMissing') : ''}</p>
         </>)}
       </section>
 
-      <section><h2 className="mb-1 font-medium">{t('cashFlow')}</h2>
-        <table className="w-full text-sm tabular-nums"><thead><tr className="text-start text-xs text-slate-500"><th>{t('month')}</th><th className="text-end">{t('income')}</th><th className="text-end">{t('expense')}</th><th className="text-end">{t('net')}</th></tr></thead>
-          <tbody>{(flow.data?.months ?? []).map((r) => <tr key={r.month} className="border-t border-slate-200 dark:border-slate-800"><td>{r.month}</td><td className="text-end">{m(r.income)}</td><td className="text-end">{m(r.expense)}</td><td className="text-end">{m(r.net)}</td></tr>)}</tbody>
-          {flow.data && <tfoot><tr className="border-t border-slate-300 font-medium"><td>{t('total')}</td><td className="text-end">{m(flow.data.totals.income)}</td><td className="text-end">{m(flow.data.totals.expense)}</td><td className="text-end">{m(flow.data.totals.net)}</td></tr></tfoot>}
+      <section><h2 className="mb-2 font-semibold text-white">{t('cashFlow')}</h2>
+        <table className="w-full text-sm font-mono tabular-nums"><thead><tr className="text-start text-xs text-zinc-500"><th>{t('month')}</th><th className="text-end">{t('income')}</th><th className="text-end">{t('expense')}</th><th className="text-end">{t('net')}</th></tr></thead>
+          <tbody>{(flow.data?.months ?? []).map((r) => <tr key={r.month} className="border-t border-edge/30"><td>{r.month}</td><td className="text-end">{m(r.income)}</td><td className="text-end">{m(r.expense)}</td><td className="text-end">{m(r.net)}</td></tr>)}</tbody>
+          {flow.data && <tfoot><tr className="border-t border-edge/60 font-medium"><td>{t('total')}</td><td className="text-end">{m(flow.data.totals.income)}</td><td className="text-end">{m(flow.data.totals.expense)}</td><td className="text-end">{m(flow.data.totals.net)}</td></tr></tfoot>}
         </table>
-        <p className="mt-1 text-xs text-slate-500">{t('cashFlowNote')}</p>
+        <p className="mt-1 text-xs text-zinc-500">{t('cashFlowNote')}</p>
       </section>
 
-      <section><div className="mb-1 flex items-center gap-2"><h2 className="font-medium">{t('spendingBy')}</h2>
-        <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as typeof groupBy)} className="rounded-md border border-slate-300 px-2 py-0.5 text-sm dark:border-slate-700 dark:bg-slate-900">
+      <section><div className="mb-1 flex items-center gap-2"><h2 className="font-semibold text-white">{t('spendingBy')}</h2>
+        <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as typeof groupBy)} className="rounded-lg border border-edge/60 bg-panel px-2 py-1 text-sm text-zinc-100 outline-none focus:border-brand/60">
           {['category', 'month', 'tag', 'payee'].map((g) => <option key={g} value={g}>{t(`g_${g}`)}</option>)}</select>
-        <span className="ms-auto text-sm tabular-nums">{t('totalIncomplete', { value: m(spend.data?.total ?? null), flag: spend.data?.incomplete ? t('incompleteFlag') : '' })}</span></div>
-        {(spend.data?.items.length ?? 0) === 0 ? <p className="text-slate-500">{t('noSpending')}</p> : (
-          <table className="w-full text-sm tabular-nums"><tbody>{spend.data!.items.map((i) => (
-            <tr key={i.key ?? i.name} className="border-t border-slate-200 dark:border-slate-800"><td className={i.parentId ? 'ps-4 text-slate-600' : ''}>{i.name}</td><td className="text-end">{m(i.total)}</td></tr>))}</tbody></table>
+        <span className="ms-auto text-sm font-mono tabular-nums">{t('totalIncomplete', { value: m(spend.data?.total ?? null), flag: spend.data?.incomplete ? t('incompleteFlag') : '' })}</span></div>
+        {(spend.data?.items.length ?? 0) === 0 ? <p className="text-zinc-500">{t('noSpending')}</p> : (
+          <table className="w-full text-sm font-mono tabular-nums"><tbody>{spend.data!.items.map((i) => (
+            <tr key={i.key ?? i.name} className="border-t border-edge/30"><td className={i.parentId ? 'ps-4 text-zinc-400' : ''}>{i.name}</td><td className="text-end">{m(i.total)}</td></tr>))}</tbody></table>
         )}
-        {groupBy === 'tag' && <p className="mt-1 text-xs text-slate-500">{t('tagNote')}</p>}
+        {groupBy === 'tag' && <p className="mt-1 text-xs text-zinc-500">{t('tagNote')}</p>}
       </section>
 
-      <section><h2 className="mb-1 font-medium">{t('budgets')}</h2>
-        {(budgets.data?.budgets.length ?? 0) === 0 ? <p className="text-slate-500">{t('noBudgets')}</p> : (
-          <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-800">{budgets.data!.budgets.map((b) => (
+      <section><h2 className="mb-2 font-semibold text-white">{t('budgets')}</h2>
+        {(budgets.data?.budgets.length ?? 0) === 0 ? <p className="text-zinc-500">{t('noBudgets')}</p> : (
+          <ul className="divide-y divide-edge/30 text-sm">{budgets.data!.budgets.map((b) => (
             <li key={b.id} className="py-2"><div className="flex items-center justify-between"><span className="font-medium">{t('budgetHead', { category: catName.get(b.categoryId) ?? t('category'), amount: formatMinor(b.amount, digits(b.currency)), currency: b.currency })}{b.rollover ? t('rolloverTag') : ''}</span>
               <button className="text-xs underline" onClick={() => { if (window.confirm(t('deleteBudgetConfirm'))) mut.mutate({ method: 'DELETE', path: `/budgets/${b.id}` }); }}>{t('delete')}</button></div>
               {b.months.map((mo) => { const over = mo.remaining.startsWith('-'); return (
-                <div key={mo.month} className="flex justify-between tabular-nums"><span>{mo.month.slice(0, 7)}</span><span className={over ? 'text-red-700' : ''}>{t('budgetMonth', { spent: formatMinor(mo.spent, digits(b.currency)), available: formatMinor(mo.available, digits(b.currency)), left: formatMinor(mo.remaining, digits(b.currency)) })}</span></div>); })}
+                <div key={mo.month} className="flex justify-between font-mono tabular-nums"><span>{mo.month.slice(0, 7)}</span><span className={over ? 'text-crit' : ''}>{t('budgetMonth', { spent: formatMinor(mo.spent, digits(b.currency)), available: formatMinor(mo.available, digits(b.currency)), left: formatMinor(mo.remaining, digits(b.currency)) })}</span></div>); })}
             </li>))}</ul>
         )}
         <form onSubmit={addBudget} className="mt-2 flex flex-wrap items-end gap-2 text-sm">
@@ -124,11 +124,11 @@ export function ReportsPage() {
         </form>
       </section>
 
-      <section><h2 className="mb-1 font-medium">{t('reconciliation')}</h2>
-        <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-800">{(recon.data ?? []).map((a) => (
-          <li key={a.accountId} className="flex justify-between py-1.5 tabular-nums"><span>{a.name}</span>
+      <section><h2 className="mb-2 font-semibold text-white">{t('reconciliation')}</h2>
+        <ul className="divide-y divide-edge/30 text-sm">{(recon.data ?? []).map((a) => (
+          <li key={a.accountId} className="flex justify-between py-1.5 font-mono tabular-nums"><span>{a.name}</span>
             <span>{a.latest ? t('bankSays', { date: a.latest.asOf, asserted: formatMinor(a.latest.asserted, digits(a.currency)) }) : t('noAssertion')}
-              {a.latest && <span className={a.latest.difference && a.latest.difference !== '0' ? 'font-medium text-red-700' : 'text-emerald-700'}>{a.latest.difference === null ? '—' : formatMinor(a.latest.difference, digits(a.currency))}</span>}</span></li>))}</ul>
+              {a.latest && <span className={a.latest.difference && a.latest.difference !== '0' ? 'font-medium text-crit' : 'text-ok'}>{a.latest.difference === null ? '—' : formatMinor(a.latest.difference, digits(a.currency))}</span>}</span></li>))}</ul>
         <form onSubmit={assert} className="mt-2 flex flex-wrap items-end gap-2 text-sm">
           <label>{t('account')}<select name="accountId" className={box} required>{(accounts.data ?? []).filter((a) => a.valuationMode === 'transactions' && !a.isArchived).map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select></label>
           <label>{t('asOf')}<input name="asOf" type="date" defaultValue={today()} className={box} required /></label>
