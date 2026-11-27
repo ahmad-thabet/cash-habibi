@@ -59,6 +59,12 @@ export const users = pgTable(
     timezone: text().default('Asia/Amman').notNull(),
     weekendDays: smallint('weekend_days').array().default([5, 6]).notNull(),
     weekStartsOn: smallint('week_starts_on').default(0).notNull(),
+    // M7. totp_secret is encrypted with ENCRYPTION_KEY; recovery codes are stored as sha256 hashes.
+    totpSecret: jsonb('totp_secret'),
+    totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true, mode: 'string' }),
+    totpLastStep: bigint('totp_last_step', { mode: 'number' }),
+    totpRecovery: jsonb('totp_recovery'),
+    providerSettings: jsonb('provider_settings').default({}).notNull(),
   },
   (table) => [
     foreignKey({
@@ -885,6 +891,7 @@ export const attachments = pgTable(
     mime: text().notNull(),
     sizeBytes: integer('size_bytes').notNull(),
     sha256: text().notNull(),
+    filename: text().default('attachment').notNull(),
   },
   (table) => [
     foreignKey({
@@ -1035,5 +1042,22 @@ export const fxRates = pgTable(
       'fx_rates_source_check',
       sql`source = ANY (ARRAY['frankfurter'::text, 'erapi'::text, 'peg'::text, 'manual'::text])`,
     ),
+  ],
+);
+
+/** M7: one row per reminder already sent, so the hourly job never repeats itself. */
+export const reminderLog = pgTable(
+  'reminder_log',
+  {
+    occurrenceId: uuid('occurrence_id').notNull(),
+    kind: text().notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.occurrenceId], foreignColumns: [paymentOccurrences.id], name: 'reminder_log_occurrence_id_fkey' }).onDelete('cascade'),
+    primaryKey({ columns: [table.occurrenceId, table.kind], name: 'reminder_log_pkey' }),
+    check('reminder_log_kind_check', sql`kind = ANY (ARRAY['before'::text, 'due'::text])`),
   ],
 );

@@ -15,6 +15,13 @@
       "when": 1795804779499,
       "tag": "0001_silent_master_mold",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795807983283,
+      "tag": "0002_groovy_smasher",
+      "breakpoints": true
     }
   ]
 }

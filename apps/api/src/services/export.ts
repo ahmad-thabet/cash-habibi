@@ -2,6 +2,7 @@ import { getTableColumns, eq, inArray, type SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client.js';
 import * as s from '../db/schema.js';
+import { appCrypto } from './crypto.js';
 import { HttpError } from '../problem.js';
 
 export const EXPORT_VERSION = 1;
@@ -59,7 +60,7 @@ export async function exportJson(db: Db, userId: string) {
     if (spec.key === 'transactions' || spec.key === 'instruments' || spec.key === 'accounts') idsOf.set(spec.key, new Set(rows.map((r) => r.id as string)));
     const sorted = rows.map((r) => {
       const o: Row = {};
-      for (const k of Object.keys(cols)) if (k !== spec.owner) o[k] = toJson(r[k]);
+      for (const k of Object.keys(cols)) if (k !== spec.owner) o[k] = spec.key === 'import_profiles' && k === 'mapping' ? appCrypto().decrypt(r[k]) : toJson(r[k]);
       return o;
     });
     sorted.sort((a, b) => JSON.stringify(a.id ?? [a.transactionId ?? a.instrumentId, a.tagId ?? a.priceDate]).localeCompare(JSON.stringify(b.id ?? [b.transactionId ?? b.instrumentId, b.tagId ?? b.priceDate])));
@@ -102,6 +103,7 @@ export async function restoreJson(db: Db, userId: string, doc: ExportDoc): Promi
         const o: Row = {};
         for (const [k, c] of Object.entries(cols)) if (k in r) o[k] = fromJson(c, r[k]);
         if (spec.owner) o[spec.owner] = userId;
+        if (spec.key === 'import_profiles' && 'mapping' in o) o.mapping = appCrypto().encrypt(o.mapping);
         return o;
       };
       let mapped = rows.map(mk);

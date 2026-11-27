@@ -25,7 +25,10 @@ services:
       DATABASE_URL: postgres://ledger:${POSTGRES_PASSWORD:-ledger}@db:5432/ledger
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY (openssl rand -base64 32)}
+      ATTACHMENTS_DIR: /data/attachments
+      SMTP_URL: ${SMTP_URL:-}
+      SMTP_FROM: ${SMTP_FROM:-ledger@localhost}
       FX_FRANKFURTER_ENABLED: ${FX_FRANKFURTER_ENABLED:-true}
       FX_ERAPI_ENABLED: ${FX_ERAPI_ENABLED:-true}
       PRICE_YAHOO_ENABLED: ${PRICE_YAHOO_ENABLED:-true}
@@ -33,5 +36,8 @@ services:
       TZ_DEFAULT: ${TZ_DEFAULT:-Asia/Amman}
     ports:
       - "${APP_PORT:-3000}:3000"
+    volumes:
+      - ledger-attachments:/data/attachments
 volumes:
   ledger-db:
+  ledger-attachments:

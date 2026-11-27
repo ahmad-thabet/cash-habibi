@@ -18,6 +18,9 @@ import { HttpError, problem } from './problem.js';
 import { sessionPlugin } from './plugins/session.js';
 import multipart from '@fastify/multipart';
 import { reportRoutes } from './routes/reports.js';
+import { configureCrypto } from './services/crypto.js';
+import { attachmentRoutes } from './routes/attachments.js';
+import { localStorage } from './services/storage.js';
 import { investmentRoutes } from './routes/investments.js';
 import { importRoutes } from './routes/imports.js';
 import { accountRoutes } from './routes/accounts.js';
@@ -40,6 +43,7 @@ export async function buildApp({
   database,
   logger = false,
 }: AppDeps): Promise<FastifyInstance> {
+  configureCrypto(config.ENCRYPTION_KEY);
   const app = Fastify({
     logger: logger
       ? { level: 'info', redact: ['req.headers.cookie', 'req.headers.authorization'] }
@@ -133,5 +137,6 @@ export async function buildApp({
     await app.register(plugin, { prefix: '/api/v1', database });
   await app.register(investmentRoutes, { prefix: '/api/v1', database, config });
   await app.register(reportRoutes, { prefix: '/api/v1', database });
+  await app.register(attachmentRoutes, { prefix: '/api/v1', database, config, storage: localStorage(config.ATTACHMENTS_DIR) });
   return app;
 }

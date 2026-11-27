@@ -6,6 +6,7 @@ JAR="$(mktemp)"
 cleanup() { docker compose logs --no-color app db | tail -80 || true; docker compose down -v || true; }
 trap cleanup EXIT
 
+export ENCRYPTION_KEY="${ENCRYPTION_KEY:-$(openssl rand -base64 32)}"
 docker compose up -d --build
 
 wait_for() { # url, tries

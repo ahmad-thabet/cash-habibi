@@ -27,7 +27,7 @@ COPY --from=build /repo/apps/api/drizzle ./apps/api/drizzle
 COPY --from=build /repo/apps/api/node_modules ./apps/api/node_modules
 COPY --from=build /repo/apps/web/dist ./apps/web/dist
 ENV WEB_DIST=/app/apps/web/dist
-RUN addgroup -S ledger && adduser -S ledger -G ledger
+RUN addgroup -S ledger && adduser -S ledger -G ledger && mkdir -p /data/attachments && chown ledger:ledger /data/attachments
 USER ledger
 WORKDIR /app/apps/api
 EXPOSE 3000

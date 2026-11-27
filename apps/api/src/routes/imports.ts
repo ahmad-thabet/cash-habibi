@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { idParam, uuidStr } from '../common.js';
 import type { Database } from '../db/client.js';
 import { importBatches, importProfiles } from '../db/schema.js';
+import { appCrypto } from '../services/crypto.js';
 import { requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
 import { CSV_RESOURCE_NAMES, exportCsv, exportJson } from '../services/export.js';
@@ -23,14 +24,14 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (a
 
   // ---- profiles
   r.get('/import-profiles', { schema: { tags: ['imports'], security: sec, response: { 200: z.array(profileOut) } } }, async (req) =>
-    (await db.select().from(importProfiles).where(eq(importProfiles.userId, requireUser(req).id)).orderBy(importProfiles.name)).map((p) => ({ id: p.id, name: p.name, format: p.format, mapping: p.mapping as Record<string, unknown> })));
+    (await db.select().from(importProfiles).where(eq(importProfiles.userId, requireUser(req).id)).orderBy(importProfiles.name)).map((p) => ({ id: p.id, name: p.name, format: p.format, mapping: appCrypto().decrypt<Record<string, unknown>>(p.mapping) })));
 
   r.post('/import-profiles', { schema: { tags: ['imports'], security: sec, body: z.object({ name, format: z.enum(['csv', 'xlsx', 'ofx']).default('csv'), mapping: mappingSchema.default({} as never) }), response: { 201: profileOut } } }, async (req, reply) => {
     const me = requireUser(req);
     const dup = await db.select({ id: importProfiles.id }).from(importProfiles).where(and(eq(importProfiles.userId, me.id), eq(importProfiles.name, req.body.name)));
     if (dup.length) throw new HttpError(409, 'A profile with this name already exists');
-    const [p] = await db.insert(importProfiles).values({ id: uuidv7(), userId: me.id, name: req.body.name, format: req.body.format, mapping: req.body.mapping }).returning();
-    return reply.code(201).send({ id: p!.id, name: p!.name, format: p!.format, mapping: p!.mapping as Record<string, unknown> });
+    const [p] = await db.insert(importProfiles).values({ id: uuidv7(), userId: me.id, name: req.body.name, format: req.body.format, mapping: appCrypto().encrypt(req.body.mapping) }).returning();
+    return reply.code(201).send({ id: p!.id, name: p!.name, format: p!.format, mapping: req.body.mapping as Record<string, unknown> });
   });
 
   const ownedProfile = async (userId: string, id: string) => {
@@ -40,8 +41,9 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (a
   };
   r.patch('/import-profiles/:id', { schema: { tags: ['imports'], security: sec, params: idParam, body: z.object({ name, format: z.enum(['csv', 'xlsx', 'ofx']), mapping: mappingSchema }).partial().strict(), response: { 200: profileOut } } }, async (req) => {
     const p = await ownedProfile(requireUser(req).id, req.params.id);
-    const [row] = await db.update(importProfiles).set({ ...req.body, updatedAt: new Date().toISOString() }).where(eq(importProfiles.id, p.id)).returning();
-    return { id: row!.id, name: row!.name, format: row!.format, mapping: row!.mapping as Record<string, unknown> };
+    const { mapping, ...rest } = req.body;
+    const [row] = await db.update(importProfiles).set({ ...rest, ...(mapping ? { mapping: appCrypto().encrypt(mapping) } : {}), updatedAt: new Date().toISOString() }).where(eq(importProfiles.id, p.id)).returning();
+    return { id: row!.id, name: row!.name, format: row!.format, mapping: appCrypto().decrypt<Record<string, unknown>>(row!.mapping) };
   });
   r.delete('/import-profiles/:id', { schema: { tags: ['imports'], security: sec, params: idParam, response: { 204: z.null() } } }, async (req, reply) => {
     const p = await ownedProfile(requireUser(req).id, req.params.id);

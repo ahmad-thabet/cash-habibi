@@ -1,4 +1,7 @@
 import type { FastifyInstance } from 'fastify';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import pg from 'pg';
 import { inject } from 'vitest';
 import { buildApp } from '../app.js';
@@ -31,6 +34,8 @@ export async function createTestEnv(overrides: Record<string, string> = {}): Pro
   const config = loadConfig({
     DATABASE_URL: url,
     SESSION_COOKIE_SECURE: 'false',
+    ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+    ATTACHMENTS_DIR: mkdtempSync(join(tmpdir(), 'ledger-att-')),
     LOGIN_RATE_LIMIT_MAX: '1000',
     ...overrides,
   });

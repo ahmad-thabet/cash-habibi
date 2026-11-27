@@ -23,6 +23,7 @@ export function publicUser(u: UserRow) {
     timezone: u.timezone,
     weekendDays: u.weekendDays,
     weekStartsOn: u.weekStartsOn,
+    totpEnabled: u.totpEnabledAt !== null,
   };
 }
 

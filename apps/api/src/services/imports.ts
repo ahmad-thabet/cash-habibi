@@ -5,6 +5,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import type { Db } from '../db/client.js';
 import { accounts, importBatches, importProfiles, paymentOccurrences, transactions } from '../db/schema.js';
+import { appCrypto } from './crypto.js';
 import { HttpError } from '../problem.js';
 import { dedupeHash } from './hash.js';
 import { autoMatchTransaction } from './scheduled.js';
@@ -140,7 +141,7 @@ export async function loadMapping(db: Db, userId: string, profileId: string | un
   if (profileId) {
     const [p] = await db.select().from(importProfiles).where(and(eq(importProfiles.id, profileId), eq(importProfiles.userId, userId)));
     if (!p) throw new HttpError(404, 'Import profile not found');
-    return { format: p.format as 'csv' | 'xlsx' | 'ofx', mapping: mappingSchema.parse(p.mapping) };
+    return { format: p.format as 'csv' | 'xlsx' | 'ofx', mapping: mappingSchema.parse(appCrypto().decrypt(p.mapping)) };
   }
   if (inline) return { format: 'csv' as const, mapping: mappingSchema.parse(inline) };
   throw new HttpError(422, 'Provide a profile or a mapping');
