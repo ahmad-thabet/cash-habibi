@@ -33,6 +33,15 @@ services:
       FX_ERAPI_ENABLED: ${FX_ERAPI_ENABLED:-true}
       PRICE_YAHOO_ENABLED: ${PRICE_YAHOO_ENABLED:-true}
       PRICE_COINGECKO_ENABLED: ${PRICE_COINGECKO_ENABLED:-true}
+      FX_REFRESH_INTERVAL_HOURS: ${FX_REFRESH_INTERVAL_HOURS:-24}
+      PRICE_REFRESH_INTERVAL_HOURS: ${PRICE_REFRESH_INTERVAL_HOURS:-24}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-garage}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
       TZ_DEFAULT: ${TZ_DEFAULT:-Asia/Amman}
     ports:
       - "${APP_PORT:-3000}:3000"
@@ -52,6 +61,33 @@ services:
       - ./docker/backup.sh:/backup.sh:ro
       - ${BACKUP_DIR:-./backups}:/backups
     command: ["sh", "/backup.sh"]
+  # Optional S3-compatible object storage for attachments (STORAGE_DRIVER=s3).
+  # Boots a single-node Garage and creates the bucket and key from the env values on first start.
+  # Swap in MinIO, Cloudflare R2 or Backblaze B2 by changing S3_* env only; see docs/operations/storage.md.
+  garage:
+    image: dxflrs/garage:v2.6.0
+    profiles: ["s3"]
+    restart: unless-stopped
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?Set GARAGE_RPC_SECRET (openssl rand -hex 32)}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:-}
+      GARAGE_DEFAULT_ACCESS_KEY: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID (starts with GK, e.g. GK$(openssl rand -hex 16))}
+      GARAGE_DEFAULT_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY (openssl rand -hex 32)}
+      GARAGE_DEFAULT_BUCKET: ${S3_BUCKET:-ledger-attachments}
+    volumes:
+      - ./docker/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/meta
+      - garage-data:/data
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    ports:
+      - "${S3_PORT:-3900}:3900"
 volumes:
   ledger-db:
   ledger-attachments:
+  garage-meta:
+  garage-data:
