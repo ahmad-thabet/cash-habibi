@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api';
 import { formatMinor, parseMajor } from '../money';
 import { useAccounts, useCategories, useDigits } from './data';
@@ -16,6 +17,7 @@ const box = 'mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 
 const btn = 'rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white';
 
 export function ReportsPage() {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const digits = useDigits();
   const accounts = useAccounts();
@@ -34,7 +36,7 @@ export function ReportsPage() {
   const m = (v: string | null) => (v === null ? '—' : `${formatMinor(v, digits(cur))} ${cur}`);
   const catName = new Map((categories.data ?? []).map((c) => [c.id, c.name]));
 
-  const onError = (e: unknown) => setError(e instanceof ApiError ? e.message : 'Failed');
+  const onError = (e: unknown) => setError(e instanceof ApiError ? e.message : t('failed'));
   const refresh = async () => { setError(null); for (const k of ['rep-budgets', 'recon']) await qc.invalidateQueries({ queryKey: [k] }); };
   const mut = useMutation({ mutationFn: (v: { method: string; path: string; body?: unknown }) => api(v.method, v.path, v.body), onSuccess: refresh, onError });
 
@@ -44,16 +46,16 @@ export function ReportsPage() {
     const f = new FormData(form);
     const currency = String(f.get('currency')).toUpperCase();
     const amount = parseMajor(String(f.get('amount')), digits(currency));
-    if (amount === null || amount === '0' || amount.startsWith('-')) return setError('Amount must be positive');
+    if (amount === null || amount === '0' || amount.startsWith('-')) return setError(t('amountMustBePositive'));
     mut.mutate({ method: 'POST', path: '/budgets', body: { categoryId: f.get('categoryId'), currency, amount, startsOn: f.get('startsOn'), rollover: f.get('rollover') === 'on' } }, { onSuccess: () => form.reset() });
   };
   const assert = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const acc = (accounts.data ?? []).find((a) => a.id === f.get('accountId'));
-    if (!acc) return setError('Choose an account');
+    if (!acc) return setError(t('chooseAccount'));
     const balance = parseMajor(String(f.get('balance')), digits(acc.currency));
-    if (balance === null) return setError('Balance is not a valid amount');
+    if (balance === null) return setError(t('balanceInvalid'));
     mut.mutate({ method: 'POST', path: `/accounts/${acc.id}/assertions`, body: { asOf: f.get('asOf'), balance } });
   };
 
@@ -68,70 +70,70 @@ export function ReportsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
-        <h1 className="me-auto text-xl font-semibold">Reports</h1>
-        <label className="text-sm">From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={box} /></label>
-        <label className="text-sm">To<input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={box} /></label>
+        <h1 className="me-auto text-xl font-semibold">{t('reportsTitle')}</h1>
+        <label className="text-sm">{t('from')}<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={box} /></label>
+        <label className="text-sm">{t('to')}<input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={box} /></label>
       </div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {warn.length > 0 && <p className="text-sm text-amber-700">Missing exchange rates: {warn.join(', ')}. Amounts that need them are left out or shown as unavailable.</p>}
+      {warn.length > 0 && <p className="text-sm text-amber-700">{t('missingRatesWarn', { list: warn.join(', ') })}</p>}
 
-      <section><h2 className="mb-1 font-medium">Net worth ({cur})</h2>
-        {pts.length === 0 ? <p className="text-slate-500">No data in this range.</p> : (<>
-          <svg viewBox="0 0 300 80" className="h-32 w-full" role="img" aria-label="Net worth over time">
+      <section><h2 className="mb-1 font-medium">{t('netWorthCur', { currency: cur })}</h2>
+        {pts.length === 0 ? <p className="text-slate-500">{t('noDataRange')}</p> : (<>
+          <svg viewBox="0 0 300 80" className="h-32 w-full" role="img" aria-label={t('netWorthOverTime')}>
             <polyline fill="none" stroke="#047857" strokeWidth="1.5" points={pts.map((p, i) => `${x(i)},${y(p.v)}`).join(' ')} />
           </svg>
-          <p className="text-sm text-slate-600">{pts[0]!.d}: {m(String(pts[0]!.v))} · {pts.at(-1)!.d}: {m(String(pts.at(-1)!.v))}{hasGap ? ' · some dates are missing rates' : ''}</p>
+          <p className="text-sm text-slate-600">{pts[0]!.d}: {m(String(pts[0]!.v))} · {pts.at(-1)!.d}: {m(String(pts.at(-1)!.v))}{hasGap ? ' · ' + t('someDatesMissing') : ''}</p>
         </>)}
       </section>
 
-      <section><h2 className="mb-1 font-medium">Cash flow</h2>
-        <table className="w-full text-sm tabular-nums"><thead><tr className="text-start text-xs text-slate-500"><th>Month</th><th className="text-end">Income</th><th className="text-end">Expense</th><th className="text-end">Net</th></tr></thead>
+      <section><h2 className="mb-1 font-medium">{t('cashFlow')}</h2>
+        <table className="w-full text-sm tabular-nums"><thead><tr className="text-start text-xs text-slate-500"><th>{t('month')}</th><th className="text-end">{t('income')}</th><th className="text-end">{t('expense')}</th><th className="text-end">{t('net')}</th></tr></thead>
           <tbody>{(flow.data?.months ?? []).map((r) => <tr key={r.month} className="border-t border-slate-200 dark:border-slate-800"><td>{r.month}</td><td className="text-end">{m(r.income)}</td><td className="text-end">{m(r.expense)}</td><td className="text-end">{m(r.net)}</td></tr>)}</tbody>
-          {flow.data && <tfoot><tr className="border-t border-slate-300 font-medium"><td>Total</td><td className="text-end">{m(flow.data.totals.income)}</td><td className="text-end">{m(flow.data.totals.expense)}</td><td className="text-end">{m(flow.data.totals.net)}</td></tr></tfoot>}
+          {flow.data && <tfoot><tr className="border-t border-slate-300 font-medium"><td>{t('total')}</td><td className="text-end">{m(flow.data.totals.income)}</td><td className="text-end">{m(flow.data.totals.expense)}</td><td className="text-end">{m(flow.data.totals.net)}</td></tr></tfoot>}
         </table>
-        <p className="mt-1 text-xs text-slate-500">Transfers, investment cash legs and adjustments are not counted.</p>
+        <p className="mt-1 text-xs text-slate-500">{t('cashFlowNote')}</p>
       </section>
 
-      <section><div className="mb-1 flex items-center gap-2"><h2 className="font-medium">Spending by</h2>
+      <section><div className="mb-1 flex items-center gap-2"><h2 className="font-medium">{t('spendingBy')}</h2>
         <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as typeof groupBy)} className="rounded-md border border-slate-300 px-2 py-0.5 text-sm dark:border-slate-700 dark:bg-slate-900">
-          {['category', 'month', 'tag', 'payee'].map((g) => <option key={g}>{g}</option>)}</select>
-        <span className="ms-auto text-sm tabular-nums">Total {m(spend.data?.total ?? null)}{spend.data?.incomplete ? ' (incomplete)' : ''}</span></div>
-        {(spend.data?.items.length ?? 0) === 0 ? <p className="text-slate-500">No spending in this range.</p> : (
+          {['category', 'month', 'tag', 'payee'].map((g) => <option key={g} value={g}>{t(`g_${g}`)}</option>)}</select>
+        <span className="ms-auto text-sm tabular-nums">{t('totalIncomplete', { value: m(spend.data?.total ?? null), flag: spend.data?.incomplete ? t('incompleteFlag') : '' })}</span></div>
+        {(spend.data?.items.length ?? 0) === 0 ? <p className="text-slate-500">{t('noSpending')}</p> : (
           <table className="w-full text-sm tabular-nums"><tbody>{spend.data!.items.map((i) => (
             <tr key={i.key ?? i.name} className="border-t border-slate-200 dark:border-slate-800"><td className={i.parentId ? 'ps-4 text-slate-600' : ''}>{i.name}</td><td className="text-end">{m(i.total)}</td></tr>))}</tbody></table>
         )}
-        {groupBy === 'tag' && <p className="mt-1 text-xs text-slate-500">A transaction with several tags counts under each one.</p>}
+        {groupBy === 'tag' && <p className="mt-1 text-xs text-slate-500">{t('tagNote')}</p>}
       </section>
 
-      <section><h2 className="mb-1 font-medium">Budgets</h2>
-        {(budgets.data?.budgets.length ?? 0) === 0 ? <p className="text-slate-500">No budgets for this range.</p> : (
+      <section><h2 className="mb-1 font-medium">{t('budgets')}</h2>
+        {(budgets.data?.budgets.length ?? 0) === 0 ? <p className="text-slate-500">{t('noBudgets')}</p> : (
           <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-800">{budgets.data!.budgets.map((b) => (
-            <li key={b.id} className="py-2"><div className="flex items-center justify-between"><span className="font-medium">{catName.get(b.categoryId) ?? 'Category'} · {formatMinor(b.amount, digits(b.currency))} {b.currency}/month{b.rollover ? ' · rollover' : ''}</span>
-              <button className="text-xs underline" onClick={() => { if (window.confirm('Delete this budget?')) mut.mutate({ method: 'DELETE', path: `/budgets/${b.id}` }); }}>Delete</button></div>
+            <li key={b.id} className="py-2"><div className="flex items-center justify-between"><span className="font-medium">{t('budgetHead', { category: catName.get(b.categoryId) ?? t('category'), amount: formatMinor(b.amount, digits(b.currency)), currency: b.currency })}{b.rollover ? t('rolloverTag') : ''}</span>
+              <button className="text-xs underline" onClick={() => { if (window.confirm(t('deleteBudgetConfirm'))) mut.mutate({ method: 'DELETE', path: `/budgets/${b.id}` }); }}>{t('delete')}</button></div>
               {b.months.map((mo) => { const over = mo.remaining.startsWith('-'); return (
-                <div key={mo.month} className="flex justify-between tabular-nums"><span>{mo.month.slice(0, 7)}</span><span className={over ? 'text-red-700' : ''}>spent {formatMinor(mo.spent, digits(b.currency))} of {formatMinor(mo.available, digits(b.currency))} · left {formatMinor(mo.remaining, digits(b.currency))}</span></div>); })}
+                <div key={mo.month} className="flex justify-between tabular-nums"><span>{mo.month.slice(0, 7)}</span><span className={over ? 'text-red-700' : ''}>{t('budgetMonth', { spent: formatMinor(mo.spent, digits(b.currency)), available: formatMinor(mo.available, digits(b.currency)), left: formatMinor(mo.remaining, digits(b.currency)) })}</span></div>); })}
             </li>))}</ul>
         )}
         <form onSubmit={addBudget} className="mt-2 flex flex-wrap items-end gap-2 text-sm">
-          <label>Category<select name="categoryId" className={box} required>{(categories.data ?? []).filter((c) => c.kind === 'expense').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-          <label>Monthly amount<input name="amount" inputMode="decimal" className={box} required /></label>
-          <label>Currency<input name="currency" defaultValue={cur} maxLength={3} className={`${box} w-20`} required /></label>
-          <label>Starts<input name="startsOn" type="date" defaultValue={`${today().slice(0, 7)}-01`} className={box} required /></label>
-          <label className="flex items-center gap-1"><input name="rollover" type="checkbox" /> Roll over unspent</label>
-          <button className={btn}>Add budget</button>
+          <label>{t('category')}<select name="categoryId" className={box} required>{(categories.data ?? []).filter((c) => c.kind === 'expense').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          <label>{t('monthlyAmount')}<input name="amount" inputMode="decimal" className={box} required /></label>
+          <label>{t('currency')}<input name="currency" defaultValue={cur} maxLength={3} className={`${box} w-20`} required /></label>
+          <label>{t('starts')}<input name="startsOn" type="date" defaultValue={`${today().slice(0, 7)}-01`} className={box} required /></label>
+          <label className="flex items-center gap-1"><input name="rollover" type="checkbox" /> {t('rolloverUnspent')}</label>
+          <button className={btn}>{t('addBudget')}</button>
         </form>
       </section>
 
-      <section><h2 className="mb-1 font-medium">Reconciliation</h2>
+      <section><h2 className="mb-1 font-medium">{t('reconciliation')}</h2>
         <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-800">{(recon.data ?? []).map((a) => (
           <li key={a.accountId} className="flex justify-between py-1.5 tabular-nums"><span>{a.name}</span>
-            <span>{a.latest ? `${a.latest.asOf}: bank says ${formatMinor(a.latest.asserted, digits(a.currency))}, difference ` : 'no assertion yet'}
+            <span>{a.latest ? t('bankSays', { date: a.latest.asOf, asserted: formatMinor(a.latest.asserted, digits(a.currency)) }) : t('noAssertion')}
               {a.latest && <span className={a.latest.difference && a.latest.difference !== '0' ? 'font-medium text-red-700' : 'text-emerald-700'}>{a.latest.difference === null ? '—' : formatMinor(a.latest.difference, digits(a.currency))}</span>}</span></li>))}</ul>
         <form onSubmit={assert} className="mt-2 flex flex-wrap items-end gap-2 text-sm">
-          <label>Account<select name="accountId" className={box} required>{(accounts.data ?? []).filter((a) => a.valuationMode === 'transactions' && !a.isArchived).map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select></label>
-          <label>As of<input name="asOf" type="date" defaultValue={today()} className={box} required /></label>
-          <label>Statement balance<input name="balance" inputMode="decimal" className={box} required /></label>
-          <button className={btn}>Check</button>
+          <label>{t('account')}<select name="accountId" className={box} required>{(accounts.data ?? []).filter((a) => a.valuationMode === 'transactions' && !a.isArchived).map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select></label>
+          <label>{t('asOf')}<input name="asOf" type="date" defaultValue={today()} className={box} required /></label>
+          <label>{t('statementBalance')}<input name="balance" inputMode="decimal" className={box} required /></label>
+          <button className={btn}>{t('check')}</button>
         </form>
       </section>
     </div>
