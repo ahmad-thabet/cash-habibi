@@ -24,7 +24,9 @@ test.describe('investments: buy, sell, split, dividend', () => {
       await eventForm.locator('select[name="type"]').selectOption(type);
       await eventForm.locator('input[name="tradeDate"]').fill(today());
       for (const [k, v] of Object.entries(fields)) await eventForm.locator(`input[name="${k}"]`).fill(v);
+      const saved = page.waitForResponse((r) => r.url().includes('/api/v1/investment-events') && r.request().method() === 'POST' && r.ok());
       await eventForm.getByRole('button', { name: 'Save event' }).click();
+      await saved;
       await expect(page.getByRole('listitem').filter({ hasText: `ACME` }).filter({ hasText: today() }).first()).toBeVisible();
     };
 
