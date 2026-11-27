@@ -11,8 +11,11 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [totp, setTotp] = useState('');
+  const [needCode, setNeedCode] = useState(false);
   const login = useMutation({
-    mutationFn: () => api<User>('POST', '/auth/login', { email, password }),
+    mutationFn: () => api<User>('POST', '/auth/login', { email, password, ...(totp ? { totpCode: totp } : {}) }),
+    onError: (e) => { if (e instanceof ApiError && e.message === 'Two-factor code required') setNeedCode(true); },
     onSuccess: async (user) => {
       resetCsrf();
       qc.setQueryData(['me'], user);
@@ -43,7 +46,10 @@ export function LoginPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        {login.error ? (
+        {needCode ? (
+          <Field label="Two-factor code or recovery code" autoComplete="one-time-code" required value={totp} onChange={(e) => setTotp(e.target.value)} />
+        ) : null}
+        {login.error && !(login.error instanceof ApiError && login.error.message === 'Two-factor code required') ? (
           <p role="alert" className="text-sm text-red-600">
             {login.error instanceof ApiError && login.error.status === 401
               ? t('errorLogin')

@@ -7,6 +7,7 @@ export interface User {
   timezone: string;
   weekendDays: number[];
   weekStartsOn: number;
+  totpEnabled?: boolean;
 }
 
 export class ApiError extends Error {
