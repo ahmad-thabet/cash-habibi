@@ -1,0 +1,47 @@
+// Boots the API against a fresh, throwaway database and serves the built SPA.
+// Used by Playwright's webServer; the database name is random per run so parallel runs never clash.
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const adminUrl = process.env.E2E_DATABASE_URL ?? process.env.TEST_DATABASE_URL ?? 'postgres://ledger:ledger@127.0.0.1:5432/postgres';
+const name = `e2e_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+
+const admin = new pg.Client({ connectionString: adminUrl });
+await admin.connect();
+await admin.query(`CREATE DATABASE ${name}`);
+await admin.end();
+
+const url = new URL(adminUrl);
+url.pathname = `/${name}`;
+
+const child = spawn(process.execPath, [path.join(root, 'apps/api/dist/main.js')], {
+  stdio: 'inherit',
+  env: {
+    ...process.env,
+    DATABASE_URL: url.toString(),
+    PORT: '3100',
+    HOST: '127.0.0.1',
+    APP_ORIGIN: 'http://127.0.0.1:3100',
+    SESSION_COOKIE_SECURE: 'false',
+    ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+    WEB_DIST: path.join(root, 'apps/web/dist'),
+    ATTACHMENTS_DIR: path.join(root, 'apps/e2e/.attachments'),
+    LOGIN_RATE_LIMIT_MAX: '1000',
+    // No outbound provider calls during e2e; rates are arranged through PUT /fx/rates.
+    FX_FRANKFURTER_ENABLED: 'false',
+    FX_ERAPI_ENABLED: 'false',
+    PRICE_YAHOO_ENABLED: 'false',
+    PRICE_COINGECKO_ENABLED: 'false',
+  },
+});
+
+const shutdown = () => {
+  child.kill('SIGTERM');
+  setTimeout(() => process.exit(0), 500);
+};
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
+child.on('exit', (code) => process.exit(code ?? 0));

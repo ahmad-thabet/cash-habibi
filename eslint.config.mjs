@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', '**/drizzle/**', 'apps/web/vite.config.ts', 'scripts/rtl-check.mjs'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', '**/drizzle/**', 'apps/web/vite.config.ts', 'scripts/rtl-check.mjs', 'apps/e2e/scripts/start-server.mjs'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
