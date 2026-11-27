@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api';
 import { formatMinor, parseMajor } from '../money';
 import { useAccounts, useDigits } from './data';
@@ -19,6 +20,7 @@ const btn = 'rounded-md border border-slate-300 px-2 py-0.5 text-xs dark:border-
 const trim = (s: string) => s.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
 
 export function InvestmentsPage() {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const digits = useDigits();
   const accounts = useAccounts();
@@ -33,7 +35,7 @@ export function InvestmentsPage() {
   const accName = new Map((accounts.data ?? []).map((a) => [a.id, a]));
 
   const refresh = async () => { for (const k of ['instruments', 'positions', 'performance', 'inv-events', 'dashboard', 'accounts', 'balance', 'transactions']) await qc.invalidateQueries({ queryKey: [k] }); };
-  const onError = (e: unknown) => { setNotice(null); setError(e instanceof ApiError ? e.message : 'Failed'); };
+  const onError = (e: unknown) => { setNotice(null); setError(e instanceof ApiError ? e.message : t('failed')); };
   const ok = async (msg?: string) => { setError(null); setNotice(msg ?? null); await refresh(); };
   const mut = useMutation({ mutationFn: (v: { method: string; path: string; body?: unknown }) => api(v.method, v.path, v.body), onSuccess: () => ok(), onError });
   const refreshPrices = useMutation({
@@ -53,7 +55,7 @@ export function InvestmentsPage() {
     const form = e.currentTarget;
     const f = new FormData(form);
     const acc = accName.get(String(f.get('accountId')));
-    if (!acc) return setError('Choose an account');
+    if (!acc) return setError(t('chooseAccount'));
     const body: Record<string, unknown> = { accountId: acc.id, instrumentId: f.get('instrumentId'), type: f.get('type'), tradeDate: f.get('tradeDate') };
     const put = (k: string, v: FormDataEntryValue | null) => { if (v !== null && String(v).trim() !== '') body[k] = String(v).trim(); };
     put('quantity', f.get('quantity')); put('unitPrice', f.get('unitPrice')); put('splitRatio', f.get('splitRatio')); put('fxRate', f.get('fxRate'));
@@ -61,7 +63,7 @@ export function InvestmentsPage() {
       const raw = String(f.get(field) ?? '').trim();
       if (!raw) continue;
       const minor = parseMajor(raw, digits(acc.currency));
-      if (minor === null || minor.startsWith('-')) return setError(`${field} must be a non-negative amount with at most ${digits(acc.currency)} decimals`);
+      if (minor === null || minor.startsWith('-')) return setError(t('nonNegAmount', { field: t(`f_${field}`), digits: digits(acc.currency) }));
       body[key] = minor;
     }
     mut.mutate({ method: 'POST', path: '/investment-events', body }, { onSuccess: () => form.reset() });
@@ -79,34 +81,34 @@ export function InvestmentsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Investments</h1>
-        <button className={btn} onClick={() => refreshPrices.mutate()} disabled={refreshPrices.isPending}>Refresh prices</button>
+        <h1 className="text-xl font-semibold">{t('invTitle')}</h1>
+        <button className={btn} onClick={() => refreshPrices.mutate()} disabled={refreshPrices.isPending}>{t('refreshPrices')}</button>
       </div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {notice && <p className="text-sm text-slate-600">{notice}</p>}
-      {(positions.data?.missingRates.length ?? 0) > 0 && <p className="text-sm text-amber-700">Missing exchange rates: {positions.data!.missingRates.join(', ')}. Values that need them are not shown.</p>}
+      {(positions.data?.missingRates.length ?? 0) > 0 && <p className="text-sm text-amber-700">{t('missingRatesList', { list: positions.data!.missingRates.join(', ') })}</p>}
 
       {perf.data && perf.data.byCurrency.length > 0 && (
-        <section><h2 className="mb-1 font-medium">Performance</h2>
+        <section><h2 className="mb-1 font-medium">{t('performance')}</h2>
           <div className="grid gap-2 sm:grid-cols-2">
-            {perf.data.byCurrency.map((t) => (
-              <div key={t.currency} className="rounded-md border border-slate-200 p-3 text-sm dark:border-slate-800">
-                <div className="font-medium">{t.currency}</div>
-                <div>Cost basis {money(t.costBasis, t.currency)}</div>
-                <div>Market value {money(t.marketValue, t.currency)}</div>
-                <div className={pnlClass(t.unrealizedPnl)}>Unrealized {money(t.unrealizedPnl, t.currency)}</div>
-                <div className={pnlClass(t.realizedPnl)}>Realized {money(t.realizedPnl, t.currency)}</div>
-                <div>Dividends {money(t.dividends, t.currency)} (reported separately from price return)</div>
+            {perf.data.byCurrency.map((p) => (
+              <div key={p.currency} className="rounded-md border border-slate-200 p-3 text-sm dark:border-slate-800">
+                <div className="font-medium">{p.currency}</div>
+                <div>{t('costBasis')} {money(p.costBasis, p.currency)}</div>
+                <div>{t('marketValue')} {money(p.marketValue, p.currency)}</div>
+                <div className={pnlClass(p.unrealizedPnl)}>{t('unrealized')} {money(p.unrealizedPnl, p.currency)}</div>
+                <div className={pnlClass(p.realizedPnl)}>{t('realized')} {money(p.realizedPnl, p.currency)}</div>
+                <div>{t('dividendsNote', { value: money(p.dividends, p.currency) })}</div>
               </div>
             ))}
           </div>
         </section>
       )}
 
-      <section><h2 className="mb-1 font-medium">Positions</h2>
-        {open.length === 0 ? <p className="text-slate-500">No positions yet. Add an instrument, then record a buy.</p> : (
+      <section><h2 className="mb-1 font-medium">{t('positions')}</h2>
+        {open.length === 0 ? <p className="text-slate-500">{t('noPositions')}</p> : (
           <div className="overflow-x-auto"><table className="w-full text-sm">
-            <thead><tr className="text-start text-xs text-slate-500"><th>Account</th><th>Symbol</th><th className="text-end">Qty</th><th className="text-end">Cost</th><th className="text-end">Price</th><th className="text-end">Value</th><th className="text-end">Unrealized</th><th className="text-end">Realized</th><th className="text-end">Dividends</th></tr></thead>
+            <thead><tr className="text-start text-xs text-slate-500"><th>{t('account')}</th><th>{t('symbol')}</th><th className="text-end">{t('qty')}</th><th className="text-end">{t('cost')}</th><th className="text-end">{t('price')}</th><th className="text-end">{t('value')}</th><th className="text-end">{t('unrealized')}</th><th className="text-end">{t('realized')}</th><th className="text-end">{t('dividends')}</th></tr></thead>
             <tbody>{open.map((p) => (
               <tr key={`${p.accountId}${p.instrumentId}`} className="border-t border-slate-200 tabular-nums dark:border-slate-800">
                 <td>{p.accountName}</td><td className="font-medium">{p.symbol}</td><td className="text-end">{trim(p.quantity)}</td>
@@ -121,15 +123,15 @@ export function InvestmentsPage() {
         )}
       </section>
 
-      <section><h2 className="mb-1 font-medium">Events</h2>
-        {(events.data?.length ?? 0) === 0 ? <p className="text-slate-500">No events.</p> : (
+      <section><h2 className="mb-1 font-medium">{t('events')}</h2>
+        {(events.data?.length ?? 0) === 0 ? <p className="text-slate-500">{t('noEvents')}</p> : (
           <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-800">{events.data!.map((e) => {
             const cur = accName.get(e.accountId)?.currency ?? 'USD';
             return (
               <li key={e.id} className="flex items-center justify-between gap-2 py-1.5">
-                <span>{e.tradeDate} · {e.type.replace('_', ' ')} · {sym.get(e.instrumentId)?.symbol}{e.quantity ? ` × ${trim(e.quantity)}` : ''} · {accName.get(e.accountId)?.name}</span>
-                <span className="flex items-center gap-2"><span className="tabular-nums">{e.grossAmount ? money(e.grossAmount, cur) : ''}{e.feeAmount !== '0' ? ` (fee ${formatMinor(e.feeAmount, digits(cur))})` : ''}</span>
-                  <button className={btn} onClick={() => { if (window.confirm('Delete this event and its cash leg?')) mut.mutate({ method: 'DELETE', path: `/investment-events/${e.id}` }); }}>Delete</button></span>
+                <span>{e.tradeDate} · {t(`ev_${e.type}`)} · {sym.get(e.instrumentId)?.symbol}{e.quantity ? ` × ${trim(e.quantity)}` : ''} · {accName.get(e.accountId)?.name}</span>
+                <span className="flex items-center gap-2"><span className="tabular-nums">{e.grossAmount ? money(e.grossAmount, cur) : ''}{e.feeAmount !== '0' ? ' ' + t('feeNote', { value: formatMinor(e.feeAmount, digits(cur)) }) : ''}</span>
+                  <button className={btn} onClick={() => { if (window.confirm(t('deleteEventConfirm'))) mut.mutate({ method: 'DELETE', path: `/investment-events/${e.id}` }); }}>{t('delete')}</button></span>
               </li>);
           })}</ul>
         )}
@@ -137,36 +139,36 @@ export function InvestmentsPage() {
 
       <section className="grid gap-6 md:grid-cols-3">
         <form onSubmit={addEvent} className="space-y-2 text-sm">
-          <h2 className="font-medium">Record event</h2>
-          <label className="block">Account<select name="accountId" className={box} required>{brokerage.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select></label>
-          <label className="block">Instrument<select name="instrumentId" className={box} required>{(instruments.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.symbol} · {i.currency}</option>)}</select></label>
-          <label className="block">Type<select name="type" className={box}>{EVENT_TYPES.map((t) => <option key={t} value={t}>{t.replace('_', ' ')}</option>)}</select></label>
-          <label className="block">Date<input name="tradeDate" type="date" className={box} required /></label>
-          <label className="block">Quantity<input name="quantity" inputMode="decimal" className={box} /></label>
-          <label className="block">Unit price (instrument currency)<input name="unitPrice" inputMode="decimal" className={box} /></label>
-          <label className="block">Total amount (account currency, overrides price)<input name="gross" inputMode="decimal" className={box} /></label>
-          <label className="block">Fee<input name="fee" inputMode="decimal" className={box} /></label>
-          <label className="block">Split ratio (new shares per old)<input name="splitRatio" inputMode="decimal" className={box} /></label>
-          <label className="block">FX rate (if currencies differ)<input name="fxRate" inputMode="decimal" className={box} /></label>
-          <button className="w-full rounded-md bg-emerald-700 px-4 py-2 font-medium text-white" disabled={brokerage.length === 0}>Save event</button>
-          {brokerage.length === 0 && <p className="text-xs text-slate-500">Create a brokerage or crypto account first.</p>}
+          <h2 className="font-medium">{t('recordEvent')}</h2>
+          <label className="block">{t('account')}<select name="accountId" className={box} required>{brokerage.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select></label>
+          <label className="block">{t('instrument')}<select name="instrumentId" className={box} required>{(instruments.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.symbol} · {i.currency}</option>)}</select></label>
+          <label className="block">{t('type')}<select name="type" className={box}>{EVENT_TYPES.map((ty) => <option key={ty} value={ty}>{t(`ev_${ty}`)}</option>)}</select></label>
+          <label className="block">{t('date')}<input name="tradeDate" type="date" className={box} required /></label>
+          <label className="block">{t('quantity')}<input name="quantity" inputMode="decimal" className={box} /></label>
+          <label className="block">{t('unitPrice')}<input name="unitPrice" inputMode="decimal" className={box} /></label>
+          <label className="block">{t('totalAmount')}<input name="gross" inputMode="decimal" className={box} /></label>
+          <label className="block">{t('fee')}<input name="fee" inputMode="decimal" className={box} /></label>
+          <label className="block">{t('splitRatio')}<input name="splitRatio" inputMode="decimal" className={box} /></label>
+          <label className="block">{t('fxRateIfDiff')}<input name="fxRate" inputMode="decimal" className={box} /></label>
+          <button className="w-full rounded-md bg-emerald-700 px-4 py-2 font-medium text-white" disabled={brokerage.length === 0}>{t('saveEvent')}</button>
+          {brokerage.length === 0 && <p className="text-xs text-slate-500">{t('createBrokerageFirst')}</p>}
         </form>
         <form onSubmit={addInstrument} className="space-y-2 text-sm">
-          <h2 className="font-medium">Add instrument</h2>
-          <label className="block">Symbol<input name="symbol" className={box} required /></label>
-          <label className="block">Name<input name="name" className={box} required /></label>
-          <label className="block">Type<select name="type" className={box}>{['stock', 'etf', 'fund', 'bond', 'crypto', 'commodity', 'other'].map((t) => <option key={t}>{t}</option>)}</select></label>
-          <label className="block">Currency<input name="currency" defaultValue="USD" maxLength={3} className={box} required /></label>
-          <label className="block">Price source<select name="priceSource" className={box}><option value="manual">manual</option><option value="yahoo">yahoo</option><option value="coingecko">coingecko</option></select></label>
-          <label className="block">Provider symbol (optional)<input name="sourceSymbol" className={box} /></label>
-          <button className="w-full rounded-md bg-emerald-700 px-4 py-2 font-medium text-white">Add instrument</button>
+          <h2 className="font-medium">{t('addInstrument')}</h2>
+          <label className="block">{t('symbol')}<input name="symbol" className={box} required /></label>
+          <label className="block">{t('instName')}<input name="name" className={box} required /></label>
+          <label className="block">Type<select name="type" className={box}>{['stock', 'etf', 'fund', 'bond', 'crypto', 'commodity', 'other'].map((ty) => <option key={ty} value={ty}>{t(`it_${ty}`)}</option>)}</select></label>
+          <label className="block">{t('currency')}<input name="currency" defaultValue="USD" maxLength={3} className={box} required /></label>
+          <label className="block">{t('priceSource')}<select name="priceSource" className={box}><option value="manual">manual</option><option value="yahoo">yahoo</option><option value="coingecko">coingecko</option></select></label>
+          <label className="block">{t('providerSymbol')}<input name="sourceSymbol" className={box} /></label>
+          <button className="w-full rounded-md bg-emerald-700 px-4 py-2 font-medium text-white">{t('addInstrument')}</button>
         </form>
         <form onSubmit={setPrice} className="space-y-2 text-sm">
-          <h2 className="font-medium">Set a price</h2>
-          <label className="block">Instrument<select name="instrumentId" className={box} required>{(instruments.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.symbol} · {i.currency}</option>)}</select></label>
-          <label className="block">Date<input name="date" type="date" className={box} required /></label>
-          <label className="block">Close price<input name="close" inputMode="decimal" className={box} required /></label>
-          <button className="w-full rounded-md bg-emerald-700 px-4 py-2 font-medium text-white">Save price</button>
+          <h2 className="font-medium">{t('setPrice')}</h2>
+          <label className="block">{t('instrument')}<select name="instrumentId" className={box} required>{(instruments.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.symbol} · {i.currency}</option>)}</select></label>
+          <label className="block">{t('date')}<input name="date" type="date" className={box} required /></label>
+          <label className="block">{t('closePrice')}<input name="close" inputMode="decimal" className={box} required /></label>
+          <button className="w-full rounded-md bg-emerald-700 px-4 py-2 font-medium text-white">{t('savePrice')}</button>
         </form>
       </section>
     </div>
