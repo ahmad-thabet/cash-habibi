@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addDays, todayIn } from '@ledger/core';
+import { providers } from './services/prices.js';
 import { runReminders, senders, type Message } from './services/notifications.js';
 import { totpCode } from './services/totp.js';
 import { client, createTestEnv, type TestEnv } from './test/helpers.js';
@@ -132,5 +133,42 @@ describe('reminders', () => {
       expect(got[1]!.title).toContain('Due today');
       expect((await runReminders(env.database.db, onDue)).sent).toBe(0);
     } finally { senders.webhook = old; }
+  });
+});
+
+describe('providers and FX refresh', () => {
+  const realFetch = providers.fetch;
+  afterAll(() => { providers.fetch = realFetch; });
+  const reply = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
+  it('falls back from Frankfurter to open.er-api, leaves pegs and manual rates alone, and reports what no provider covers', async () => {
+    await send('POST', `${API}/accounts`, { name: 'Euro', type: 'savings', currency: 'EUR', openingBalance: '0', openingDate: '2026-01-01' });
+    await send('POST', `${API}/accounts`, { name: 'Yen', type: 'savings', currency: 'JPY', openingBalance: '0', openingDate: '2026-01-01' });
+    await send('POST', `${API}/accounts`, { name: 'Dinar', type: 'savings', currency: 'JOD', openingBalance: '0', openingDate: '2026-01-01' });
+    const urls: string[] = [];
+    providers.fetch = (async (u: string) => {
+      urls.push(String(u));
+      if (String(u).includes('frankfurter')) return reply({ rates: { EUR: 0.92 } });
+      return reply({ result: 'success', rates: { JPY: 150 } });
+    }) as typeof fetch;
+    const r = await send('POST', `${API}/fx/refresh`, {}, 200);
+    expect(r.updated).toMatchObject({ EUR: '0.9200000000', JPY: '150.0000000000' });
+    expect(r.missing).toEqual([]);
+    expect(urls.some((u) => u.includes('JOD'))).toBe(false);
+    const src = await env.database.pool.query("SELECT currency, source FROM fx_rates WHERE currency IN ('EUR','JPY') ORDER BY currency");
+    expect(src.rows).toEqual([{ currency: 'EUR', source: 'frankfurter' }, { currency: 'JPY', source: 'erapi' }]);
+    // a manual rate for today survives a refresh
+    await send('PUT', `${API}/fx/rates`, { currency: 'EUR', date: r.date, perUsd: '0.5' }, 200);
+    await send('POST', `${API}/fx/refresh`, {}, 200);
+    expect((await env.database.pool.query("SELECT per_usd::text AS p, source FROM fx_rates WHERE currency='EUR' AND rate_date=$1", [r.date])).rows[0]).toEqual({ p: '0.5000000000', source: 'manual' });
+  });
+  it('honours the settings toggles, and reports a currency nobody covers instead of guessing', async () => {
+    expect(await send('PATCH', `${API}/settings/providers`, { fxFrankfurter: false, fxErapi: false }, 200)).toMatchObject({ fxFrankfurter: false, fxErapi: false, priceYahoo: true });
+    let called = 0;
+    providers.fetch = (async () => { called++; return reply({}, 500); }) as typeof fetch;
+    await send('POST', `${API}/accounts`, { name: 'Franc', type: 'savings', currency: 'CHF', openingBalance: '0', openingDate: '2026-01-01' });
+    const r = await send('POST', `${API}/fx/refresh`, {}, 200);
+    expect(called).toBe(0);
+    expect(r.missing).toContain('CHF');
+    expect((await c.req('GET', `${API}/settings/providers`, undefined, { csrf: false })).json()).toMatchObject({ fxFrankfurter: false });
   });
 });

@@ -10,6 +10,7 @@ import {
   computePositions, createEvent, createInstrument, createInvestmentTransfer, deleteEvent, deleteInstrument, eventDto, getEvent, getInstrument, instrumentDto,
   listEvents, listInstruments, patchEvent, patchInstrument, performance,
 } from '../services/investments.js';
+import { getProviderSettings } from '../services/providers.js';
 import { listPrices, refreshPrices, setPrice } from '../services/prices.js';
 
 const decimal = z.string().regex(/^\d{1,18}(\.\d{1,10})?$/, 'Decimal with at most 10 places');
@@ -88,5 +89,9 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
   r.put('/prices', { schema: { tags, security: sec, body: z.object({ instrumentId: uuidStr, date: dateStr, close: decimal }) } }, async (req) =>
     setPrice(db, requireUser(req).id, req.body.instrumentId, req.body.date, req.body.close));
   r.post('/prices/refresh', { schema: { tags, security: sec, body: z.object({ instrumentIds: z.array(uuidStr).optional() }).default({}) } }, async (req) =>
-    ({ results: await refreshPrices(db, config, requireUser(req).id, req.body.instrumentIds) }));
+    {
+    const me = requireUser(req);
+    const f = await getProviderSettings(db, config, me.id);
+    return { results: await refreshPrices(db, { PRICE_YAHOO_ENABLED: f.priceYahoo, PRICE_COINGECKO_ENABLED: f.priceCoingecko }, me.id, req.body.instrumentIds) };
+  });
 };
