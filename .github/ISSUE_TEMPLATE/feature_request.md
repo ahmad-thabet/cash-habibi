@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest a change. Anything outside docs/final-plan.md needs an ADR first
+about: Suggest a change. Anything outside docs/plan.md needs an ADR first
 labels: enhancement
 ---
 

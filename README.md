@@ -23,7 +23,7 @@ More:
 - [Backup and restore](docs/operations/backup.md)
 - [User guide](docs/user-guide.md)
 - [Import guides](docs/import-guides/README.md)
-- [Design decisions](docs/decisions/) and the [plan](docs/final-plan.md)
+- [Design decisions](docs/decisions/) and the [plan](docs/plan.md)
 
 ## Develop
 

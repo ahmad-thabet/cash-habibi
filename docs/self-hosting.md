@@ -17,6 +17,8 @@ Copy `.env.example` to `.env`. The settings that matter:
 | `SMTP_URL`, `SMTP_FROM` | Optional, for email reminders. |
 | `FX_*_ENABLED`, `PRICE_*_ENABLED` | Set to `false` to stop the server contacting a provider at all. Each can also be switched off in Settings. |
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS` | Where nightly backups go (default `./backups`) and how long they are kept (default 14). |
+| `FX_REFRESH_INTERVAL_HOURS`, `PRICE_REFRESH_INTERVAL_HOURS` | How often each user's FX rates and investment prices refresh (default 24). `0` refreshes on every hourly tick. |
+| `STORAGE_DRIVER`, `S3_*` | Attachments storage. Default `local` keeps files on the `ledger-attachments` volume. Set `s3` plus `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (and `S3_REGION`, `S3_FORCE_PATH_STYLE` when needed) for any S3-compatible service. Garage is available as `docker compose --profile s3 up -d`; swapping to MinIO, R2 or B2 is env-only. See [storage](operations/storage.md). |
 
 ## HTTPS
 
@@ -34,5 +36,5 @@ Migrations run at start. Take a backup first (see [backup](operations/backup.md)
 ## Data locations
 
 - Postgres: the `ledger-db` volume.
-- Attachments: the `ledger-attachments` volume. These are not inside the database dump; back the volume up too if you use attachments.
+- Attachments: the `ledger-attachments` volume when `STORAGE_DRIVER=local` (the default), otherwise the configured S3 bucket. Local attachments are not inside the database dump; back the volume up too if you use attachments.
 - Nightly dumps: `BACKUP_DIR`.
