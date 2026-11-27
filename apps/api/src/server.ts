@@ -4,6 +4,7 @@ import { createDatabase } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
 import { seedReferenceData } from './db/seed.js';
 import { runSnapshots } from './services/reports.js';
+import { runReminders } from './services/notifications.js';
 import { runGeneration } from './services/scheduled.js';
 
 export async function start(): Promise<void> {
@@ -16,8 +17,10 @@ export async function start(): Promise<void> {
   // "today in the user's timezone", which a once-a-day UTC schedule would get wrong near midnight.
   const generate = () => runGeneration(database.db).catch((err: unknown) => app.log.error({ err }, 'occurrence generation failed'));
   const snapshot = () => runSnapshots(database.db).catch((err: unknown) => app.log.error({ err }, 'net worth snapshot failed'));
-  void generate().then(snapshot);
-  const timer = setInterval(() => void generate().then(snapshot), 60 * 60 * 1000);
+  const remind = () => runReminders(database.db).catch((err: unknown) => app.log.error({ err }, 'reminders failed'));
+  const tick = () => void generate().then(snapshot).then(remind);
+  tick();
+  const timer = setInterval(tick, 60 * 60 * 1000);
   const stop = async () => {
     clearInterval(timer);
     await app.close();
