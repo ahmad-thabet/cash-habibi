@@ -37,3 +37,29 @@ CODE=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -H "x-csrf-token: $T" -H
   -d '{"email":"x@example.com","password":"correct horse battery","baseCurrency":"JOD","timezone":"Asia/Amman"}' "$BASE/api/v1/auth/setup")
 [ "$CODE" = "409" ] || [ "$CODE" = "403" ] || { echo "FAIL: second setup returned $CODE" >&2; exit 1; }
 echo "ok: setup is guarded"
+
+# --- backup and restore drill: data written through the API must survive dump -> restore into a fresh database ---
+T=$(csrf)
+ACC=$(curl -fsS -c "$JAR" -b "$JAR" -H "x-csrf-token: $T" -H 'content-type: application/json' \
+  -d '{"name":"Drill","type":"checking","currency":"JOD","openingBalance":"100000","openingDate":"2026-01-01"}' "$BASE/api/v1/accounts" | sed -n 's/.*"id":"\([^"]*\)".*/\1/p')
+[ -n "$ACC" ] || { echo "FAIL: could not create the drill account" >&2; exit 1; }
+for n in 1 2 3; do
+  curl -fsS -c "$JAR" -b "$JAR" -H "x-csrf-token: $T" -H 'content-type: application/json' \
+    -d "{\"accountId\":\"$ACC\",\"amount\":\"-${n}500\",\"postedDate\":\"2026-02-0${n}\",\"description\":\"drill $n\"}" "$BASE/api/v1/transactions" >/dev/null
+done
+curl -fsS -c "$JAR" -b "$JAR" -H "x-csrf-token: $T" -H 'content-type: application/json' \
+  -d '{"name":"Drill profile","mapping":{"dateColumn":"Booking date"}}' "$BASE/api/v1/import-profiles" >/dev/null
+echo "ok: drill data written"
+SUMSQL="select 'users', count(*), coalesce(md5(string_agg(id::text||email, ',' order by id)),'') from users
+ union all select 'accounts', count(*), coalesce(md5(string_agg(id::text||name||currency, ',' order by id)),'') from accounts
+ union all select 'transactions', count(*), coalesce(md5(string_agg(id::text||amount::text||posted_date::text, ',' order by id)),'') from transactions
+ union all select 'import_profiles', count(*), coalesce(md5(string_agg(id::text||mapping::text, ',' order by id)),'') from import_profiles"
+dbq() { docker compose exec -T db psql -U ledger -d "$1" -At -c "$2"; }
+BEFORE=$(dbq ledger "$SUMSQL")
+docker compose exec -T db pg_dump -U ledger -Fc -d ledger -f /tmp/drill.dump
+docker compose exec -T db createdb -U ledger drill_restore
+docker compose exec -T db pg_restore -U ledger -d drill_restore --no-owner /tmp/drill.dump
+AFTER=$(dbq drill_restore "$SUMSQL")
+[ "$BEFORE" = "$AFTER" ] || { echo "FAIL: restored data differs" >&2; echo "$BEFORE" >&2; echo "$AFTER" >&2; exit 1; }
+echo "$BEFORE" | grep -q '^transactions|3|' || { echo "FAIL: drill transactions missing" >&2; echo "$BEFORE" >&2; exit 1; }
+echo "ok: backup/restore drill, zero data loss"
