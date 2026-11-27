@@ -2,7 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { addMonths, convert, defaultCurrencies, FxRateNotFoundError, money, parseRate, RATE_SCALE, RateTable, todayIn } from '@ledger/core';
+import { addDays, addMonths, convert, defaultCurrencies, FxRateNotFoundError, money, parseRate, RATE_SCALE, RateTable, todayIn } from '@ledger/core';
 import { currencyCode, dateStr, rateStr } from '../common.js';
 import type { Database } from '../db/client.js';
 import { accounts, currencies, fxRates } from '../db/schema.js';
@@ -95,9 +95,11 @@ export const dashboardRoutes: FastifyPluginAsync<{ database: Database }> = async
       income = i === null || income === null ? null : income + i;
       expense = o === null || expense === null ? null : expense + o;
     }
-    const review = await db.execute<{ n: number }>(sql`
-      select count(*)::int n from transactions t where t.user_id = ${me.id} and t.deleted_at is null and t.kind = 'standard' and t.category_id is null
-        and not exists (select 1 from transaction_splits s where s.transaction_id = t.id)`);
+    const occ = await db.execute<{ upcoming: number; overdue: number; review: number }>(sql`
+      select count(*) filter (where status = 'pending' and due_date >= ${today} and due_date <= ${addDays(today, 30)})::int upcoming,
+             count(*) filter (where status = 'pending' and due_date < ${today})::int overdue,
+             count(*) filter (where needs_review)::int review
+      from payment_occurrences where user_id = ${me.id}`);
 
     return {
       asOf: today,
@@ -108,10 +110,9 @@ export const dashboardRoutes: FastifyPluginAsync<{ database: Database }> = async
       balancesByCurrency: [...byCur].map(([currency, balance]) => ({ currency, balance: balance.toString() })).sort((a, b) => a.currency.localeCompare(b.currency)),
       accounts: balances,
       month: { start: monthStart, income: income === null ? null : income.toString(), expense: expense === null ? null : (-expense).toString() },
-      // Scheduled payments arrive in M3; the counts are wired then.
-      upcomingCount: 0,
-      overdueCount: 0,
-      needsReviewCount: review.rows[0]?.n ?? 0,
+      upcomingCount: occ.rows[0]?.upcoming ?? 0,
+      overdueCount: occ.rows[0]?.overdue ?? 0,
+      needsReviewCount: occ.rows[0]?.review ?? 0,
     };
   });
 };

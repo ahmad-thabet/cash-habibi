@@ -21,6 +21,7 @@ export function Shell({ email }: { email: string }) {
           <Link to="/" className={link} activeProps={{ className: 'font-semibold' }} activeOptions={{ exact: true }}>Dashboard</Link>
           <Link to="/accounts" className={link} activeProps={{ className: 'font-semibold' }}>Accounts</Link>
           <Link to="/transactions" className={link} activeProps={{ className: 'font-semibold' }}>Transactions</Link>
+          <Link to="/scheduled" className={link} activeProps={{ className: 'font-semibold' }}>Scheduled</Link>
         </nav>
         <div className="flex items-center gap-3 text-sm text-slate-500">
           <span>{email}</span>

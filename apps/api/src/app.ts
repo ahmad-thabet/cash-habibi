@@ -18,6 +18,7 @@ import { HttpError, problem } from './problem.js';
 import { sessionPlugin } from './plugins/session.js';
 import { accountRoutes } from './routes/accounts.js';
 import { dashboardRoutes } from './routes/dashboard.js';
+import { scheduledRoutes } from './routes/scheduled.js';
 import { taxonomyRoutes } from './routes/taxonomy.js';
 import { transactionRoutes } from './routes/transactions.js';
 import { authRoutes } from './routes/auth.js';
@@ -123,7 +124,7 @@ export async function buildApp({
   await app.register(sessionPlugin, { database });
   await app.register(healthRoutes, { database });
   await app.register(authRoutes, { prefix: '/api/v1', config, database });
-  for (const plugin of [accountRoutes, taxonomyRoutes, transactionRoutes, dashboardRoutes])
+  for (const plugin of [accountRoutes, taxonomyRoutes, scheduledRoutes, transactionRoutes, dashboardRoutes])
     await app.register(plugin, { prefix: '/api/v1', database });
   return app;
 }

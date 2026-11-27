@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { dateStr, idParam, minorStr, positiveMinorStr, rateStr, uuidStr } from '../common.js';
 import type { Database } from '../db/client.js';
 import { requireUser } from '../plugins/session.js';
+import { autoMatchTransaction } from '../services/scheduled.js';
 import { createTransaction, getTransaction, listTransactions, patchTransaction, softDelete, txDto } from '../services/transactions.js';
 import { createTransfer, getTransfer, patchTransfer } from '../services/transfers.js';
 
@@ -12,7 +13,7 @@ const status = z.enum(['pending', 'cleared', 'reconciled']);
 const txOut = z.object({
   id: z.string(), accountId: z.string(), currency: z.string(), amount: z.string(), postedDate: z.string(), kind: z.string(), status: z.string(),
   payeeId: z.string().nullable(), categoryId: z.string().nullable(), description: z.string().nullable(), notes: z.string().nullable(),
-  transferId: z.string().nullable(), transferRole: z.string().nullable(), deletedAt: z.string().nullable(),
+  transferId: z.string().nullable(), transferRole: z.string().nullable(), deletedAt: z.string().nullable(), autoMatchedOccurrenceId: z.string().nullable().optional(),
   splits: z.array(z.object({ id: z.string(), categoryId: z.string(), amount: z.string(), note: z.string().nullable() })), tagIds: z.array(z.string()),
 });
 const transferOut = z.object({ id: z.string(), fxRate: z.string(), notes: z.string().nullable(), legs: z.array(txOut) });
@@ -50,7 +51,8 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
     const me = requireUser(req);
     const b = req.body;
     const row = await createTransaction(db, me.id, { ...b, amount: BigInt(b.amount), splits: toSplits(b.splits) });
-    return reply.code(201).send((await txDto(db, [row]))[0]!);
+    const matched = await autoMatchTransaction(db, me.id, row);
+    return reply.code(201).send({ ...(await txDto(db, [row]))[0]!, autoMatchedOccurrenceId: matched?.id ?? null });
   });
 
   r.get('/transactions/:id', { schema: { tags: ['transactions'], security: sec, params: idParam, response: { 200: txOut } } }, async (req) => {

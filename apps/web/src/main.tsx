@@ -15,6 +15,7 @@ import './i18n';
 import './index.css';
 import { AccountsPage } from './pages/Accounts';
 import { DashboardPage } from './pages/Dashboard';
+import { ScheduledPage } from './pages/Scheduled';
 import { Shell } from './pages/Shell';
 import { TransactionsPage } from './pages/Transactions';
 import { LoginPage } from './pages/Login';
@@ -45,6 +46,7 @@ const routeTree = root.addChildren([
       createRoute({ getParentRoute: () => shell, path: '/', component: Dash }),
       createRoute({ getParentRoute: () => shell, path: '/accounts', component: AccountsPage }),
       createRoute({ getParentRoute: () => shell, path: '/transactions', component: TransactionsPage }),
+      createRoute({ getParentRoute: () => shell, path: '/scheduled', component: ScheduledPage }),
     ]);
   })(),
   createRoute({ getParentRoute: () => root, path: '/login', component: LoginPage }),
