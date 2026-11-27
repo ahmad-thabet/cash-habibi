@@ -1,4 +1,3 @@
-/* eslint-env serviceworker */
 /* global self, caches, fetch, URL */
 // Offline shell only. App pages and static assets are cached; /api is never cached,
 // so financial data is never served stale or kept in a cache after sign-out.
