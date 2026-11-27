@@ -1,0 +1,120 @@
+import type { FastifyPluginAsync } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { dateStr, idParam, minorStr, positiveMinorStr, rateStr, uuidStr } from '../common.js';
+import type { Database } from '../db/client.js';
+import { requireUser } from '../plugins/session.js';
+import { createTransaction, getTransaction, listTransactions, patchTransaction, softDelete, txDto } from '../services/transactions.js';
+import { createTransfer, getTransfer, patchTransfer } from '../services/transfers.js';
+
+const splitIn = z.object({ categoryId: uuidStr, amount: minorStr, note: z.string().max(500).nullable().optional() });
+const status = z.enum(['pending', 'cleared', 'reconciled']);
+const txOut = z.object({
+  id: z.string(), accountId: z.string(), currency: z.string(), amount: z.string(), postedDate: z.string(), kind: z.string(), status: z.string(),
+  payeeId: z.string().nullable(), categoryId: z.string().nullable(), description: z.string().nullable(), notes: z.string().nullable(),
+  transferId: z.string().nullable(), transferRole: z.string().nullable(), deletedAt: z.string().nullable(),
+  splits: z.array(z.object({ id: z.string(), categoryId: z.string(), amount: z.string(), note: z.string().nullable() })), tagIds: z.array(z.string()),
+});
+const transferOut = z.object({ id: z.string(), fxRate: z.string(), notes: z.string().nullable(), legs: z.array(txOut) });
+const toSplits = (s?: { categoryId: string; amount: string; note?: string | null | undefined }[]) => s?.map((x) => ({ categoryId: x.categoryId, amount: BigInt(x.amount), note: x.note }));
+
+export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = async (app, { database }) => {
+  const db = database.db;
+  const r = app.withTypeProvider<ZodTypeProvider>();
+  const sec = [{ session: [] }];
+
+  r.get('/transactions', {
+    schema: {
+      tags: ['transactions'], security: sec,
+      querystring: z.object({
+        accountId: uuidStr.optional(), categoryId: uuidStr.optional(), payeeId: uuidStr.optional(), tagId: uuidStr.optional(),
+        from: dateStr.optional(), to: dateStr.optional(), status: status.optional(), kind: z.enum(['standard', 'transfer', 'adjustment', 'investment']).optional(),
+        q: z.string().max(200).optional(), includeDeleted: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+        limit: z.coerce.number().int().min(1).max(200).default(50), cursor: z.string().max(200).optional(),
+      }),
+      response: { 200: z.object({ items: z.array(txOut), nextCursor: z.string().nullable() }) },
+    },
+  }, async (req) => listTransactions(db, requireUser(req).id, req.query));
+
+  r.post('/transactions', {
+    schema: {
+      tags: ['transactions'], security: sec,
+      body: z.object({
+        accountId: uuidStr, amount: minorStr, postedDate: dateStr, kind: z.enum(['standard', 'adjustment']).default('standard'), status: status.default('cleared'),
+        payeeId: uuidStr.nullable().optional(), categoryId: uuidStr.nullable().optional(), description: z.string().max(500).nullable().optional(),
+        notes: z.string().max(2000).nullable().optional(), splits: z.array(splitIn).optional(), tagIds: z.array(uuidStr).optional(),
+      }),
+      response: { 201: txOut },
+    },
+  }, async (req, reply) => {
+    const me = requireUser(req);
+    const b = req.body;
+    const row = await createTransaction(db, me.id, { ...b, amount: BigInt(b.amount), splits: toSplits(b.splits) });
+    return reply.code(201).send((await txDto(db, [row]))[0]!);
+  });
+
+  r.get('/transactions/:id', { schema: { tags: ['transactions'], security: sec, params: idParam, response: { 200: txOut } } }, async (req) => {
+    const row = await getTransaction(db, requireUser(req).id, req.params.id);
+    return (await txDto(db, [row]))[0]!;
+  });
+
+  r.patch('/transactions/:id', {
+    schema: {
+      tags: ['transactions'], security: sec, params: idParam,
+      body: z.object({
+        amount: minorStr, postedDate: dateStr, status, payeeId: uuidStr.nullable(), categoryId: uuidStr.nullable(),
+        description: z.string().max(500).nullable(), notes: z.string().max(2000).nullable(), splits: z.array(splitIn), tagIds: z.array(uuidStr),
+      }).partial().strict(),
+      response: { 200: txOut },
+    },
+  }, async (req) => {
+    const b = req.body;
+    const { amount, splits, ...rest } = b;
+    const row = await patchTransaction(db, requireUser(req).id, req.params.id, { ...rest, ...(amount !== undefined ? { amount: BigInt(amount) } : {}), ...(splits ? { splits: toSplits(splits)! } : {}) });
+    return (await txDto(db, [row]))[0]!;
+  });
+
+  r.delete('/transactions/:id', { schema: { tags: ['transactions'], security: sec, params: idParam, response: { 204: z.null() } } }, async (req, reply) => {
+    await softDelete(db, requireUser(req).id, req.params.id);
+    return reply.code(204).send(null);
+  });
+
+  const transferBody = z.object({
+    fromAccountId: uuidStr, toAccountId: uuidStr, postedDate: dateStr, outAmount: positiveMinorStr, inAmount: positiveMinorStr,
+    fxRate: rateStr.optional(), feeAmount: positiveMinorStr.optional(), description: z.string().max(500).nullable().optional(),
+    notes: z.string().max(2000).nullable().optional(), status: status.optional(),
+  });
+
+  r.post('/transfers', { schema: { tags: ['transfers'], security: sec, body: transferBody, response: { 201: transferOut } } }, async (req, reply) => {
+    const b = req.body;
+    const t = await createTransfer(db, requireUser(req).id, { ...b, outAmount: BigInt(b.outAmount), inAmount: BigInt(b.inAmount), feeAmount: b.feeAmount ? BigInt(b.feeAmount) : undefined });
+    return reply.code(201).send(t);
+  });
+
+  r.get('/transfers/:id', { schema: { tags: ['transfers'], security: sec, params: idParam, response: { 200: transferOut } } }, async (req) => getTransfer(db, requireUser(req).id, req.params.id));
+
+  r.patch('/transfers/:id', {
+    schema: {
+      tags: ['transfers'], security: sec, params: idParam,
+      body: z.object({
+        postedDate: dateStr, outAmount: positiveMinorStr, inAmount: positiveMinorStr, fxRate: rateStr,
+        /** "0" removes the fee leg. */ feeAmount: z.string().regex(/^\d{1,18}$/),
+        description: z.string().max(500).nullable(), notes: z.string().max(2000).nullable(), status,
+      }).partial().strict(),
+      response: { 200: transferOut },
+    },
+  }, async (req) => {
+    const b = req.body;
+    return patchTransfer(db, requireUser(req).id, req.params.id, {
+      ...b, outAmount: b.outAmount ? BigInt(b.outAmount) : undefined, inAmount: b.inAmount ? BigInt(b.inAmount) : undefined,
+      feeAmount: b.feeAmount !== undefined ? BigInt(b.feeAmount) : undefined,
+    });
+  });
+
+  r.delete('/transfers/:id', { schema: { tags: ['transfers'], security: sec, params: idParam, response: { 204: z.null() } } }, async (req, reply) => {
+    const me = requireUser(req);
+    const t = await getTransfer(db, me.id, req.params.id);
+    await softDelete(db, me.id, t.legs[0]!.id);
+    return reply.code(204).send(null);
+  });
+};

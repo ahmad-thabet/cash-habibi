@@ -43,3 +43,10 @@ jobs:
           file: docker/Dockerfile
           push: false
           tags: ledger:ci
+  compose-smoke:
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/compose-smoke.sh

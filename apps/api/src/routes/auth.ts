@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { currencies, users } from '../db/schema.js';
+import { csrfSecret, requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
 import {
   ANON_CSRF_COOKIE,
@@ -14,11 +15,9 @@ import {
   createSession,
   csrfFor,
   deleteSession,
-  findSessionUser,
   isValidTimeZone,
   newToken,
   publicUser,
-  safeEqual,
   setupFirstUser,
 } from '../services/auth.js';
 
@@ -35,7 +34,6 @@ const userSchema = z.object({
 
 const tz = z.string().refine(isValidTimeZone, 'Unknown IANA timezone');
 const currency = z.string().regex(/^[A-Z]{3}$/, 'ISO 4217 code');
-const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database }> = async (
   app,
@@ -51,34 +49,6 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
     path: '/',
     ...(maxAgeMs ? { maxAge: Math.floor(maxAgeMs / 1000) } : {}),
   });
-
-  /** The secret the CSRF token is tied to: the session cookie, or the anonymous cookie before login. */
-  const csrfSecret = (req: FastifyRequest): string | undefined =>
-    req.cookies[SESSION_COOKIE] ?? req.cookies[ANON_CSRF_COOKIE];
-
-  // Load the session for every request and enforce CSRF on state-changing methods.
-  app.addHook('preHandler', async (req) => {
-    const token = req.cookies[SESSION_COOKIE];
-    if (token) {
-      const user = await findSessionUser(db, token);
-      if (user) {
-        req.user = user;
-        req.sessionToken = token;
-      }
-    }
-    if (!SAFE.has(req.method)) {
-      const secret = csrfSecret(req);
-      const header = req.headers['x-csrf-token'];
-      if (!secret || typeof header !== 'string' || !safeEqual(header, csrfFor(secret))) {
-        throw new HttpError(403, 'Missing or invalid CSRF token');
-      }
-    }
-  });
-
-  const requireUser = (req: FastifyRequest) => {
-    if (!req.user) throw new HttpError(401, 'Authentication required');
-    return req.user;
-  };
 
   const startSession = async (req: FastifyRequest, reply: FastifyReply, userId: string) => {
     const { token } = await createSession(db, userId, {

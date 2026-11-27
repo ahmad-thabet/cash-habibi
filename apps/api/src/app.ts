@@ -15,16 +15,14 @@ import {
 import type { Config } from './config.js';
 import type { Database } from './db/client.js';
 import { HttpError, problem } from './problem.js';
+import { sessionPlugin } from './plugins/session.js';
+import { accountRoutes } from './routes/accounts.js';
+import { dashboardRoutes } from './routes/dashboard.js';
+import { taxonomyRoutes } from './routes/taxonomy.js';
+import { transactionRoutes } from './routes/transactions.js';
 import { authRoutes } from './routes/auth.js';
 import { healthRoutes } from './routes/health.js';
-import { AuthError, type UserRow } from './services/auth.js';
-
-declare module 'fastify' {
-  interface FastifyRequest {
-    user?: UserRow;
-    sessionToken?: string;
-  }
-}
+import { AuthError } from './services/auth.js';
 
 export interface AppDeps {
   config: Config;
@@ -122,7 +120,10 @@ export async function buildApp({
     }
   });
 
+  await app.register(sessionPlugin, { database });
   await app.register(healthRoutes, { database });
   await app.register(authRoutes, { prefix: '/api/v1', config, database });
+  for (const plugin of [accountRoutes, taxonomyRoutes, transactionRoutes, dashboardRoutes])
+    await app.register(plugin, { prefix: '/api/v1', database });
   return app;
 }
