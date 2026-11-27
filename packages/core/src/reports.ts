@@ -1,0 +1,68 @@
+import { addDays, addMonths, type DateStr } from './dates.js';
+
+/** First day of the month containing `d`. */
+export const monthStart = (d: DateStr): DateStr => `${d.slice(0, 7)}-01`;
+/** Last day of the month containing `d`. */
+export const monthEnd = (d: DateStr): DateStr => addDays(addMonths(monthStart(d), 1), -1);
+
+/** First-of-month dates for every calendar month that overlaps [from, to]. */
+export function monthsInRange(from: DateStr, to: DateStr): DateStr[] {
+  if (from > to) return [];
+  const out: DateStr[] = [];
+  for (let m = monthStart(from); m <= to; m = addMonths(m, 1)) out.push(m);
+  return out;
+}
+
+/** Evenly spaced chart dates: the last day of each month in range, with `to` as the final point (and `from` as the first). */
+export function seriesDates(from: DateStr, to: DateStr, interval: 'day' | 'week' | 'month'): DateStr[] {
+  if (from > to) return [];
+  const out = new Set<DateStr>([from]);
+  if (interval === 'month') {
+    for (const m of monthsInRange(from, to)) { const e = monthEnd(m); if (e > from && e < to) out.add(e); }
+  } else {
+    const step = interval === 'day' ? 1 : 7;
+    for (let d = addDays(from, step); d < to; d = addDays(d, step)) out.add(d);
+  }
+  out.add(to);
+  return [...out].sort();
+}
+
+export interface CategoryNode { id: string; parentId: string | null }
+
+/** The category and every descendant (a budget on a parent includes its children). */
+export function descendantsOf(categories: readonly CategoryNode[], id: string): Set<string> {
+  const kids = new Map<string, string[]>();
+  for (const c of categories) if (c.parentId) (kids.get(c.parentId) ?? kids.set(c.parentId, []).get(c.parentId)!).push(c.id);
+  const out = new Set<string>([id]);
+  const stack = [id];
+  while (stack.length) for (const k of kids.get(stack.pop()!) ?? []) if (!out.has(k)) { out.add(k); stack.push(k); }
+  return out;
+}
+
+/** Roll each category's own total into all of its ancestors. Categories not in the tree keep their own total. */
+export function rollUp(categories: readonly CategoryNode[], own: ReadonlyMap<string, bigint>): Map<string, bigint> {
+  const parent = new Map(categories.map((c) => [c.id, c.parentId]));
+  const total = new Map<string, bigint>();
+  for (const [id, v] of own) {
+    const seen = new Set<string>();
+    for (let c: string | null | undefined = id; c && !seen.has(c); c = parent.get(c)) { seen.add(c); total.set(c, (total.get(c) ?? 0n) + v); }
+  }
+  return total;
+}
+
+export interface BudgetMonth { month: DateStr; amount: bigint; carryIn: bigint; available: bigint; spent: bigint; remaining: bigint }
+
+/**
+ * Month by month budget status. With rollover, unspent money carries into the next month
+ * (available - spent when positive); overspending never carries a debt forward (ADR-0017).
+ */
+export function budgetStatus(amount: bigint, months: readonly { month: DateStr; spent: bigint }[], rollover: boolean): BudgetMonth[] {
+  let carry = 0n;
+  return months.map(({ month, spent }) => {
+    const carryIn = rollover ? carry : 0n;
+    const available = amount + carryIn;
+    const remaining = available - spent;
+    carry = remaining > 0n ? remaining : 0n;
+    return { month, amount, carryIn, available, spent, remaining };
+  });
+}

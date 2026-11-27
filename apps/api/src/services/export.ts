@@ -1,4 +1,4 @@
-import { getTableColumns, eq, type SQL } from 'drizzle-orm';
+import { getTableColumns, eq, inArray, type SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client.js';
 import * as s from '../db/schema.js';
@@ -26,6 +26,8 @@ const SPECS: Spec[] = [
   { key: 'scheduled_payments', table: s.scheduledPayments, owner: 'userId' },
   { key: 'payment_occurrences', table: s.paymentOccurrences, owner: 'userId' },
   { key: 'valuations', table: s.valuations, owner: 'userId' },
+  { key: 'budgets', table: s.budgets, owner: 'userId' },
+  { key: 'balance_assertions', table: s.balanceAssertions, child: { via: 'accountId', parentKey: 'accounts' } },
 ];
 
 type Row = Record<string, unknown>;
@@ -54,7 +56,7 @@ export async function exportJson(db: Db, userId: string) {
       const parents = idsOf.get(spec.child!.parentKey) ?? new Set();
       rows = ((await db.select().from(spec.table as PgTable)) as Row[]).filter((r) => parents.has(r[spec.child!.via] as string));
     }
-    if (spec.key === 'transactions' || spec.key === 'instruments') idsOf.set(spec.key, new Set(rows.map((r) => r.id as string)));
+    if (spec.key === 'transactions' || spec.key === 'instruments' || spec.key === 'accounts') idsOf.set(spec.key, new Set(rows.map((r) => r.id as string)));
     const sorted = rows.map((r) => {
       const o: Row = {};
       for (const k of Object.keys(cols)) if (k !== spec.owner) o[k] = toJson(r[k]);
@@ -80,6 +82,9 @@ export async function restoreJson(db: Db, userId: string, doc: ExportDoc): Promi
     // wipe in reverse FK order
     for (const spec of [...SPECS].reverse()) {
       const t = spec.table as unknown as Record<string, never>;
+      if (spec.key === 'balance_assertions') {
+        await tx.delete(s.balanceAssertions).where(inArray(s.balanceAssertions.accountId, tx.select({ id: s.accounts.id }).from(s.accounts).where(eq(s.accounts.userId, userId))));
+      }
       if (spec.owner) {
         if (spec.key === 'categories') {
           await tx.update(s.payees).set({ defaultCategoryId: null }).where(eq(s.payees.userId, userId));

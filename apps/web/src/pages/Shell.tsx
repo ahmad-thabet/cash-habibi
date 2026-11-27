@@ -23,6 +23,7 @@ export function Shell({ email }: { email: string }) {
           <Link to="/transactions" className={link} activeProps={{ className: 'font-semibold' }}>Transactions</Link>
           <Link to="/scheduled" className={link} activeProps={{ className: 'font-semibold' }}>Scheduled</Link>
           <Link to="/investments" className={link} activeProps={{ className: 'font-semibold' }}>Investments</Link>
+          <Link to="/reports" className={link} activeProps={{ className: 'font-semibold' }}>Reports</Link>
           <Link to="/import" className={link} activeProps={{ className: 'font-semibold' }}>Import</Link>
         </nav>
         <div className="flex items-center gap-3 text-sm text-slate-500">

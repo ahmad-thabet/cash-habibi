@@ -27,7 +27,7 @@ async function send(method: string, url: string, body?: unknown, status = method
 }
 const get = async (url: string) => (await c.req('GET', `${API}${url}`, undefined, { csrf: false })).json();
 const ev = (over: Record<string, unknown>) => ({ accountId: acc.id, instrumentId: inst.id, ...over });
-const balance = async (id: string) => ((await get('/dashboard')).accounts as { accountId: string; balance: string }[]).find((a) => a.accountId === id)!.balance;
+const balance = async (id: string) => (await get(`/accounts/${id}/balance`)).balance as string; // cash balance
 const eventId: Record<string, string> = {};
 
 describe('instruments', () => {

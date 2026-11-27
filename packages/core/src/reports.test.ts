@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { budgetStatus, descendantsOf, monthEnd, monthsInRange, rollUp, seriesDates } from './reports.js';
+
+describe('months and series', () => {
+  it('month end handles leap years and short months', () => {
+    expect(monthEnd('2028-02-10')).toBe('2028-02-29');
+    expect(monthEnd('2027-02-10')).toBe('2027-02-28');
+    expect(monthEnd('2026-12-31')).toBe('2026-12-31');
+  });
+  it('lists every month overlapping the range, including across years', () => {
+    expect(monthsInRange('2026-11-15', '2027-02-01')).toEqual(['2026-11-01', '2026-12-01', '2027-01-01', '2027-02-01']);
+    expect(monthsInRange('2026-05-01', '2026-04-01')).toEqual([]);
+  });
+  it('series ends on `to` and starts on `from`, without duplicates', () => {
+    expect(seriesDates('2026-01-15', '2026-03-10', 'month')).toEqual(['2026-01-15', '2026-01-31', '2026-02-28', '2026-03-10']);
+    expect(seriesDates('2026-01-31', '2026-02-28', 'month')).toEqual(['2026-01-31', '2026-02-28']);
+    expect(seriesDates('2026-01-01', '2026-01-15', 'week')).toEqual(['2026-01-01', '2026-01-08', '2026-01-15']);
+    expect(seriesDates('2026-01-01', '2026-01-01', 'day')).toEqual(['2026-01-01']);
+  });
+});
+
+describe('category trees', () => {
+  const cats = [{ id: 'food', parentId: null }, { id: 'dining', parentId: 'food' }, { id: 'coffee', parentId: 'dining' }, { id: 'rent', parentId: null }];
+  it('descendants include the category itself and all depths', () => {
+    expect([...descendantsOf(cats, 'food')].sort()).toEqual(['coffee', 'dining', 'food']);
+    expect([...descendantsOf(cats, 'rent')]).toEqual(['rent']);
+  });
+  it('roll up adds children into every ancestor', () => {
+    const t = rollUp(cats, new Map([['food', 10n], ['dining', 20n], ['coffee', 5n], ['rent', 100n]]));
+    expect(t.get('food')).toBe(35n);
+    expect(t.get('dining')).toBe(25n);
+    expect(t.get('coffee')).toBe(5n);
+    expect(t.get('rent')).toBe(100n);
+  });
+});
+
+describe('budget status', () => {
+  const m = [{ month: '2026-01-01', spent: 60n }, { month: '2026-02-01', spent: 130n }, { month: '2026-03-01', spent: 20n }];
+  it('without rollover every month stands alone', () => {
+    const s = budgetStatus(100n, m, false);
+    expect(s.map((x) => x.remaining)).toEqual([40n, -30n, 80n]);
+    expect(s.every((x) => x.carryIn === 0n)).toBe(true);
+  });
+  it('rollover carries unspent money, never overspend', () => {
+    const s = budgetStatus(100n, m, true);
+    expect(s.map((x) => x.carryIn)).toEqual([0n, 40n, 10n]);
+    expect(s.map((x) => x.available)).toEqual([100n, 140n, 110n]);
+    expect(s.map((x) => x.remaining)).toEqual([40n, 10n, 90n]);
+    // an overspent month carries nothing
+    expect(budgetStatus(100n, [{ month: '2026-01-01', spent: 150n }, { month: '2026-02-01', spent: 0n }], true)[1]!.carryIn).toBe(0n);
+  });
+});

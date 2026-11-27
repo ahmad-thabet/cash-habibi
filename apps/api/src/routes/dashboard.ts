@@ -8,7 +8,7 @@ import type { Database } from '../db/client.js';
 import { accounts, currencies, fxRates } from '../db/schema.js';
 import { requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
-import { accountBalance } from '../services/accounts.js';
+import { accountValue } from '../services/reports.js';
 
 const fmtRate = (n: bigint) => { const s = n.toString().padStart(11, '0'); return `${s.slice(0, -10)}.${s.slice(-10)}`; };
 
@@ -72,7 +72,8 @@ export const dashboardRoutes: FastifyPluginAsync<{ database: Database }> = async
     const byCur = new Map<string, bigint>();
     let nw: bigint | null = 0n;
     for (const a of accs) {
-      const b = await accountBalance(db, a, today);
+      const av = await accountValue(db, me.id, a, today);
+      const b = { balance: av.balance === null ? null : av.balance.toString() };
       balances.push({ accountId: a.id, name: a.name, type: a.type, currency: a.currency, balance: b.balance, includeInNetWorth: a.includeInNetWorth });
       if (b.balance === null || !a.includeInNetWorth) continue;
       const v = BigInt(b.balance);
