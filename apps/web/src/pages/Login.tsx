@@ -51,7 +51,9 @@ export function LoginPage() {
         ) : null}
         {login.error && !(login.error instanceof ApiError && login.error.message === 'Two-factor code required') ? (
           <p role="alert" className="text-sm text-red-600">
-            {login.error instanceof ApiError && login.error.status === 401
+            {login.error instanceof ApiError && login.error.message === 'Invalid two-factor code'
+              ? t('errorTotp')
+              : login.error instanceof ApiError && login.error.status === 401
               ? t('errorLogin')
               : t('errorGeneric')}
           </p>

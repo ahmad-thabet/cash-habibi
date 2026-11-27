@@ -157,7 +157,7 @@ export function InvestmentsPage() {
           <h2 className="font-medium">{t('addInstrument')}</h2>
           <label className="block">{t('symbol')}<input name="symbol" className={box} required /></label>
           <label className="block">{t('instName')}<input name="name" className={box} required /></label>
-          <label className="block">Type<select name="type" className={box}>{['stock', 'etf', 'fund', 'bond', 'crypto', 'commodity', 'other'].map((ty) => <option key={ty} value={ty}>{t(`it_${ty}`)}</option>)}</select></label>
+          <label className="block">{t('type')}<select name="type" className={box}>{['stock', 'etf', 'fund', 'bond', 'crypto', 'commodity', 'other'].map((ty) => <option key={ty} value={ty}>{t(`it_${ty}`)}</option>)}</select></label>
           <label className="block">{t('currency')}<input name="currency" defaultValue="USD" maxLength={3} className={box} required /></label>
           <label className="block">{t('priceSource')}<select name="priceSource" className={box}><option value="manual">manual</option><option value="yahoo">yahoo</option><option value="coingecko">coingecko</option></select></label>
           <label className="block">{t('providerSymbol')}<input name="sourceSymbol" className={box} /></label>
