@@ -13,7 +13,10 @@ import { useTranslation } from 'react-i18next';
 import { fetchMe } from './api';
 import './i18n';
 import './index.css';
-import { HomePage } from './pages/Home';
+import { AccountsPage } from './pages/Accounts';
+import { DashboardPage } from './pages/Dashboard';
+import { Shell } from './pages/Shell';
+import { TransactionsPage } from './pages/Transactions';
 import { LoginPage } from './pages/Login';
 import { SetupPage } from './pages/Setup';
 
@@ -26,12 +29,24 @@ function Protected() {
   const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
   if (me.isPending) return <p className="p-6">{t('loading')}</p>;
   if (!me.data) return <Navigate to="/login" />;
-  return <HomePage user={me.data} />;
+  return <Shell email={me.data.email} />;
+}
+
+function Dash() {
+  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
+  return me.data ? <DashboardPage user={me.data} /> : null;
 }
 
 const root = createRootRoute({ component: Outlet });
 const routeTree = root.addChildren([
-  createRoute({ getParentRoute: () => root, path: '/', component: Protected }),
+  (() => {
+    const shell = createRoute({ getParentRoute: () => root, id: 'shell', component: Protected });
+    return shell.addChildren([
+      createRoute({ getParentRoute: () => shell, path: '/', component: Dash }),
+      createRoute({ getParentRoute: () => shell, path: '/accounts', component: AccountsPage }),
+      createRoute({ getParentRoute: () => shell, path: '/transactions', component: TransactionsPage }),
+    ]);
+  })(),
   createRoute({ getParentRoute: () => root, path: '/login', component: LoginPage }),
   createRoute({ getParentRoute: () => root, path: '/setup', component: SetupPage }),
 ]);
