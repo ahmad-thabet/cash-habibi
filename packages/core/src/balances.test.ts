@@ -19,7 +19,10 @@ describe('balances', () => {
     expect(balanceAt(1000n, txs, '2026-12-31', { clearedOnly: true })).toBe(11700n);
   });
   it('manual valuation: latest on or before D', () => {
-    const v = [{ date: '2026-01-01', amount: 5n }, { date: '2026-03-01', amount: 9n }];
+    const v = [
+      { date: '2026-01-01', amount: 5n },
+      { date: '2026-03-01', amount: 9n },
+    ];
     expect(manualValueAt(v, '2026-02-01')).toBe(5n);
     expect(manualValueAt(v, '2026-03-01')).toBe(9n);
     expect(manualValueAt(v, '2025-12-31')).toBeUndefined();

@@ -1,3 +1,4 @@
+import { ISO_4217 } from './iso4217.js';
 export interface CurrencyInfo {
   code: string;
   name: string;
@@ -53,4 +54,4 @@ export class CurrencyRegistry {
   }
 }
 
-export const defaultCurrencies = new CurrencyRegistry();
+export const defaultCurrencies = new CurrencyRegistry(ISO_4217);

@@ -59,7 +59,9 @@ export function computePosition(events: readonly InvestmentEvent[], asOf?: DateS
   const sorted = events
     .map((e, i) => ({ e, i }))
     .filter(({ e }) => !asOf || e.tradeDate <= asOf)
-    .sort((a, b) => (a.e.tradeDate < b.e.tradeDate ? -1 : a.e.tradeDate > b.e.tradeDate ? 1 : a.i - b.i));
+    .sort((a, b) =>
+      a.e.tradeDate < b.e.tradeDate ? -1 : a.e.tradeDate > b.e.tradeDate ? 1 : a.i - b.i,
+    );
   const p = emptyPosition();
   for (const { e } of sorted) {
     const fee = e.feeAmount ?? 0n;
@@ -75,7 +77,8 @@ export function computePosition(events: readonly InvestmentEvent[], asOf?: DateS
       case 'transfer_out': {
         const q = need(e.quantity, 'quantity', e.type);
         if (q > p.quantity) throw new Error(`Cannot ${e.type} more than held on ${e.tradeDate}`);
-        const removed = p.quantity === 0n ? 0n : divRoundHalfAwayFromZero(p.costBasis * q, p.quantity);
+        const removed =
+          p.quantity === 0n ? 0n : divRoundHalfAwayFromZero(p.costBasis * q, p.quantity);
         if (e.type === 'sell') {
           p.realizedPnl += need(e.grossAmount, 'grossAmount', e.type) - fee - removed;
         }
@@ -101,7 +104,10 @@ export function computePosition(events: readonly InvestmentEvent[], asOf?: DateS
 
 /** quantity x price in instrument-currency minor units (round once). */
 export function marketValue(quantity: bigint, price: bigint, instrumentDigits: number): bigint {
-  return divRoundHalfAwayFromZero(quantity * price * 10n ** BigInt(instrumentDigits), QTY_SCALE * QTY_SCALE);
+  return divRoundHalfAwayFromZero(
+    quantity * price * 10n ** BigInt(instrumentDigits),
+    QTY_SCALE * QTY_SCALE,
+  );
 }
 
 /** Unrealized P/L = market value (already in account currency) minus cost basis. */

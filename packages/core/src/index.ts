@@ -1,4 +1,5 @@
 export * from './currencies.js';
+export * from './iso4217.js';
 export * from './money.js';
 export * from './fx.js';
 export * from './dates.js';

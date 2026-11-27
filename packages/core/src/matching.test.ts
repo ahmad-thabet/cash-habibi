@@ -1,8 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { amountCloseness, classify, scoreMatch, textSimilarity, type MatchOccurrence, type MatchTransaction } from './matching.js';
+import {
+  amountCloseness,
+  classify,
+  scoreMatch,
+  textSimilarity,
+  type MatchOccurrence,
+  type MatchTransaction,
+} from './matching.js';
 
-const occ: MatchOccurrence = { currency: 'JOD', amount: 50000n, dueDate: '2026-12-01', accountId: 'a1', payee: 'Orange Jordan', name: 'Internet' };
-const tx: MatchTransaction = { currency: 'JOD', amount: -50000n, accountId: 'a1', postedDate: '2026-12-01', payee: 'Orange Jordan' };
+const occ: MatchOccurrence = {
+  currency: 'JOD',
+  amount: 50000n,
+  dueDate: '2026-12-01',
+  accountId: 'a1',
+  payee: 'Orange Jordan',
+  name: 'Internet',
+};
+const tx: MatchTransaction = {
+  currency: 'JOD',
+  amount: -50000n,
+  accountId: 'a1',
+  postedDate: '2026-12-01',
+  payee: 'Orange Jordan',
+};
 
 describe('matching', () => {
   it('text similarity is normalized token overlap', () => {
@@ -39,7 +59,10 @@ describe('matching', () => {
     expect(scoreMatch(occ, { ...tx, amount: -55000n }).amount).toBe(0);
   });
   it('mid scores are suggestions, never auto-links', () => {
-    const s = scoreMatch({ ...occ, isEstimate: true }, { ...tx, amount: -57000n, postedDate: '2026-12-04', payee: 'Other' });
+    const s = scoreMatch(
+      { ...occ, isEstimate: true },
+      { ...tx, amount: -57000n, postedDate: '2026-12-04', payee: 'Other' },
+    );
     expect(s.score).toBeGreaterThan(0.2);
     expect(classify({ ...s, score: 0.7 }, true)).toBe('suggest');
     expect(classify({ ...s, score: 0.3 }, true)).toBe('none');

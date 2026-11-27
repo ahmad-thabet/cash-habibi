@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ledger}
+      POSTGRES_DB: ledger
+    volumes:
+      - ledger-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://ledger:${POSTGRES_PASSWORD:-ledger}@db:5432/ledger
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+      FX_FRANKFURTER_ENABLED: ${FX_FRANKFURTER_ENABLED:-true}
+      FX_ERAPI_ENABLED: ${FX_ERAPI_ENABLED:-true}
+      PRICE_YAHOO_ENABLED: ${PRICE_YAHOO_ENABLED:-true}
+      PRICE_COINGECKO_ENABLED: ${PRICE_COINGECKO_ENABLED:-true}
+      TZ_DEFAULT: ${TZ_DEFAULT:-Asia/Amman}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+volumes:
+  ledger-db:

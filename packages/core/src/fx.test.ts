@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { convert, convertWithRate, FxRateNotFoundError, parseRate, pegRows, RATE_SCALE, RateTable } from './fx.js';
+import {
+  convert,
+  convertWithRate,
+  FxRateNotFoundError,
+  parseRate,
+  pegRows,
+  RATE_SCALE,
+  RateTable,
+} from './fx.js';
 import { money } from './money.js';
 
 const table = () =>
@@ -39,7 +47,9 @@ describe('FX', () => {
   it('errors explicitly when no rate exists, never 1.0', () => {
     expect(() => table().lookup('ILS', '2025-12-31')).toThrow(FxRateNotFoundError);
     expect(() => table().lookup('EUR', '2026-01-05')).toThrow(FxRateNotFoundError);
-    expect(() => convert(money(1n, 'EUR'), 'USD', '2026-01-05', table())).toThrow(FxRateNotFoundError);
+    expect(() => convert(money(1n, 'EUR'), 'USD', '2026-01-05', table())).toThrow(
+      FxRateNotFoundError,
+    );
   });
   it('same-currency conversion is identity', () => {
     expect(convert(money(5n, 'USD'), 'USD', '2020-01-01', new RateTable()).result.amount).toBe(5n);

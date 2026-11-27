@@ -115,6 +115,9 @@ export function convertWithRate(
 /** Peg seed: JOD per 1 USD. Verify the official figure at implementation time (ADR). */
 export const DEFAULT_PEGS: Readonly<Record<string, string>> = { JOD: '0.7090000000' };
 
-export function pegRows(date: string, pegs: Readonly<Record<string, string>> = DEFAULT_PEGS): RateRow[] {
+export function pegRows(
+  date: string,
+  pegs: Readonly<Record<string, string>> = DEFAULT_PEGS,
+): RateRow[] {
   return Object.entries(pegs).map(([currency, r]) => ({ currency, date, perUsd: parseRate(r) }));
 }

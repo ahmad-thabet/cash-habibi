@@ -1,0 +1,128 @@
+import cookie from '@fastify/cookie';
+import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import fastifyStatic from '@fastify/static';
+import fs from 'node:fs';
+import path from 'node:path';
+import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
+import {
+  hasZodFastifySchemaValidationErrors,
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+} from 'fastify-type-provider-zod';
+import type { Config } from './config.js';
+import type { Database } from './db/client.js';
+import { HttpError, problem } from './problem.js';
+import { authRoutes } from './routes/auth.js';
+import { healthRoutes } from './routes/health.js';
+import { AuthError, type UserRow } from './services/auth.js';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    user?: UserRow;
+    sessionToken?: string;
+  }
+}
+
+export interface AppDeps {
+  config: Config;
+  database: Database;
+  logger?: boolean;
+}
+
+export async function buildApp({
+  config,
+  database,
+  logger = false,
+}: AppDeps): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: logger
+      ? { level: 'info', redact: ['req.headers.cookie', 'req.headers.authorization'] }
+      : false,
+    trustProxy: true,
+  });
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  await app.register(cookie);
+  await app.register(rateLimit, { global: false });
+  await app.register(swagger, {
+    openapi: {
+      info: { title: 'ledger API', version: '0.0.0' },
+      components: {
+        securitySchemes: { session: { type: 'apiKey', in: 'cookie', name: 'ledger_sid' } },
+      },
+    },
+    transform: jsonSchemaTransform,
+  });
+  await app.register(swaggerUi, { routePrefix: '/api/docs' });
+
+  app.setErrorHandler((err: FastifyError, req, reply) => {
+    let status = err.statusCode ?? 500;
+    let body;
+    if (hasZodFastifySchemaValidationErrors(err)) {
+      status = 400;
+      body = problem(400, 'Request validation failed', {
+        errors: err.validation.map((v) => ({ path: v.instancePath, message: v.message })),
+      });
+    } else if (err instanceof HttpError || err instanceof AuthError) {
+      status = err.status;
+      body = problem(status, err.message);
+    } else if (status === 429) {
+      body = problem(429, 'Too many requests, slow down');
+    } else if (status >= 400 && status < 500) {
+      body = problem(status, err.message);
+    } else {
+      req.log.error({ err }, 'unhandled error');
+      status = 500;
+      body = problem(500);
+    }
+    return reply
+      .code(status)
+      .header('content-type', 'application/problem+json')
+      .send({ ...body, instance: req.url.split('?')[0] });
+  });
+
+  const webDist =
+    config.WEB_DIST && fs.existsSync(path.join(config.WEB_DIST, 'index.html'))
+      ? config.WEB_DIST
+      : undefined;
+  if (webDist)
+    await app.register(fastifyStatic, { root: webDist, wildcard: false, index: ['index.html'] });
+
+  app.setNotFoundHandler((req, reply) => {
+    const isApi = req.url.startsWith('/api/') || req.url === '/healthz' || req.url === '/readyz';
+    // Single-page app: unknown non-API GET paths get index.html so client-side routes work.
+    if (
+      webDist &&
+      req.method === 'GET' &&
+      !isApi &&
+      (req.headers.accept ?? '').includes('text/html')
+    ) {
+      return reply.type('text/html').sendFile('index.html');
+    }
+    return reply
+      .code(404)
+      .header('content-type', 'application/problem+json')
+      .send({ ...problem(404, 'Route not found'), instance: req.url.split('?')[0] });
+  });
+
+  app.addHook('onSend', async (_req, reply) => {
+    reply.header('x-content-type-options', 'nosniff');
+    reply.header('referrer-policy', 'same-origin');
+    reply.header('x-frame-options', 'DENY');
+    // Strict CSP for the SPA. /api/docs needs inline assets from swagger-ui, so it is exempt.
+    if (!reply.request.url.startsWith('/api/docs')) {
+      reply.header(
+        'content-security-policy',
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      );
+    }
+  });
+
+  await app.register(healthRoutes, { database });
+  await app.register(authRoutes, { prefix: '/api/v1', config, database });
+  return app;
+}

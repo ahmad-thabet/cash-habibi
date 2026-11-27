@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { add, allocate, compare, divRoundHalfAwayFromZero, formatMoney, fromJson, money, parseMoney, sub, sum, toJson } from './money.js';
+import {
+  add,
+  allocate,
+  compare,
+  divRoundHalfAwayFromZero,
+  formatMoney,
+  fromJson,
+  money,
+  parseMoney,
+  sub,
+  sum,
+  toJson,
+} from './money.js';
 
 describe('Money', () => {
   it('adds, subtracts, compares', () => {
@@ -41,7 +53,9 @@ describe('Money', () => {
     fc.assert(
       fc.property(
         fc.bigInt({ min: -1_000_000_000n, max: 1_000_000_000n }),
-        fc.array(fc.bigInt({ min: 0n, max: 1000n }), { minLength: 1, maxLength: 12 }).filter((w) => w.some((x) => x > 0n)),
+        fc
+          .array(fc.bigInt({ min: 0n, max: 1000n }), { minLength: 1, maxLength: 12 })
+          .filter((w) => w.some((x) => x > 0n)),
         (total, weights) => {
           const parts = allocate(money(total, 'USD'), weights);
           expect(parts.reduce((a, p) => a + p.amount, 0n)).toBe(total);
@@ -51,6 +65,10 @@ describe('Money', () => {
     );
   });
   it('allocate splits evenly with remainder to the first parts', () => {
-    expect(allocate(money(100n, 'USD'), [1n, 1n, 1n]).map((p) => p.amount)).toEqual([34n, 33n, 33n]);
+    expect(allocate(money(100n, 'USD'), [1n, 1n, 1n]).map((p) => p.amount)).toEqual([
+      34n,
+      33n,
+      33n,
+    ]);
   });
 });

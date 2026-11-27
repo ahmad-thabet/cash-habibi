@@ -1,4 +1,12 @@
-import { addDays, addMonths, daysInMonth, formatDate, parseDate, weekday, type DateStr } from './dates.js';
+import {
+  addDays,
+  addMonths,
+  daysInMonth,
+  formatDate,
+  parseDate,
+  weekday,
+  type DateStr,
+} from './dates.js';
 
 export type Frequency = 'once' | 'daily' | 'weekly' | 'monthly' | 'yearly';
 export type WeekendAdjustment = 'none' | 'previous_business_day' | 'next_business_day';
@@ -98,12 +106,17 @@ export function occurrences(
 ): DateStr[] {
   const out: DateStr[] = [];
   let count = 0;
+  let last: DateStr | undefined;
   for (const nom of nominal(rule)) {
     if (rule.endDate && nom > rule.endDate) break;
     if (rule.maxOccurrences != null && count >= rule.maxOccurrences) break;
     count++;
     if (nom > addDays(to, 7)) break; // adjustment moves at most a few days
     const due = adjustForWeekend(nom, rule.weekendAdjustment ?? 'none', weekendDays);
+    // Weekend shifts can collide or reorder neighbours (daily rule, shift to Sunday): keep the
+    // first and drop any date that is not strictly after the previous one (ADR-0005 note).
+    if (last !== undefined && due <= last) continue;
+    last = due;
     if (due >= from && due <= to) out.push(due);
     if (rule.frequency === 'once') break;
   }

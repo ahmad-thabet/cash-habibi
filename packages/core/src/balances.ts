@@ -73,7 +73,12 @@ export function netWorth(
       ? convert(it.balance, target, date, table, registry)
       : convert(it.balance, target, date, table);
     total += c.result.amount;
-    breakdown.push({ accountId: it.accountId, original: it.balance, converted: c.result, rates: c.rates });
+    breakdown.push({
+      accountId: it.accountId,
+      original: it.balance,
+      converted: c.result,
+      rates: c.rates,
+    });
   }
   return { total: money(total, target), breakdown };
 }

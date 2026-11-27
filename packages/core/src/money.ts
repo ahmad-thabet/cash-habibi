@@ -14,8 +14,14 @@ function same(a: Money, b: Money): void {
   }
 }
 
-export const add = (a: Money, b: Money): Money => (same(a, b), money(a.amount + b.amount, a.currency));
-export const sub = (a: Money, b: Money): Money => (same(a, b), money(a.amount - b.amount, a.currency));
+export const add = (a: Money, b: Money): Money => (
+  same(a, b),
+  money(a.amount + b.amount, a.currency)
+);
+export const sub = (a: Money, b: Money): Money => (
+  same(a, b),
+  money(a.amount - b.amount, a.currency)
+);
 export const negate = (a: Money): Money => money(-a.amount, a.currency);
 export const abs = (a: Money): Money => money(a.amount < 0n ? -a.amount : a.amount, a.currency);
 export const isZero = (a: Money): boolean => a.amount === 0n;
