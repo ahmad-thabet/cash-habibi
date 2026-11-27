@@ -254,6 +254,8 @@ export const importBatches = pgTable(
     rowsImported: integer('rows_imported').notNull(),
     rowsDuplicate: integer('rows_duplicate').notNull(),
     status: text().notNull(),
+    /** Parsed rows held between preview and commit; cleared on commit (ADR-0015). */
+    preview: jsonb(),
   },
   (table) => [
     foreignKey({

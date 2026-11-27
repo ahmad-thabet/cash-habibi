@@ -3,6 +3,7 @@ import { v7 as uuidv7 } from 'uuid';
 import type { Db } from '../db/client.js';
 import { accounts, categories, payees, tags, transactionSplits, transactions, transactionTags } from '../db/schema.js';
 import { HttpError } from '../problem.js';
+import { dedupeHash } from './hash.js';
 
 export type TxRow = typeof transactions.$inferSelect;
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -107,7 +108,7 @@ export async function createTransaction(db: Db, userId: string, i: TxInput): Pro
     const [row] = await tx.insert(transactions).values({
       id: uuidv7(), userId, accountId: acc.id, currency: acc.currency, amount: i.amount, postedDate: i.postedDate,
       kind: i.kind ?? 'standard', status: i.status ?? 'cleared', payeeId: i.payeeId ?? null, categoryId: i.categoryId ?? null,
-      description: i.description ?? null, notes: i.notes ?? null,
+      description: i.description ?? null, notes: i.notes ?? null, dedupeHash: dedupeHash(acc.id, i.postedDate, i.amount, i.description),
     }).returning();
     await writeChildren(tx, row!.id, i.splits, i.tagIds);
     return row!;

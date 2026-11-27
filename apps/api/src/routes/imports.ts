@@ -1,0 +1,99 @@
+import { and, desc, eq } from 'drizzle-orm';
+import type { FastifyPluginAsync } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { v7 as uuidv7 } from 'uuid';
+import { z } from 'zod';
+import { idParam, uuidStr } from '../common.js';
+import type { Database } from '../db/client.js';
+import { importBatches, importProfiles } from '../db/schema.js';
+import { requireUser } from '../plugins/session.js';
+import { HttpError } from '../problem.js';
+import { CSV_RESOURCE_NAMES, exportCsv, exportJson } from '../services/export.js';
+import { batchDto, commitImport, getBatch, loadMapping, mappingSchema, previewImport, revertImport } from '../services/imports.js';
+
+const batchOut = z.object({ id: z.string(), accountId: z.string(), filename: z.string(), fileSha256: z.string(), rowsTotal: z.number(), rowsImported: z.number(), rowsDuplicate: z.number(), status: z.string(), createdAt: z.string() });
+const profileOut = z.object({ id: z.string(), name: z.string(), format: z.string(), mapping: z.record(z.string(), z.unknown()) });
+const rowOut = z.object({ line: z.number(), postedDate: z.string().nullable(), amount: z.string().nullable(), description: z.string().nullable(), externalId: z.string().nullable(), status: z.string(), reason: z.string().optional() });
+const name = z.string().trim().min(1).max(100);
+
+export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (app, { database }) => {
+  const db = database.db;
+  const r = app.withTypeProvider<ZodTypeProvider>();
+  const sec = [{ session: [] }];
+
+  // ---- profiles
+  r.get('/import-profiles', { schema: { tags: ['imports'], security: sec, response: { 200: z.array(profileOut) } } }, async (req) =>
+    (await db.select().from(importProfiles).where(eq(importProfiles.userId, requireUser(req).id)).orderBy(importProfiles.name)).map((p) => ({ id: p.id, name: p.name, format: p.format, mapping: p.mapping as Record<string, unknown> })));
+
+  r.post('/import-profiles', { schema: { tags: ['imports'], security: sec, body: z.object({ name, format: z.enum(['csv', 'xlsx', 'ofx']).default('csv'), mapping: mappingSchema.default({} as never) }), response: { 201: profileOut } } }, async (req, reply) => {
+    const me = requireUser(req);
+    const dup = await db.select({ id: importProfiles.id }).from(importProfiles).where(and(eq(importProfiles.userId, me.id), eq(importProfiles.name, req.body.name)));
+    if (dup.length) throw new HttpError(409, 'A profile with this name already exists');
+    const [p] = await db.insert(importProfiles).values({ id: uuidv7(), userId: me.id, name: req.body.name, format: req.body.format, mapping: req.body.mapping }).returning();
+    return reply.code(201).send({ id: p!.id, name: p!.name, format: p!.format, mapping: p!.mapping as Record<string, unknown> });
+  });
+
+  const ownedProfile = async (userId: string, id: string) => {
+    const [p] = await db.select().from(importProfiles).where(and(eq(importProfiles.id, id), eq(importProfiles.userId, userId)));
+    if (!p) throw new HttpError(404, 'Import profile not found');
+    return p;
+  };
+  r.patch('/import-profiles/:id', { schema: { tags: ['imports'], security: sec, params: idParam, body: z.object({ name, format: z.enum(['csv', 'xlsx', 'ofx']), mapping: mappingSchema }).partial().strict(), response: { 200: profileOut } } }, async (req) => {
+    const p = await ownedProfile(requireUser(req).id, req.params.id);
+    const [row] = await db.update(importProfiles).set({ ...req.body, updatedAt: new Date().toISOString() }).where(eq(importProfiles.id, p.id)).returning();
+    return { id: row!.id, name: row!.name, format: row!.format, mapping: row!.mapping as Record<string, unknown> };
+  });
+  r.delete('/import-profiles/:id', { schema: { tags: ['imports'], security: sec, params: idParam, response: { 204: z.null() } } }, async (req, reply) => {
+    const p = await ownedProfile(requireUser(req).id, req.params.id);
+    await db.delete(importProfiles).where(eq(importProfiles.id, p.id));
+    return reply.code(204).send(null);
+  });
+
+  // ---- imports. Multipart is parsed by hand so Zod stays the single validator.
+  app.post('/imports/preview', { schema: { tags: ['imports'], security: sec, consumes: ['multipart/form-data'] } }, async (req, reply) => {
+    const me = requireUser(req);
+    if (!req.isMultipart()) throw new HttpError(415, 'Send multipart/form-data with a file field');
+    const fields: Record<string, string> = {};
+    let file: { buf: Buffer; filename: string } | undefined;
+    for await (const part of req.parts()) {
+      if (part.type === 'file') {
+        if (part.fieldname !== 'file') { await part.toBuffer(); continue; }
+        const buf = await part.toBuffer();
+        if (part.file.truncated) throw new HttpError(413, 'File is too large (10 MB max)');
+        file = { buf, filename: part.filename || 'upload' };
+      } else fields[part.fieldname] = String(part.value);
+    }
+    if (!file || file.buf.length === 0) throw new HttpError(422, 'A non-empty file is required');
+    const accountId = uuidStr.safeParse(fields.accountId);
+    if (!accountId.success) throw new HttpError(422, 'accountId is required');
+    let inline: unknown;
+    if (fields.mapping) { try { inline = JSON.parse(fields.mapping); } catch { throw new HttpError(422, 'mapping must be JSON'); } }
+    const { format, mapping } = await loadMapping(db, me.id, fields.profileId, inline).catch((e: unknown) => {
+      if (e instanceof z.ZodError) throw new HttpError(422, `Invalid mapping: ${e.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`);
+      throw e;
+    });
+    const res = await previewImport(db, me.id, { accountId: accountId.data, filename: file.filename, file: file.buf, format: fields.format === 'ofx' ? 'ofx' : format, mapping });
+    return reply.send({ batch: batchDto(res.batch), summary: { rowsTotal: res.rowsTotal, willImport: res.rowsImported, duplicates: res.rowsDuplicate, errors: res.rowsError }, rows: res.rows });
+  });
+
+  r.post('/imports/:id/commit', { schema: { tags: ['imports'], security: sec, params: idParam, response: { 200: z.object({ batch: batchOut, imported: z.number(), autoMatched: z.number() }) } } }, async (req) => {
+    const res = await commitImport(db, requireUser(req).id, req.params.id);
+    return { batch: batchDto(res.batch), imported: res.imported, autoMatched: res.autoMatched };
+  });
+  r.post('/imports/:id/revert', { schema: { tags: ['imports'], security: sec, params: idParam, response: { 200: z.object({ batch: batchOut, removed: z.number() }) } } }, async (req) => {
+    const res = await revertImport(db, requireUser(req).id, req.params.id);
+    return { batch: batchDto(res.batch), removed: res.removed };
+  });
+  r.get('/imports', { schema: { tags: ['imports'], security: sec, response: { 200: z.array(batchOut) } } }, async (req) =>
+    (await db.select().from(importBatches).where(eq(importBatches.userId, requireUser(req).id)).orderBy(desc(importBatches.createdAt))).map(batchDto));
+  r.get('/imports/:id', { schema: { tags: ['imports'], security: sec, params: idParam, response: { 200: z.object({ batch: batchOut, rows: z.array(rowOut).nullable() }) } } }, async (req) => {
+    const b = await getBatch(db, requireUser(req).id, req.params.id);
+    return { batch: batchDto(b), rows: ((b.preview as { rows?: z.infer<typeof rowOut>[] } | null)?.rows) ?? null };
+  });
+
+  // ---- export
+  r.get('/export/json', { schema: { tags: ['export'], security: sec } }, async (req, reply) =>
+    reply.header('content-disposition', 'attachment; filename="ledger-export.json"').type('application/json').send(JSON.stringify(await exportJson(db, requireUser(req).id))));
+  r.get('/export/csv', { schema: { tags: ['export'], security: sec, querystring: z.object({ resource: z.enum(CSV_RESOURCE_NAMES as [string, ...string[]]) }) } }, async (req, reply) =>
+    reply.header('content-disposition', `attachment; filename="${req.query.resource}.csv"`).type('text/csv; charset=utf-8').send(await exportCsv(db, requireUser(req).id, req.query.resource)));
+};

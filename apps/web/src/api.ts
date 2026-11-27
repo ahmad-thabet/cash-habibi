@@ -68,3 +68,23 @@ export const fetchMe = (): Promise<User | null> =>
     if (e instanceof ApiError && e.status === 401) return null;
     throw e;
   });
+
+/** Multipart upload (import preview). The browser sets the multipart boundary; CSRF is sent as a header. */
+export async function upload<T>(path: string, form: FormData): Promise<T> {
+  const res = await fetch(`/api/v1${path}`, {
+    method: 'POST',
+    headers: { 'x-csrf-token': await getCsrf(fetch), accept: 'application/json' },
+    credentials: 'same-origin',
+    body: form,
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      detail = ((await res.json()) as { detail?: string }).detail ?? detail;
+    } catch {
+      /* not JSON */
+    }
+    throw new ApiError(res.status, detail);
+  }
+  return (await res.json()) as T;
+}

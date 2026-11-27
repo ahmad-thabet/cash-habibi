@@ -16,6 +16,8 @@ import type { Config } from './config.js';
 import type { Database } from './db/client.js';
 import { HttpError, problem } from './problem.js';
 import { sessionPlugin } from './plugins/session.js';
+import multipart from '@fastify/multipart';
+import { importRoutes } from './routes/imports.js';
 import { accountRoutes } from './routes/accounts.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { scheduledRoutes } from './routes/scheduled.js';
@@ -47,6 +49,7 @@ export async function buildApp({
 
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
+  await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024, files: 2, fields: 10 } });
   await app.register(swagger, {
     openapi: {
       info: { title: 'ledger API', version: '0.0.0' },
@@ -124,7 +127,7 @@ export async function buildApp({
   await app.register(sessionPlugin, { database });
   await app.register(healthRoutes, { database });
   await app.register(authRoutes, { prefix: '/api/v1', config, database });
-  for (const plugin of [accountRoutes, taxonomyRoutes, scheduledRoutes, transactionRoutes, dashboardRoutes])
+  for (const plugin of [accountRoutes, taxonomyRoutes, scheduledRoutes, importRoutes, transactionRoutes, dashboardRoutes])
     await app.register(plugin, { prefix: '/api/v1', database });
   return app;
 }
