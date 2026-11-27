@@ -1045,6 +1045,23 @@ export const fxRates = pgTable(
   ],
 );
 
+/** M9: cadence guard for the scheduled FX and price refresh jobs. One row per (job, user); the hourly tick runs a job only when its interval has elapsed since last_run_at. */
+export const jobState = pgTable(
+  'job_state',
+  {
+    name: text().notNull(),
+    userId: uuid('user_id').notNull(),
+    lastRunAt: timestamp('last_run_at', { withTimezone: true, mode: 'string' }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: 'job_state_user_id_fkey' }).onDelete('cascade'),
+    primaryKey({ columns: [table.name, table.userId], name: 'job_state_pkey' }),
+    check('job_state_name_check', sql`name = ANY (ARRAY['fx_refresh'::text, 'price_refresh'::text])`),
+  ],
+);
+
 /** M7: one row per reminder already sent, so the hourly job never repeats itself. */
 export const reminderLog = pgTable(
   'reminder_log',

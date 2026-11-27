@@ -11,16 +11,32 @@ const schema = z.object({
   ENCRYPTION_KEY: z.string().refine((k) => /^[A-Za-z0-9+/_-]+={0,2}$/.test(k) && Buffer.from(k, 'base64').length === 32, 'must be a base64 encoded 32-byte key (generate one with: openssl rand -base64 32)'),
   ATTACHMENTS_DIR: z.string().default('./data/attachments'),
   ATTACHMENT_MAX_BYTES: z.coerce.number().int().positive().default(10 * 1024 * 1024),
+  // M9: attachment bytes live behind the Storage interface. 'local' is the default; 's3' points at any
+  // S3-compatible service (Garage, MinIO, R2, B2) purely through env, no code change.
+  STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+  S3_ENDPOINT: z.string().optional(),
+  S3_REGION: z.string().default('garage'),
+  S3_BUCKET: z.string().optional(),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
+  S3_FORCE_PATH_STYLE: bool.default(true),
   SMTP_URL: z.string().optional(),
   SMTP_FROM: z.string().default('ledger@localhost'),
   FX_FRANKFURTER_ENABLED: bool.default(true),
   FX_ERAPI_ENABLED: bool.default(true),
   PRICE_YAHOO_ENABLED: bool.default(true),
   PRICE_COINGECKO_ENABLED: bool.default(true),
+  // M9: cadence of the scheduled refresh jobs, in hours. 0 means every hourly tick.
+  FX_REFRESH_INTERVAL_HOURS: z.coerce.number().min(0).default(24),
+  PRICE_REFRESH_INTERVAL_HOURS: z.coerce.number().min(0).default(24),
   TZ_DEFAULT: z.string().default('Asia/Amman'),
   LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().default(5),
   LOGIN_RATE_LIMIT_WINDOW: z.string().default('1 minute'),
   WEB_DIST: z.string().optional(),
+}).superRefine((v, ctx) => {
+  if (v.STORAGE_DRIVER !== 's3') return;
+  for (const k of ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const)
+    if (!v[k]) ctx.addIssue({ code: 'custom', path: [k], message: `required when STORAGE_DRIVER=s3` });
 });
 
 export type Config = z.infer<typeof schema>;
