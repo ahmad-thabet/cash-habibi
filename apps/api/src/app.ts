@@ -17,6 +17,7 @@ import type { Database } from './db/client.js';
 import { HttpError, problem } from './problem.js';
 import { sessionPlugin } from './plugins/session.js';
 import multipart from '@fastify/multipart';
+import { investmentRoutes } from './routes/investments.js';
 import { importRoutes } from './routes/imports.js';
 import { accountRoutes } from './routes/accounts.js';
 import { dashboardRoutes } from './routes/dashboard.js';
@@ -129,5 +130,6 @@ export async function buildApp({
   await app.register(authRoutes, { prefix: '/api/v1', config, database });
   for (const plugin of [accountRoutes, taxonomyRoutes, scheduledRoutes, importRoutes, transactionRoutes, dashboardRoutes])
     await app.register(plugin, { prefix: '/api/v1', database });
+  await app.register(investmentRoutes, { prefix: '/api/v1', database, config });
   return app;
 }

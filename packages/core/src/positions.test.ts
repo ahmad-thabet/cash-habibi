@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   computePosition,
+  costOfQuantity,
   marketValue,
   parseQty,
   unrealizedPnl,
@@ -85,5 +86,46 @@ describe('positions', () => {
     // 15 shares x 12.50 USD = 187.50 USD = 18750 minor
     expect(marketValue(q('15'), q('12.5'), 2)).toBe(18750n);
     expect(unrealizedPnl(money(18750n, 'USD'), 16500n).amount).toBe(2250n);
+  });
+});
+
+describe('hand-computed buy, sell, split, dividend scenario', () => {
+  const events: InvestmentEvent[] = [
+    buy('2026-01-01', '10', 100000n, 500n),
+    buy('2026-02-01', '10', 120000n),
+    { type: 'sell', tradeDate: '2026-03-01', quantity: q('5'), grossAmount: 70000n, feeAmount: 300n },
+    { type: 'split', tradeDate: '2026-04-01', splitRatio: q('2') },
+    { type: 'dividend', tradeDate: '2026-05-01', grossAmount: 3000n, feeAmount: 450n },
+  ];
+  it('matches the values worked out by hand', () => {
+    // basis 100500 + 120000 = 220500 for 20; sell 5 removes 55125; realized 70000-300-55125 = 14575
+    const p = computePosition(events);
+    expect(p.quantity).toBe(q('30'));
+    expect(p.costBasis).toBe(165375n);
+    expect(p.realizedPnl).toBe(14575n);
+    expect(p.dividends).toBe(2550n);
+    const value = marketValue(p.quantity, q('90'), 2); // 30 x 90.00 = 2700.00
+    expect(value).toBe(270000n);
+    expect(unrealizedPnl(money(value, 'USD'), p.costBasis).amount).toBe(104625n);
+  });
+  it('asOf ignores later events', () => {
+    const p = computePosition(events, '2026-03-15');
+    expect(p.quantity).toBe(q('15'));
+    expect(p.dividends).toBe(0n);
+  });
+  it('costOfQuantity is the weighted-average share of the basis', () => {
+    expect(costOfQuantity({ quantity: q('20'), costBasis: 220500n }, q('5'))).toBe(55125n);
+    expect(costOfQuantity({ quantity: q('3'), costBasis: 100n }, q('3'))).toBe(100n);
+    expect(() => costOfQuantity({ quantity: q('1'), costBasis: 1n }, q('2'))).toThrow();
+  });
+  it('transfer out then in carries the basis to the other account', () => {
+    const a = computePosition(events.slice(0, 3));
+    const moved = costOfQuantity(a, q('15'));
+    const b = computePosition([{ type: 'transfer_in', tradeDate: '2026-03-02', quantity: q('15'), grossAmount: moved }]);
+    const a2 = computePosition([...events.slice(0, 3), { type: 'transfer_out', tradeDate: '2026-03-02', quantity: q('15') }]);
+    expect(a2.quantity).toBe(0n);
+    expect(a2.costBasis).toBe(0n);
+    expect(b.costBasis).toBe(moved);
+    expect(moved).toBe(165375n);
   });
 });

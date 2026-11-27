@@ -14,12 +14,15 @@ const SPECS: Spec[] = [
   { key: 'payees', table: s.payees, owner: 'userId' },
   { key: 'tags', table: s.tags, owner: 'userId' },
   { key: 'accounts', table: s.accounts, owner: 'userId' },
+  { key: 'instruments', table: s.instruments, owner: 'userId' },
+  { key: 'prices', table: s.prices, child: { via: 'instrumentId', parentKey: 'instruments' } },
   { key: 'import_profiles', table: s.importProfiles, owner: 'userId' },
   { key: 'import_batches', table: s.importBatches, owner: 'userId' },
   { key: 'transfers', table: s.transfers, owner: 'userId' },
   { key: 'transactions', table: s.transactions, owner: 'userId' },
   { key: 'transaction_splits', table: s.transactionSplits, child: { via: 'transactionId', parentKey: 'transactions' } },
   { key: 'transaction_tags', table: s.transactionTags, child: { via: 'transactionId', parentKey: 'transactions' } },
+  { key: 'investment_events', table: s.investmentEvents, owner: 'userId' },
   { key: 'scheduled_payments', table: s.scheduledPayments, owner: 'userId' },
   { key: 'payment_occurrences', table: s.paymentOccurrences, owner: 'userId' },
   { key: 'valuations', table: s.valuations, owner: 'userId' },
@@ -51,13 +54,13 @@ export async function exportJson(db: Db, userId: string) {
       const parents = idsOf.get(spec.child!.parentKey) ?? new Set();
       rows = ((await db.select().from(spec.table as PgTable)) as Row[]).filter((r) => parents.has(r[spec.child!.via] as string));
     }
-    if (spec.key === 'transactions') idsOf.set('transactions', new Set(rows.map((r) => r.id as string)));
+    if (spec.key === 'transactions' || spec.key === 'instruments') idsOf.set(spec.key, new Set(rows.map((r) => r.id as string)));
     const sorted = rows.map((r) => {
       const o: Row = {};
       for (const k of Object.keys(cols)) if (k !== spec.owner) o[k] = toJson(r[k]);
       return o;
     });
-    sorted.sort((a, b) => JSON.stringify(a.id ?? [a.transactionId, a.tagId]).localeCompare(JSON.stringify(b.id ?? [b.transactionId, b.tagId])));
+    sorted.sort((a, b) => JSON.stringify(a.id ?? [a.transactionId ?? a.instrumentId, a.tagId ?? a.priceDate]).localeCompare(JSON.stringify(b.id ?? [b.transactionId ?? b.instrumentId, b.tagId ?? b.priceDate])));
     tables[spec.key] = sorted;
   }
   const fx = await db.select().from(s.fxRates).where(eq(s.fxRates.source, 'manual'));

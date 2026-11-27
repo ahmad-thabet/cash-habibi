@@ -128,6 +128,7 @@ export async function patchTransaction(db: Db, userId: string, id: string, p: Tx
   return db.transaction(async (tx) => {
     const cur = await getTransaction(tx, userId, id);
     if (cur.deletedAt) throw new HttpError(409, 'Transaction is deleted');
+    if (cur.kind === 'investment') throw new HttpError(409, 'Investment cash legs are managed through /investment-events');
     if (p.accountId && p.accountId !== cur.accountId) throw new HttpError(422, 'Account cannot be changed; delete and recreate instead');
     if (cur.transferId) {
       if (p.amount !== undefined) throw new HttpError(422, 'Transfer amounts change through PATCH /transfers/:id');
@@ -180,6 +181,7 @@ export async function patchTransaction(db: Db, userId: string, id: string, p: Tx
 export async function softDelete(db: Db, userId: string, id: string): Promise<void> {
   await db.transaction(async (tx) => {
     const cur = await getTransaction(tx, userId, id);
+    if (cur.kind === 'investment') throw new HttpError(409, 'Investment cash legs are managed through /investment-events');
     const now = new Date().toISOString();
     if (cur.transferId) await tx.update(transactions).set({ deletedAt: now }).where(and(eq(transactions.transferId, cur.transferId), isNull(transactions.deletedAt)));
     else await tx.update(transactions).set({ deletedAt: now }).where(and(eq(transactions.id, id), isNull(transactions.deletedAt)));
