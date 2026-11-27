@@ -3,3 +3,7 @@
 
 :root { color-scheme: light dark; }
 body { @apply bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100; }
+
+/* Numbers and signs stay left-to-right inside a right-to-left page, or "-12.50" renders as "12.50-". */
+[dir='rtl'] .tabular-nums { direction: ltr; unicode-bidi: isolate; }
+[dir='rtl'] .tabular-nums.text-end { text-align: left; }
