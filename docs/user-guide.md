@@ -2,7 +2,15 @@
 
 ## First run
 
-Create the owner account on the setup screen. Pick your base currency (reports are shown in it) and timezone (what "today" means for due dates and reminders).
+Create the owner account on the setup screen. Pick your base currency (reports are shown in it) and timezone (what "today" means for due dates and reminders). This works exactly once; after that the app asks you to sign in.
+
+## Getting around
+
+The left sidebar lists the main areas: Dashboard, Transactions, Scheduled, Investments, Reports, Import and Settings. On small screens it hides behind the menu button. The toolbar holds quick actions (new transaction, transfer, import), the language pill and your account menu. Press `Ctrl`/`Cmd` + `K` anywhere to search transactions, payees and pages. Feedback (saved, failed, refreshed) appears as toasts in the corner.
+
+## Dashboard
+
+Home. KPI cards show net worth, this month's income and spending, and what is due soon. Below them: net-worth and cash-flow charts, a budgets strip, upcoming and overdue payments, recent activity, and any reconciliation items needing attention. The "Due today" panel lists today's occurrences with one-click Pay/Skip. Everything clicks through to the full page.
 
 ## Accounts
 
@@ -10,11 +18,11 @@ Add accounts in any currency. Checking, savings and cash accounts track transact
 
 ## Transactions
 
-Amounts are signed: negative is money out. A transaction can have a payee, category, tags and split lines. Transfers move money between your accounts, including across currencies; a fee is charged on top and does not reduce the amount received.
+Amounts are signed: negative is money out. A transaction can have a payee, category, tags and split lines. Attach receipts or invoices from the transaction's detail view (up to 10 MB per file by default). Transfers move money between your accounts, including across currencies; a fee is charged on top and does not reduce the amount received.
 
 ## Scheduled payments
 
-Create a rule (once, weekly, monthly and so on). Each due date becomes an occurrence you mark paid. Matching imported transactions to occurrences is suggested for you to confirm. Set "remind days before" to get a reminder.
+Create a rule (once, weekly, monthly and so on). Each due date becomes an occurrence you mark paid, which can create the matching transaction in one step. Matching imported transactions to occurrences is suggested for you to confirm. Set "remind days before" to get a reminder. Editing a rule only changes future occurrences; history is never rewritten.
 
 ## Importing a statement
 
@@ -26,15 +34,15 @@ Record buys, sells, dividends, splits and fees. Prices come from Yahoo Finance o
 
 ## Reports and reconciliation
 
-Net worth over time, cash flow, spending by category, month, tag or payee, budgets with optional rollover, and balance checks against your bank statement. If an exchange rate is missing, the figure is marked incomplete and the missing currency is listed. Add the rate in Settings or run "Refresh exchange rates".
+Net worth over time, cash flow, spending by category, month, tag or payee, budgets with optional rollover, and balance checks against your bank statement (assert what the bank says; ledger shows the variance). If an exchange rate is missing, the figure is marked incomplete and the missing currency is listed. Add the rate in Settings or run "Refresh exchange rates".
 
 ## Settings
 
-- Language: English or Arabic. Arabic switches the layout to right-to-left.
+- Language: English or Arabic. Arabic switches the whole layout to right-to-left; numbers always keep their correct sign and direction.
 - Two-factor sign-in: scan the key in an authenticator app and save the recovery codes. Each works once.
 - Reminders: ntfy, webhook or email channels. Use "Send test" to check one.
-- Data providers: turn off any outside service.
+- Data providers: turn off any outside service. Server-side env flags can disable one for everyone.
 
 ## Install as an app
 
-In a supported browser use "Install" or "Add to Home Screen". The app shell opens offline; your data needs a connection to the server.
+In a supported browser use "Install" or "Add to Home Screen". The app shell opens offline; your data needs a connection to the server. Your data is never cached on the device.
