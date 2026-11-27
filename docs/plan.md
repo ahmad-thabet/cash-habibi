@@ -20,9 +20,12 @@ Deviations from the plan (each has an ADR):
 
 Known gaps:
 
-- FX and price providers (Frankfurter, ER-API, Yahoo, CoinGecko) are coded and unit-tested against recorded fixtures, but have never been exercised against the live APIs.
 - Bank-statement import is tested with synthetic CSVs only; no real bank file has been verified.
 - The deferred items of section 16 remain deferred.
+
+Closed since m9:
+
+- Live provider verification (2026-11-28): all four providers exercised end-to-end against the real APIs through the app's refresh routes. Frankfurter and ER-API both returned today's ILS rate (stored with `source` = frankfurter / erapi; ER-API confirmed as the working fallback with Frankfurter disabled), Yahoo returned AAPL daily closes and CoinGecko returned BTC spot, all written to `fx_rates` / `prices`. Note: `api.frankfurter.app` now answers with a 301 to the new host; the client follows it, but the base URL should be updated on the next maintenance pass. Yahoo 429s without a `user-agent` header; the app already sends one.
 
 ---
 
