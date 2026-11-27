@@ -1,37 +1,71 @@
+<div align="center">
+
 # ledger
 
-Self-hosted, multi-currency personal finance tracker. Accounts, transactions, scheduled payments, investments, reports and CSV/OFX/XLSX import, on your own server with your own Postgres. Licensed AGPL-3.0.
+**Your money, your server.** A self-hosted, multi-currency personal finance tracker.
 
-- Money is stored as integer minor units, never floats. Any currency, with a USD-pivot rate table and manual overrides.
-- Works as an installable web app (PWA) with an offline shell. Your data is never cached offline.
-- English and Arabic (right-to-left).
-- Optional two-factor sign-in, reminders (ntfy, webhook, email) and attachments.
+[![CI](https://github.com/ahmad-thabet/personal-finance-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmad-thabet/personal-finance-tracker/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ahmad-thabet/personal-finance-tracker)](https://github.com/ahmad-thabet/personal-finance-tracker/releases)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+
+<img src="docs/assets/dashboard.png" alt="ledger dashboard — net worth, KPI cards, balances by currency and cash flow in the Industrial Dark UI" width="900" />
+
+</div>
+
+---
+
+## Why ledger
+
+Most finance apps want your data on their servers. ledger keeps everything — accounts, transactions, investments, files — on your own machine, behind your own login, encrypted with your own key.
+
+- **Every currency, done right.** Money is stored as integer minor units, never floats. Any ISO 4217 currency works, with a USD-pivot rate table, live rates (Frankfurter / ER-API) and manual overrides. JOD, USD and ILS come pre-seeded.
+- **The full picture.** Bank accounts, cash, credit cards, loans, property, gold. Stocks, ETFs and crypto with live prices (Yahoo / CoinGecko). Net worth over time, cash flow, budgets, spending by category, tag or payee.
+- **Never miss a bill.** Recurring and one-off scheduled payments with weekend shifting, auto-matching against imported statements, and reminders through ntfy, webhook or email.
+- **Imports that forgive.** CSV/OFX statement import with a preview step, duplicate detection and one-click revert. Receipts and invoices attach right to transactions.
+- **Yours alone.** One owner account, Argon2id passwords, optional TOTP two-factor, AES-256-GCM encryption at rest. English and Arabic, fully right-to-left. Installable as a PWA.
+
+<div align="center">
+<img src="docs/assets/dashboard-ar.png" alt="ledger dashboard in Arabic, right-to-left" width="720" />
+</div>
 
 ## Quick start
 
-```
+The only hard requirements are Docker and two minutes:
+
+```bash
 cp .env.example .env
 # put a key in .env:  ENCRYPTION_KEY=$(openssl rand -base64 32)
 docker compose up -d --build
 ```
 
-Open http://localhost:3000, choose "First time here? Set up ledger" and create the owner account. API docs are at `/api/docs`.
+Open <http://localhost:3000>, tap **"First time here? Set up ledger"** and create the owner account. Interactive API docs live at `/api/docs`.
 
-More:
+> [!IMPORTANT]
+> Save your `ENCRYPTION_KEY` somewhere safe. Backups and the values encrypted at rest can only be restored with the same key.
 
-- [Self-hosting guide](docs/self-hosting.md): configuration, HTTPS, upgrades.
-- [Backup and restore](docs/operations/backup.md)
-- [User guide](docs/user-guide.md)
-- [Import guides](docs/import-guides/README.md)
-- [Design decisions](docs/decisions/) and the [plan](docs/plan.md)
+## Documentation
+
+| Guide                                          | What it covers                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------------- |
+| [Self-hosting](docs/self-hosting.md)           | Configuration, HTTPS, upgrades                                      |
+| [Backup & restore](docs/operations/backup.md)  | JSON/CSV export, restoring, key handling                            |
+| [Storage](docs/operations/storage.md)          | Local disk or S3-compatible (Garage, MinIO, R2, B2) for attachments |
+| [User guide](docs/user-guide.md)               | Day-to-day use, every screen                                        |
+| [Import guides](docs/import-guides/README.md)  | Per-bank CSV mapping recipes                                        |
+| [Plan](docs/plan.md) & [ADRs](docs/decisions/) | The design and why it is the way it is                              |
 
 ## Develop
 
-```
+```bash
 pnpm install
 pnpm lint && pnpm typecheck
 pnpm test        # API tests need Postgres 16: set TEST_DATABASE_URL
 pnpm db:check    # schema and migrations in sync
+pnpm --filter @ledger/e2e exec playwright test   # full e2e suite
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+TypeScript everywhere: Fastify 5 + Drizzle + Postgres 16 on the API, React 19 + TanStack + Tailwind 4 on the web, shared money/date logic in `packages/core`. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+
+## License
+
+[AGPL-3.0](LICENSE) — run it, study it, improve it; share your improvements back.
