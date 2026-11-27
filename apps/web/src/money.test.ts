@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMinor, parseMajor } from './money';
+import { effectiveRate, formatMinor, parseMajor } from './money';
 
 describe('money helpers', () => {
   it('formats minor units without floats', () => {
@@ -14,5 +14,15 @@ describe('money helpers', () => {
     expect(parseMajor('1,000', 2)).toBe('100000');
     expect(parseMajor('1.234', 2)).toBeNull();
     expect(parseMajor('abc', 2)).toBeNull();
+  });
+  it('derives the effective transfer rate from both amounts', () => {
+    // 100.000 JOD -> 140.00 USD
+    expect(effectiveRate('100000', 3, '14000', 2)).toBe('1.4000000000');
+    // 1 USD -> 3.6 ILS and back, odd ratios round to 10 places
+    expect(effectiveRate('100', 2, '360', 2)).toBe('3.6000000000');
+    expect(effectiveRate('1', 0, '3', 0)).toBe('3.0000000000');
+    expect(effectiveRate('3', 0, '1', 0)).toBe('0.3333333333');
+    // same digits: plain ratio
+    expect(effectiveRate('700', 2, '100', 2)).toBe('0.1428571429');
   });
 });

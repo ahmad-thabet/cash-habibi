@@ -18,3 +18,17 @@ export function parseMajor(text: string, digits: number): string | null {
   const v = BigInt((m[2] ?? '0') + frac.padEnd(digits, '0'));
   return `${m[1] && v !== 0n ? '-' : ''}${v.toString()}`;
 }
+
+/**
+ * Effective rate (received major per sent major) for a cross-currency transfer, as a string with 10
+ * decimals, derived from the two minor-unit amounts. Rounded half away from zero; the API accepts the
+ * pair when received = sent x rate within one minor unit, which this rounding always satisfies.
+ */
+export function effectiveRate(outMinor: string, fromDigits: number, inMinor: string, toDigits: number): string {
+  const SCALE = 10n ** 10n;
+  const num = BigInt(inMinor) * 10n ** BigInt(fromDigits) * SCALE;
+  const den = BigInt(outMinor) * 10n ** BigInt(toDigits);
+  const scaled = (2n * num + den) / (2n * den); // round half away from zero (amounts are positive)
+  const s = scaled.toString().padStart(11, '0');
+  return `${s.slice(0, -10)}.${s.slice(-10)}`;
+}

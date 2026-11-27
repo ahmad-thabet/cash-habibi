@@ -14,12 +14,39 @@ interface Overdue { baseCurrency: string; items: Occ[]; totals: Totals }
 
 const btn = 'rounded-md border border-slate-300 px-2 py-0.5 text-xs dark:border-slate-700';
 
+interface Suggestion { transactionId: string; postedDate: string; amount: string; description: string | null; score: number }
+
+/** Candidate transactions for "link existing" on a pending occurrence. */
+function SuggestList({ occ, onLinked, onError }: { occ: Occ; onLinked: () => Promise<void>; onError: (e: unknown) => void }) {
+  const { t } = useTranslation();
+  const digits = useDigits();
+  const sug = useQuery({ queryKey: ['suggestions', occ.id], queryFn: () => api<Suggestion[]>('GET', `/occurrences/${occ.id}/suggestions`) });
+  const link = useMutation({
+    mutationFn: (transactionId: string) => api('POST', `/occurrences/${occ.id}/link`, { transactionId }),
+    onSuccess: onLinked,
+    onError,
+  });
+  if (sug.isPending) return <p className="mt-1 text-sm text-slate-500">{t('loadingEllipsis')}</p>;
+  if (!sug.data?.length) return <p className="mt-1 text-sm text-slate-500">{t('noSuggestions')}</p>;
+  return (
+    <ul className="mt-1 space-y-1 rounded-md border border-slate-200 p-2 text-sm dark:border-slate-800">
+      {sug.data.map((s) => (
+        <li key={s.transactionId} className="flex items-center justify-between gap-2">
+          <span>{s.postedDate} · {s.description ?? t('transaction')} · <span className="tabular-nums">{formatMinor(s.amount, digits(occ.currency))} {occ.currency}</span> · {t('suggestionScore', { score: Math.round(s.score * 100) })}</span>
+          <button className={btn} disabled={link.isPending} onClick={() => link.mutate(s.transactionId)}>{t('link')}</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ScheduledPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const accounts = useAccounts();
   const digits = useDigits();
   const [error, setError] = useState<string | null>(null);
+  const [linkFor, setLinkFor] = useState<string | null>(null);
   const rules = useQuery({ queryKey: ['rules'], queryFn: () => api<Rule[]>('GET', '/scheduled-payments') });
   const upcoming = useQuery({ queryKey: ['upcoming'], queryFn: () => api<Upcoming>('GET', '/occurrences/upcoming?days=30') });
   const overdue = useQuery({ queryKey: ['overdue'], queryFn: () => api<Overdue>('GET', '/occurrences/overdue') });
@@ -47,18 +74,22 @@ export function ScheduledPage() {
   const money = (o: Occ) => `${formatMinor(o.expectedAmount, digits(o.currency))} ${o.currency}`;
   const total = (tot: Totals, base: string) => `${tot.byCurrency.map((x) => `${formatMinor(x.total, digits(x.currency))} ${x.currency}`).join(', ')}${tot.converted !== null && tot.byCurrency.some((x) => x.currency !== base) ? ` (≈ ${formatMinor(tot.converted, digits(base))} ${base})` : ''}`;
   const row = (o: Occ, actions: 'pending' | 'review') => (
-    <li key={o.id} className="flex items-center justify-between gap-2 py-2">
-      <div><div>{ruleName.get(o.scheduledPaymentId)?.name ?? t('payment')}</div><div className="text-xs text-slate-500">{t('dueOn', { date: o.dueDate })}</div></div>
-      <div className="flex items-center gap-2">
-        <span className="tabular-nums">{money(o)}</span>
-        {actions === 'pending' ? (<>
-          <button className={btn} onClick={() => act.mutate({ path: `/occurrences/${o.id}/pay` })}>{t('markPaid')}</button>
-          <button className={btn} onClick={() => { const reason = window.prompt(t('skipReason')); if (reason) act.mutate({ path: `/occurrences/${o.id}/skip`, body: { reason } }); }}>{t('skip')}</button>
-        </>) : (<>
-          <button className={btn} onClick={() => act.mutate({ path: `/occurrences/${o.id}/confirm` })}>{t('confirm')}</button>
-          <button className={btn} onClick={() => act.mutate({ path: `/occurrences/${o.id}/unlink` })}>{t('undo')}</button>
-        </>)}
+    <li key={o.id} className="py-2">
+      <div className="flex items-center justify-between gap-2">
+        <div><div>{ruleName.get(o.scheduledPaymentId)?.name ?? t('payment')}</div><div className="text-xs text-slate-500">{t('dueOn', { date: o.dueDate })}</div></div>
+        <div className="flex items-center gap-2">
+          <span className="tabular-nums">{money(o)}</span>
+          {actions === 'pending' ? (<>
+            <button className={btn} onClick={() => act.mutate({ path: `/occurrences/${o.id}/pay` })}>{t('markPaid')}</button>
+            <button className={btn} aria-expanded={linkFor === o.id} onClick={() => setLinkFor(linkFor === o.id ? null : o.id)}>{t('linkExisting')}</button>
+            <button className={btn} onClick={() => { const reason = window.prompt(t('skipReason')); if (reason) act.mutate({ path: `/occurrences/${o.id}/skip`, body: { reason } }); }}>{t('skip')}</button>
+          </>) : (<>
+            <button className={btn} onClick={() => act.mutate({ path: `/occurrences/${o.id}/confirm` })}>{t('confirm')}</button>
+            <button className={btn} onClick={() => act.mutate({ path: `/occurrences/${o.id}/unlink` })}>{t('undo')}</button>
+          </>)}
+        </div>
       </div>
+      {linkFor === o.id && <SuggestList occ={o} onError={onError} onLinked={async () => { setLinkFor(null); await refresh(); }} />}
     </li>
   );
   const sel = 'mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900';
