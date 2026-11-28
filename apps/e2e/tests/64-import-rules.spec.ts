@@ -73,10 +73,10 @@ test.describe('import rules (#77)', () => {
     // The committed transactions carry the rule and override categories.
     const res = await page.request.get('/api/v1/transactions');
     const body = (await res.json()) as {
-      items: { description: string; categoryId: string | null }[];
+      items: { description: string | null; categoryId: string | null }[];
     };
     const txs = body.items;
-    const catOf = (d: string) => txs.find((t) => t.description.startsWith(d))?.categoryId;
+    const catOf = (d: string) => txs.find((t) => (t.description ?? '').startsWith(d))?.categoryId;
     expect(catOf('PO GROCER MKT')).toBe(groceries.id);
     expect(catOf('UNKNOWN THING')).toBe(groceries.id);
   });
