@@ -445,7 +445,7 @@ const ar = {
   yearlyPrev: 'السنة السابقة',
   yearlyNext: 'السنة التالية',
   yearlyYear: 'السنة',
-  yearlyCsv: 'تنزيل CSV',
+  yearlyCsv: 'تنزيل CSV السنوي',
   yearlyEmpty: 'لا توجد ميزانيات لعام {{year}}.',
   yearlyTotal: 'السنة',
   yearlyLegend: 'كل خلية: المصروف، / المتاح (مع الترحيل)، المتبقي.',

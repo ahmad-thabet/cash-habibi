@@ -452,7 +452,7 @@ const en = {
   yearlyPrev: 'Previous year',
   yearlyNext: 'Next year',
   yearlyYear: 'Year',
-  yearlyCsv: 'Download CSV',
+  yearlyCsv: 'Download yearly CSV',
   yearlyEmpty: 'No budgets for {{year}}.',
   yearlyTotal: 'Year',
   yearlyLegend: 'Each cell: spent, / available (with rollover), left.',
