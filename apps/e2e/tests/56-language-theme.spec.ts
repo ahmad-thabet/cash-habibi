@@ -28,12 +28,15 @@ test.describe('language and theme', () => {
 
   test('the toolbar theme toggle flips light/dark and persists', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // The starting theme follows the OS preference (headless CI defaults to light), so flip relative to it.
+    const initial = await page.locator('html').getAttribute('data-theme');
+    expect(['light', 'dark']).toContain(initial);
+    const flipped = initial === 'dark' ? 'light' : 'dark';
     await page.getByRole('button', { name: 'Switch between light and dark theme' }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', flipped);
     await page.goto('/accounts');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', flipped);
     await page.getByRole('button', { name: 'Switch between light and dark theme' }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', initial!);
   });
 });
