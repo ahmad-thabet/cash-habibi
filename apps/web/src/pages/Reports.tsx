@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api';
 import { formatMinor, parseMajor } from '../money';
 import { useAccounts, useCategories, useDigits } from './data';
+import { ReportBuilderSection } from './ReportBuilder';
 
 interface NwPoint { asOf: string; netWorth: string | null; missingRates: string[]; unpricedPositions: number }
 interface Flow { incomplete: boolean; missingRates: string[]; totals: { income: string; expense: string; net: string }; months: { month: string; income: string; expense: string; net: string }[] }
@@ -102,6 +103,8 @@ export function ReportsPage() {
         </table>
         <p className="mt-1 text-xs text-zinc-500">{t('cashFlowNote')}</p>
       </section>
+
+      <ReportBuilderSection />
 
       <section><div className="mb-1 flex items-center gap-2"><h2 className="font-semibold text-white">{t('spendingBy')}</h2>
         <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as typeof groupBy)} className="rounded-lg border border-edge/60 bg-panel px-2 py-1 text-sm text-zinc-100 outline-none focus:border-brand/60">

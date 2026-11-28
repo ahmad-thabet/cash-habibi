@@ -38,6 +38,10 @@ Record buys, sells, dividends, splits and fees. Prices come from Yahoo Finance o
 
 Net worth over time, cash flow, spending by category, month, tag or payee, budgets with optional rollover, and balance checks against your bank statement (assert what the bank says; ledger shows the variance). The spending-by-month grid pivots categories against months with totals, monthly averages and the change versus the previous month; click any cell to list its transactions, or download the grid as CSV. If an exchange rate is missing, the figure is marked incomplete and the missing currency is listed. Add the rate in Settings or run "Refresh exchange rates".
 
+### Report builder
+
+Build your own report at the top of the Reports page: pick a measure (spending, income or net), a grouping (category, month, payee, tag or account), a date range (presets like the last 6 months, or a custom from/to), and optional filters for specific accounts, categories, payees or tags. Run shows the result as a table or a bar chart, in your base currency, with the same missing-rate flagging as the built-in reports. "Export CSV" downloads the current result. Give the report a name and Save to keep it; saved reports can be reopened (which re-runs them with fresh data), updated, or deleted.
+
 ## Settings
 
 - Language: English or Arabic. Arabic switches the whole layout to right-to-left; numbers always keep their correct sign and direction.
