@@ -3,6 +3,10 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.6.0
+
+- Import: categorization rules table (schema only; API/UI follow behind IMPORT_RULES_ENABLED) (#75)
+
 ## v1.5.0
 
 - Accounts: archive and unarchive from the Accounts page; archived accounts list under an Archived section (#58)
