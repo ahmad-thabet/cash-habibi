@@ -102,6 +102,7 @@ const en = {
   openingBalance: 'Opening balance',
   openingDate: 'Opening date',
   restore: 'Restore',
+  archivedCategories: 'Archived categories',
   archive: 'Archive',
   failed: 'Failed',
   openingBalanceInvalid: 'Opening balance must be a number with at most {{digits}} decimals',

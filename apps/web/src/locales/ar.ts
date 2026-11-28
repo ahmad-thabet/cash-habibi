@@ -100,6 +100,7 @@ const ar = {
   openingBalance: 'الرصيد الافتتاحي',
   openingDate: 'تاريخ الافتتاح',
   restore: 'استعادة',
+  archivedCategories: 'الفئات المؤرشفة',
   archive: 'أرشفة',
   failed: 'فشل',
   openingBalanceInvalid: 'يجب أن يكون الرصيد الافتتاحي رقمًا بحد أقصى {{digits}} خانات عشرية',
