@@ -5,6 +5,7 @@ import { api, apiErrorMessage } from '../api';
 import { today } from '../dates';
 import { formatMinor, parseMajor } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
+import { HistoryManageTabs } from './Tabs';
 import { useAccounts, usePickerCurrencies, useDigits } from './data';
 
 const TYPES = [
@@ -64,7 +65,9 @@ export function AccountsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-bold text-fg">{t('accountsTitle')}</h1>
-      {accounts.isPending ? (
+      <HistoryManageTabs
+        history={
+      accounts.isPending ? (
         <p className="text-faint">{t('loadingEllipsis')}</p>
       ) : (
         <>
@@ -100,6 +103,7 @@ export function AccountsPage() {
           )}
         </>
       )}
+        manage={
       <form onSubmit={submit} className={`${panelClass} space-y-3`}>
         <h2 className="font-semibold text-fg">{t('addAccount')}</h2>
         <Field label={t('name')} name="name" required maxLength={100} />
@@ -145,6 +149,8 @@ export function AccountsPage() {
           {t('addAccount')}
         </button>
       </form>
+        }
+      />
     </div>
   );
 }

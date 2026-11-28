@@ -6,6 +6,7 @@ import { api, apiErrorMessage, upload } from '../api';
 import { today } from '../dates';
 import { formatMinor, parseMajor, effectiveRate } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
+import { HistoryManageTabs } from './Tabs';
 import { useAccounts, useCategories, useDigits, type Tx } from './data';
 
 interface Page {
@@ -211,6 +212,9 @@ export function TransactionsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-bold text-fg">{t('transactionsTitle')}</h1>
+      <HistoryManageTabs
+        history={
+          <>
       <div className="flex flex-wrap gap-3">
         <select
           aria-label={t('filterByAccount')}
@@ -293,6 +297,10 @@ export function TransactionsPage() {
           {t('loadMore')}
         </button>
       )}
+          </>
+        }
+        manage={
+          <>
       <form onSubmit={submit} className={`${panelClass} space-y-3`}>
         <h2 className="font-semibold text-fg">{t('addTransaction')}</h2>
         <label className="block text-sm font-medium text-sub">
@@ -373,6 +381,9 @@ export function TransactionsPage() {
           {t('addTransfer')}
         </button>
       </form>
+          </>
+        }
+      />
     </div>
   );
 }

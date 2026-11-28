@@ -8,8 +8,7 @@ import {
   apiWrite,
   login,
   nextWeekday,
-  today,
-} from './helpers';
+  today, clickAndWaitPost, openHistory, openManage } from './helpers';
 
 // The plan's e2e happy path (§12): setup → accounts in three currencies → cross-currency transfer
 // with fee → recurring bill → import statement → auto-match → mark paid → dashboard.
@@ -36,6 +35,7 @@ test.describe('happy path', () => {
 
     // Cross-currency transfer with a fee: 100 JOD -> 140 USD, 2 JOD fee.
     await page.goto('/transactions');
+    await openManage(page);
     const form = page.locator('form', { has: page.locator('input[name="outAmount"]') });
     await form.getByLabel('From account').selectOption({ label: 'Bank JOD (JOD)' });
     await form.getByLabel('To account').selectOption({ label: 'Bank USD (USD)' });
@@ -43,7 +43,8 @@ test.describe('happy path', () => {
     await form.getByLabel('Amount received').fill('140');
     await form.getByLabel('Fee (optional)').fill('2');
     await form.getByLabel('Date').fill(today());
-    await form.getByRole('button', { name: 'Add transfer' }).click();
+    await clickAndWaitPost(page, form.getByRole('button', { name: 'Add transfer' }), '/api/v1/transfers');
+    await openHistory(page);
     await expect(page.getByRole('listitem').filter({ hasText: 'Transfer (out)' })).toBeVisible();
     await expect(page.getByRole('listitem').filter({ hasText: 'Transfer (fee)' })).toBeVisible();
 
@@ -56,6 +57,7 @@ test.describe('happy path', () => {
     // Recurring bill with weekend adjustment: next Friday shifts back to Thursday.
     const friday = nextWeekday(5);
     await page.goto('/scheduled');
+    await openManage(page);
     await page.getByLabel('Name').fill('Internet bill');
     await page.getByLabel('Direction').selectOption('expense');
     await page.getByLabel('Amount', { exact: true }).fill('30');
@@ -63,7 +65,8 @@ test.describe('happy path', () => {
     await page.getByLabel('Repeats').selectOption('monthly');
     await page.getByLabel('First due date').fill(friday);
     await page.getByLabel('If it falls on a weekend').selectOption('previous_business_day');
-    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await clickAndWaitPost(page, page.getByRole('button', { name: 'Add', exact: true }), '/api/v1/scheduled-payments');
+    await openHistory(page);
     await expect(
       page.getByRole('listitem').filter({ hasText: 'Internet bill' }).first(),
     ).toBeVisible();
@@ -72,6 +75,7 @@ test.describe('happy path', () => {
     ).toContainText(addDays(friday, -1));
 
     // A one-off rule to mark paid at the end.
+    await openManage(page);
     await page.getByLabel('Name').fill('Rent');
     await page.getByLabel('Direction').selectOption('expense');
     await page.getByLabel('Amount', { exact: true }).fill('400');
@@ -83,13 +87,15 @@ test.describe('happy path', () => {
 
     // A manual transaction the import will flag as a duplicate.
     await page.goto('/transactions');
+    await openManage(page);
     const txForm = page.locator('form', { has: page.locator('input[name="amount"]') });
     await txForm.getByLabel('Account').selectOption({ label: 'Bank JOD (JOD)' });
     await txForm.getByLabel('Type').selectOption('out');
     await txForm.getByLabel('Amount').fill('15');
     await txForm.getByLabel('Date').fill(today());
     await txForm.getByLabel('Description').fill('Groceries');
-    await txForm.getByRole('button', { name: 'Add transaction' }).click();
+    await clickAndWaitPost(page, txForm.getByRole('button', { name: 'Add transaction' }), '/api/v1/transactions');
+    await openHistory(page);
     await expect(page.getByRole('listitem').filter({ hasText: 'Groceries' })).toBeVisible();
 
     // Import profile.
@@ -143,6 +149,7 @@ test.describe('happy path', () => {
     // Mark the Rent occurrence paid.
     const rentRow = page.getByRole('listitem').filter({ hasText: 'Rent' }).first();
     await rentRow.getByRole('button', { name: 'Mark paid' }).click();
+    await openManage(page); // the rule row lives under Manage now
     await expect(page.getByRole('listitem').filter({ hasText: 'Rent' })).toHaveCount(1); // only the rule row remains
 
     // Dashboard: net worth converts into JOD, balances list all three currencies.
