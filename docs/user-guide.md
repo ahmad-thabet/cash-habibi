@@ -44,7 +44,8 @@ Build your own report at the top of the Reports page: pick a measure (spending, 
 
 ## Settings
 
-- Language: English or Arabic. Arabic switches the whole layout to right-to-left; numbers always keep their correct sign and direction.
+- Language: English or Arabic, saved to your profile and applied on every sign-in. Arabic switches the whole layout to right-to-left; numbers always keep their correct sign and direction.
+- Theme: the toolbar toggle switches between dark and light; the default follows your device's setting.
 - Two-factor sign-in: scan the key in an authenticator app and save the recovery codes. Each works once.
 - Reminders: ntfy, webhook or email channels. Use "Send test" to check one.
 - Data providers: turn off any outside service. Server-side env flags can disable one for everyone.

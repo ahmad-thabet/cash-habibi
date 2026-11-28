@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, resetCsrf } from '../api';
-import { LANGS, setLanguage, type Lang } from '../i18n';
+import { getTheme, setTheme, type Theme } from '../theme';
 import type { Dashboard } from './data';
 
 type WithVT = Document & { startViewTransition?: (cb: () => void) => void };
@@ -36,7 +36,7 @@ function Logo() {
           <path d="M5 19V9M10 19V5M15 19v-7M20 19H4" />
         </svg>
       </span>
-      <span className="text-lg font-bold tracking-tight text-white">ledger</span>
+      <span className="text-lg font-bold tracking-tight text-fg">ledger</span>
     </Link>
   );
 }
@@ -57,7 +57,8 @@ function useOnline(): boolean {
 }
 
 export function Shell({ email }: { email: string }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const [theme, setThemeState] = useState<Theme>(getTheme);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -114,8 +115,8 @@ export function Shell({ email }: { email: string }) {
           to={item.to}
           onClick={vtGo(item.to)}
           activeOptions={{ exact: item.to === '/' }}
-          className="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white"
-          activeProps={{ className: 'bg-brand/10 text-white shadow-[0_0_24px_rgba(59,130,246,0.18)]' }}
+          className="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-dim transition hover:bg-white/5 hover:text-fg"
+          activeProps={{ className: 'bg-brand/10 text-fg shadow-[0_0_24px_rgba(59,130,246,0.18)]' }}
         >
           <span className="absolute inset-s-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-brand opacity-0 transition group-data-[status=active]:opacity-100" />
           <Icon d={item.icon} />
@@ -137,14 +138,14 @@ export function Shell({ email }: { email: string }) {
           {email.slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-zinc-200">{email}</p>
-          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">{t('ownerRole')}</p>
+          <p className="truncate text-sm font-medium text-fg">{email}</p>
+          <p className="font-mono text-[10px] uppercase tracking-wider text-faint">{t('ownerRole')}</p>
         </div>
         <button
           onClick={() => logout.mutate()}
           aria-label={t('signOut')}
           title={t('signOut')}
-          className="rounded-lg border border-edge/60 p-2 text-zinc-400 transition hover:border-crit/60 hover:text-crit"
+          className="rounded-lg border border-edge/60 p-2 text-dim transition hover:border-crit/60 hover:text-crit"
         >
           <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
@@ -172,7 +173,7 @@ export function Shell({ email }: { email: string }) {
           <aside className="vt-nav absolute inset-y-0 start-0 flex w-[280px] flex-col border-e border-edge/40 bg-panel">
             <div className="flex items-center justify-between px-4 pb-2 pt-5">
               <Logo />
-              <button onClick={() => setDrawer(false)} aria-label={t('closeMenu')} className="rounded-lg p-2 text-zinc-400 hover:text-white">
+              <button onClick={() => setDrawer(false)} aria-label={t('closeMenu')} className="rounded-lg p-2 text-dim hover:text-fg">
                 <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                   <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
                 </svg>
@@ -191,7 +192,7 @@ export function Shell({ email }: { email: string }) {
             <button
               onClick={() => setDrawer(true)}
               aria-label={t('openMenu')}
-              className="rounded-lg border border-edge/60 p-2 text-zinc-400 transition hover:text-white lg:hidden"
+              className="rounded-lg border border-edge/60 p-2 text-dim transition hover:text-fg lg:hidden"
             >
               <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
                 <path d="M4 6h16M4 12h16M4 18h16" />
@@ -199,7 +200,7 @@ export function Shell({ email }: { email: string }) {
             </button>
             <form onSubmit={search} role="search" className="hidden sm:block">
               <div className="relative">
-                <svg viewBox="0 0 24 24" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <svg viewBox="0 0 24 24" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
                   <circle cx="11" cy="11" r="7" />
                   <path d="M20 20l-3.5-3.5" />
                 </svg>
@@ -208,25 +209,27 @@ export function Shell({ email }: { email: string }) {
                   onChange={(e) => setQ(e.target.value)}
                   aria-label={t('searchGlobal')}
                   placeholder={t('searchGlobal')}
-                  className="w-60 rounded-lg border border-edge/40 bg-panel py-2 pe-3 ps-9 text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20 xl:w-96"
+                  className="w-60 rounded-lg border border-edge/40 bg-panel py-2 pe-3 ps-9 text-sm text-fg placeholder:text-faint outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20 xl:w-96"
                 />
               </div>
             </form>
-            {/* Language pill switcher */}
-            <div className="flex scale-90 items-center rounded-full border border-edge/60 bg-panel p-1 sm:scale-100" role="group" aria-label={t('langSwitch')}>
-              {(Object.keys(LANGS) as Lang[]).map((lng) => (
-                <button
-                  key={lng}
-                  onClick={() => void setLanguage(lng)}
-                  aria-pressed={i18n.language === lng}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold uppercase transition ${
-                    i18n.language === lng ? 'bg-brand-deep text-white' : 'text-zinc-500 hover:text-white'
-                  }`}
-                >
-                  {lng === 'ar' ? 'ع' : lng}
-                </button>
-              ))}
-            </div>
+            {/* Light/dark toggle; the language lives in Settings now. */}
+            <button
+              onClick={() => { const next: Theme = theme === 'dark' ? 'light' : 'dark'; setTheme(next); setThemeState(next); }}
+              aria-label={t('themeToggle')}
+              aria-pressed={theme === 'light'}
+              className="rounded-lg border border-edge/60 p-2 text-dim transition hover:text-fg"
+            >
+              {theme === 'dark' ? (
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+                  <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+                </svg>
+              )}
+            </button>
           </div>
           <div className="flex items-center gap-4">
             <span className={`hidden items-center gap-2 font-mono text-xs tracking-wider sm:flex ${online ? 'text-ok' : 'text-crit'}`}>
@@ -237,7 +240,7 @@ export function Shell({ email }: { email: string }) {
               to="/scheduled"
               onClick={vtGo('/scheduled')}
               aria-label={t('notifications')}
-              className="relative rounded-lg border border-edge/60 p-2 text-zinc-400 transition hover:text-white"
+              className="relative rounded-lg border border-edge/60 p-2 text-dim transition hover:text-fg"
             >
               <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />

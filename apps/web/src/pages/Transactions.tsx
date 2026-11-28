@@ -31,13 +31,13 @@ function Attachments({ txId }: { txId: string }) {
         {(list.data ?? []).map((a) => (
           <li key={a.id} className="flex items-center justify-between gap-2">
             <a className="text-brand underline decoration-brand/40 underline-offset-2" href={`/api/v1/attachments/${a.id}`}>{a.filename}</a>
-            <button className="text-xs text-zinc-500 underline decoration-zinc-700 underline-offset-2 hover:text-white" aria-label={t('deleteItem', { name: a.filename })} onClick={() => del.mutate(a.id)}>{t('delete')}</button>
+            <button className="text-xs text-faint underline decoration-faint underline-offset-2 hover:text-fg" aria-label={t('deleteItem', { name: a.filename })} onClick={() => del.mutate(a.id)}>{t('delete')}</button>
           </li>
         ))}
-        {list.data?.length === 0 && <li className="text-zinc-500">{t('noAttachments')}</li>}
+        {list.data?.length === 0 && <li className="text-faint">{t('noAttachments')}</li>}
       </ul>
-      <label className="block text-sm font-medium text-zinc-300">{t('attachFile')}
-        <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="mt-1 block w-full text-sm text-zinc-400 file:me-3 file:rounded-lg file:border-0 file:bg-brand-deep file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white" disabled={up.isPending}
+      <label className="block text-sm font-medium text-sub">{t('attachFile')}
+        <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="mt-1 block w-full text-sm text-dim file:me-3 file:rounded-lg file:border-0 file:bg-brand-deep file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white" disabled={up.isPending}
           onChange={(e) => { const f = e.target.files?.[0]; if (f) up.mutate(f); e.target.value = ''; }} />
       </label>
     </div>
@@ -133,7 +133,7 @@ export function TransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold text-white">{t('transactionsTitle')}</h1>
+      <h1 className="text-xl font-bold text-fg">{t('transactionsTitle')}</h1>
       <div className="flex flex-wrap gap-3">
         <select aria-label={t('filterByAccount')} value={accountId} onChange={(e) => setAccountId(e.target.value)} className={inputClass + ' !mt-0 max-w-xs'}>
           <option value="">{t('allAccounts')}</option>
@@ -146,44 +146,44 @@ export function TransactionsPage() {
           <li key={tx.id} className="p-4 transition hover:bg-white/[0.02]">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="font-medium text-zinc-100">{tx.description ?? (tx.transferId ? t('transferRole', { role: tx.transferRole }) : t('transaction'))}</div>
-                <div className="text-xs text-zinc-500">{tx.postedDate} · {accName.get(tx.accountId)} · {tx.categoryId ? catName.get(tx.categoryId) : tx.splits.length ? t('split') : tx.transferId ? t('transfer') : t('uncategorised')}</div>
+                <div className="font-medium text-fg">{tx.description ?? (tx.transferId ? t('transferRole', { role: tx.transferRole }) : t('transaction'))}</div>
+                <div className="text-xs text-faint">{tx.postedDate} · {accName.get(tx.accountId)} · {tx.categoryId ? catName.get(tx.categoryId) : tx.splits.length ? t('split') : tx.transferId ? t('transfer') : t('uncategorised')}</div>
               </div>
               <div className="flex items-center gap-3">
-                <span className={`font-mono tabular-nums ${tx.amount.startsWith('-') ? 'text-zinc-100' : 'text-ok'}`}>{formatMinor(tx.amount, digits(tx.currency))} {tx.currency}</span>
-                <button onClick={() => setOpenAtt(openAtt === tx.id ? null : tx.id)} className="text-xs text-zinc-500 underline decoration-zinc-700 underline-offset-2 hover:text-white" aria-expanded={openAtt === tx.id} aria-label={t('attachmentsFor', { name: tx.description ?? t('transaction') })}>{t('attachments')}</button>
-                <button onClick={() => del.mutate(tx.id)} className="text-xs text-zinc-500 underline decoration-zinc-700 underline-offset-2 hover:text-crit" aria-label={t('deleteItem', { name: tx.description ?? t('transaction') })}>{t('delete')}</button>
+                <span className={`font-mono tabular-nums ${tx.amount.startsWith('-') ? 'text-fg' : 'text-ok'}`}>{formatMinor(tx.amount, digits(tx.currency))} {tx.currency}</span>
+                <button onClick={() => setOpenAtt(openAtt === tx.id ? null : tx.id)} className="text-xs text-faint underline decoration-faint underline-offset-2 hover:text-fg" aria-expanded={openAtt === tx.id} aria-label={t('attachmentsFor', { name: tx.description ?? t('transaction') })}>{t('attachments')}</button>
+                <button onClick={() => del.mutate(tx.id)} className="text-xs text-faint underline decoration-faint underline-offset-2 hover:text-crit" aria-label={t('deleteItem', { name: tx.description ?? t('transaction') })}>{t('delete')}</button>
               </div>
             </div>
             {openAtt === tx.id && <Attachments txId={tx.id} />}
           </li>
         ))}
-        {!list.isPending && items.length === 0 && <li className="p-4 text-zinc-500">{t('noTransactions')}</li>}
+        {!list.isPending && items.length === 0 && <li className="p-4 text-faint">{t('noTransactions')}</li>}
       </ul>
-      {list.hasNextPage && <button onClick={() => list.fetchNextPage()} className="rounded-lg border border-edge/60 px-3 py-1.5 text-sm text-zinc-300 transition hover:border-zinc-500 hover:text-white">{t('loadMore')}</button>}
+      {list.hasNextPage && <button onClick={() => list.fetchNextPage()} className="rounded-lg border border-edge/60 px-3 py-1.5 text-sm text-sub transition hover:border-edge hover:text-fg">{t('loadMore')}</button>}
       <form onSubmit={submit} className={`${panelClass} space-y-3`}>
-        <h2 className="font-semibold text-white">{t('addTransaction')}</h2>
-        <label className="block text-sm font-medium text-zinc-300">{t('account')}
+        <h2 className="font-semibold text-fg">{t('addTransaction')}</h2>
+        <label className="block text-sm font-medium text-sub">{t('account')}
           <select name="accountId" required className={inputClass}>{txAccounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select>
         </label>
-        <label className="block text-sm font-medium text-zinc-300">{t('type')}
+        <label className="block text-sm font-medium text-sub">{t('type')}
           <select name="direction" className={inputClass}><option value="out">{t('expense')}</option><option value="in">{t('income')}</option></select>
         </label>
         <Field label={t('amount')} name="amount" inputMode="decimal" required />
         <Field label={t('date')} name="postedDate" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
         <Field label={t('description')} name="description" maxLength={500} />
-        <label className="block text-sm font-medium text-zinc-300">{t('category')}
+        <label className="block text-sm font-medium text-sub">{t('category')}
           <select name="categoryId" className={inputClass}><option value="">{t('none')}</option>{(categories.data ?? []).filter((c) => !c.parentId || true).map((c) => <option key={c.id} value={c.id}>{c.name} ({c.kind})</option>)}</select>
         </label>
         {error && <p role="alert" className="text-sm text-crit">{error}</p>}
         <button className={buttonClass} disabled={create.isPending}>{t('addTransaction')}</button>
       </form>
       <form onSubmit={submitTransfer} className={`${panelClass} space-y-3`}>
-        <h2 className="font-semibold text-white">{t('transferTitle')}</h2>
-        <label className="block text-sm font-medium text-zinc-300">{t('fromAccount')}
+        <h2 className="font-semibold text-fg">{t('transferTitle')}</h2>
+        <label className="block text-sm font-medium text-sub">{t('fromAccount')}
           <select name="fromAccountId" required className={inputClass}>{txAccounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select>
         </label>
-        <label className="block text-sm font-medium text-zinc-300">{t('toAccount')}
+        <label className="block text-sm font-medium text-sub">{t('toAccount')}
           <select name="toAccountId" required className={inputClass}>{txAccounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select>
         </label>
         <Field label={t('amountSent')} name="outAmount" inputMode="decimal" required />

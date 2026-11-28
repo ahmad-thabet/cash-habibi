@@ -40,12 +40,12 @@ export function SetupPage() {
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3">
           <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-brand to-brand-deep shadow-lg shadow-brand/30">
-            <svg viewBox="0 0 24 24" className="size-6 text-white" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+            <svg viewBox="0 0 24 24" className="size-6 text-fg" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
               <path d="M5 19V9M10 19V5M15 19v-7M20 19H4" />
             </svg>
           </span>
-          <h1 className="text-2xl font-bold tracking-tight text-white">{t('setupTitle')}</h1>
-          <p className="text-center text-sm text-zinc-400">{t('setupIntro')}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-fg">{t('setupTitle')}</h1>
+          <p className="text-center text-sm text-dim">{t('setupIntro')}</p>
         </div>
         <form onSubmit={submit} className="glass-panel space-y-4 rounded-3xl p-6">
           <Field
@@ -72,7 +72,7 @@ export function SetupPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <label className="block text-sm font-medium text-zinc-300">
+          <label className="block text-sm font-medium text-sub">
             {t('baseCurrency')}
             <select
               value={baseCurrency}
@@ -84,7 +84,7 @@ export function SetupPage() {
               ))}
             </select>
           </label>
-          <p className="font-mono text-xs text-zinc-500">
+          <p className="font-mono text-xs text-faint">
             {t('timezone')}: {timezone}
           </p>
           {setup.error ? (
@@ -99,7 +99,7 @@ export function SetupPage() {
           </button>
         </form>
         <p className="mt-4 text-center text-sm">
-          <Link to="/login" className="text-brand underline decoration-brand/40 underline-offset-4 transition hover:text-white">
+          <Link to="/login" className="text-brand underline decoration-brand/40 underline-offset-4 transition hover:text-fg">
             {t('haveAccount')}
           </Link>
         </p>
