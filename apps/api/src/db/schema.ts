@@ -1226,6 +1226,9 @@ export const userCurrencies = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .defaultNow()
       .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
     userId: uuid('user_id').notNull(),
     code: text().notNull(),
   },

@@ -1,5 +1,6 @@
 CREATE TABLE "user_currencies" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"user_id" uuid NOT NULL,
 	"code" text NOT NULL,
 	CONSTRAINT "user_currencies_pkey" PRIMARY KEY("user_id","code")
