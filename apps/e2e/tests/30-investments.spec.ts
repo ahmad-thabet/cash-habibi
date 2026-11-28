@@ -27,14 +27,14 @@ test.describe('investments: buy, sell, split, dividend', () => {
       await eventForm.locator('input[name="tradeDate"]').fill(today());
       for (const [k, v] of Object.entries(fields))
         await eventForm.locator(`input[name="${k}"]`).fill(v);
+      // No r.ok() in the predicate: a rejected save must surface its real status
+      // immediately instead of hanging the wait until the 60s timeout.
       const saved = page.waitForResponse(
         (r) =>
-          r.url().includes('/api/v1/investment-events') &&
-          r.request().method() === 'POST' &&
-          r.ok(),
+          r.url().includes('/api/v1/investment-events') && r.request().method() === 'POST',
       );
       await eventForm.getByRole('button', { name: 'Save event' }).click();
-      await saved;
+      expect((await saved).status()).toBe(201);
       await expect(
         page.getByRole('listitem').filter({ hasText: `ACME` }).filter({ hasText: today() }).first(),
       ).toBeVisible();
