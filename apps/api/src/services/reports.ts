@@ -458,9 +458,17 @@ async function spendingLines(db: Conn, userId: string, from: string, to: string)
 /**
  * Suggested monthly budget per (expense category, currency): average spend over the last
  * `months` complete months, rounded up to a whole major unit. Categories the user already
- * budgets in that currency are omitted.
+ * budgets in that currency are omitted. When `target` is set, spending is converted into
+ * that currency at each line's posted-date rate; a category with any line lacking a rate
+ * is left out rather than summed partially.
  */
-export async function suggestBudgets(db: Conn, userId: string, months: number, today: string) {
+export async function suggestBudgets(
+  db: Conn,
+  userId: string,
+  months: number,
+  today: string,
+  target?: string,
+) {
   const endMonth = monthStart(today);
   const from = addMonths(endMonth, -months);
   const to = addDays(endMonth, -1);
@@ -470,14 +478,28 @@ export async function suggestBudgets(db: Conn, userId: string, months: number, t
     (await listBudgets(db, userId)).map((b) => `${b.categoryId}|${b.currency}`),
   );
   const minorOf = new Map((await db.select().from(currencies)).map((c) => [c.code, c.minorUnit]));
+  const conv = target ? converter(await loadRates(db), target) : null;
+  const unconvertible = new Set<string>();
   const sums = new Map<string, bigint>();
   for (const l of await spendingLines(db, userId, from, to)) {
     if (!l.categoryId || kind.get(l.categoryId) !== 'expense') continue;
-    const sp = spendOf(l, kind);
+    let sp = spendOf(l, kind);
     if (sp === null || sp <= 0n) continue;
-    const key = `${l.categoryId}|${l.currency}`;
+    let currency = l.currency;
+    if (conv && target) {
+      const c = conv.conv(sp, l.currency, l.date);
+      if (c === null) {
+        unconvertible.add(l.categoryId);
+        continue;
+      }
+      sp = c;
+      currency = target;
+    }
+    const key = `${l.categoryId}|${currency}`;
     sums.set(key, (sums.get(key) ?? 0n) + sp);
   }
+  for (const cat of unconvertible)
+    for (const key of [...sums.keys()]) if (key.startsWith(`${cat}|`)) sums.delete(key);
   const out = [];
   for (const [key, total] of sums) {
     if (existing.has(key)) continue;
