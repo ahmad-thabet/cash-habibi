@@ -17,6 +17,7 @@ import {
   getBudget,
   listAssertions,
   listBudgets,
+  suggestBudgets,
   listSnapshots,
   netWorthSeries,
   patchBudget,
@@ -269,17 +270,37 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     '/budgets',
     { schema: { tags: ['budgets'], security: sec, body, response: { 201: budgetOut } } },
     async (req, reply) =>
-      reply
-        .code(201)
-        .send(
-          budgetDto(
-            await createBudget(db, requireUser(req).id, {
-              ...req.body,
-              amount: BigInt(req.body.amount),
-            }),
-          ),
+      reply.code(201).send(
+        budgetDto(
+          await createBudget(db, requireUser(req).id, {
+            ...req.body,
+            amount: BigInt(req.body.amount),
+          }),
         ),
+      ),
   );
+  r.get(
+    '/budgets/suggestions',
+    {
+      schema: {
+        tags: ['budgets'],
+        security: sec,
+        querystring: z.object({
+          months: z.coerce.number().int().min(1).max(12).default(3),
+        }),
+        response: {
+          200: z.array(
+            z.object({ categoryId: uuidStr, currency: currencyCode, amount: positiveMinorStr }),
+          ),
+        },
+      },
+    },
+    async (req) => {
+      const me = requireUser(req);
+      return suggestBudgets(db, me.id, req.query.months, todayIn(me.timezone));
+    },
+  );
+
   r.get(
     '/budgets/:id',
     { schema: { tags: ['budgets'], security: sec, params: idParam, response: { 200: budgetOut } } },

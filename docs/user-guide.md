@@ -59,3 +59,9 @@ Repayment schedules: when you add or edit a scheduled payment you can tie it to 
 ## Install as an app
 
 In a supported browser use "Install" or "Add to Home Screen". The app shell opens offline; your data needs a connection to the server. Your data is never cached on the device.
+
+## Category tools
+
+Settings has a Categories section. Rename any category in place, or merge one category into a sibling of the same kind and level: every transaction, split, scheduled payment, payee default and budget moves to the target and the source is archived. A category with subcategories must merge or archive them first.
+
+On the Reports page, the budget form's Suggest button fills the amount with the category's average monthly spend over the last three complete months in the chosen currency, rounded up to whole units. Categories that already have a budget in that currency are not suggested.

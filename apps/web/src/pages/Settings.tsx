@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type User } from '../api';
 import { LANGS, setLanguage, type Lang } from '../i18n';
+import { useCategories } from './data';
 
 interface Flags {
   fxFrankfurter: boolean;
@@ -330,6 +331,121 @@ function LanguagePicker() {
   );
 }
 
+function Categories() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const cats = useCategories();
+  const [error, setError] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [targets, setTargets] = useState<Record<string, string>>({});
+  const mut = useMutation({
+    mutationFn: (v: { method: string; path: string; body?: unknown }) =>
+      api(v.method, v.path, v.body),
+    onSuccess: async () => {
+      setError(null);
+      setRenaming(null);
+      await qc.invalidateQueries({ queryKey: ['categories'] });
+    },
+    onError: (e) => setError(msg(e)),
+  });
+
+  const active = (cats.data ?? []).filter((x) => !x.isArchived);
+  const rows = [...active.filter((x) => !x.parentId), ...active.filter((x) => x.parentId)].sort(
+    (a, b) =>
+      (a.parentId ?? a.id) === (b.parentId ?? b.id)
+        ? Number(Boolean(a.parentId)) - Number(Boolean(b.parentId)) || a.name.localeCompare(b.name)
+        : a.name.localeCompare(b.name),
+  );
+
+  return (
+    <section className={card}>
+      <h2 className="text-lg font-semibold">{t('settingsCategories')}</h2>
+      {error ? (
+        <p role="alert" className="text-sm text-red-400">
+          {error}
+        </p>
+      ) : null}
+      <ul className="divide-y divide-edge/30 text-sm">
+        {rows.map((x) => (
+          <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            {renaming === x.id ? (
+              <form
+                className="flex items-center gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const name = String(new FormData(e.currentTarget).get('name') ?? '').trim();
+                  if (name)
+                    mut.mutate({ method: 'PATCH', path: `/categories/${x.id}`, body: { name } });
+                }}
+              >
+                <input
+                  name="name"
+                  defaultValue={x.name}
+                  required
+                  maxLength={100}
+                  className={box}
+                  aria-label={t('name')}
+                />
+                <button className={btn} disabled={mut.isPending}>
+                  {t('save')}
+                </button>
+                <button type="button" className={btn} onClick={() => setRenaming(null)}>
+                  {t('cancel')}
+                </button>
+              </form>
+            ) : (
+              <span>
+                {x.parentId ? <span className="me-1 text-faint">↳</span> : null}
+                <span className="font-medium text-fg">{x.name}</span>
+                <span className="ms-2 text-xs text-faint">{t(x.kind)}</span>
+              </span>
+            )}
+            <span className="flex items-center gap-2">
+              <button className="text-xs underline" onClick={() => setRenaming(x.id)}>
+                {t('rename')}
+              </button>
+              <select
+                className={box}
+                value={targets[x.id] ?? ''}
+                onChange={(e) => setTargets({ ...targets, [x.id]: e.target.value })}
+                aria-label={t('mergeInto')}
+              >
+                <option value="">{t('mergeInto')}</option>
+                {active
+                  .filter(
+                    (y) =>
+                      y.id !== x.id &&
+                      y.kind === x.kind &&
+                      (y.parentId ?? null) === (x.parentId ?? null),
+                  )
+                  .map((y) => (
+                    <option key={y.id} value={y.id}>
+                      {y.name}
+                    </option>
+                  ))}
+              </select>
+              <button
+                className="text-xs underline"
+                disabled={!targets[x.id] || mut.isPending}
+                onClick={() => {
+                  if (window.confirm(t('mergeCategoryConfirm', { name: x.name })))
+                    mut.mutate({
+                      method: 'POST',
+                      path: `/categories/${x.id}/merge`,
+                      body: { targetId: targets[x.id] },
+                    });
+                }}
+              >
+                {t('merge')}
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function SettingsPage() {
   const { t } = useTranslation();
   const me = useQuery({
@@ -340,6 +456,7 @@ export function SettingsPage() {
     <div className="space-y-4 p-4">
       <h1 className="text-2xl font-bold text-fg">{t('settingsTitle')}</h1>
       <LanguagePicker />
+      <Categories />
       {me.data ? <TwoFactor user={me.data} /> : null}
       <Channels />
       <Providers />
