@@ -294,7 +294,9 @@ export function sampleLedgerCsv(today: DateStr = '2026-06-15'): string {
   const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
   const accounts = ['Everyday Bank', 'Cash Wallet'] as const;
-  const currencies = ['ILS', 'USD', 'JOD'] as const;
+  // One currency per sample account, so the file is internally consistent and
+  // imports cleanly into accounts created with these currencies.
+  const accountCurrency = { 'Everyday Bank': 'JOD', 'Cash Wallet': 'USD' } as const;
   const expenses = [
     ['Groceries', 'Rami Levy', 'Weekly groceries', 'مشتريات أسبوعية'],
     ['Food', 'Corner Bakery', 'Lunch', 'غداء'],
@@ -320,7 +322,8 @@ export function sampleLedgerCsv(today: DateStr = '2026-06-15'): string {
     const d = start.add({ days: Math.floor(rand() * spanDays) }).toString();
     const income = rand() < 0.12;
     const [category, payee, noteEn, noteAr] = income ? pick(incomes) : pick(expenses);
-    const currency = pick(currencies);
+    const account = pick(accounts);
+    const currency = accountCurrency[account];
     const major = income ? 2000 + Math.floor(rand() * 6000) : 5 + Math.floor(rand() * 400);
     const minor = Math.floor(rand() * 100);
     const amount =
@@ -334,7 +337,7 @@ export function sampleLedgerCsv(today: DateStr = '2026-06-15'): string {
         d,
         amount,
         income ? 'income' : 'expense',
-        pick(accounts),
+        account,
         currency,
         category,
         payee,
@@ -353,7 +356,7 @@ export function sampleLedgerCsv(today: DateStr = '2026-06-15'): string {
       '10.00',
       'expense',
       accounts[0],
-      'ILS',
+      accountCurrency[accounts[0]],
       'Food',
       'Corner Bakery',
       'SAMPLE BAD ROW - impossible date',
@@ -364,7 +367,7 @@ export function sampleLedgerCsv(today: DateStr = '2026-06-15'): string {
       'abc',
       'expense',
       accounts[0],
-      'ILS',
+      accountCurrency[accounts[0]],
       'Food',
       'Corner Bakery',
       'SAMPLE BAD ROW - amount not a number',
@@ -375,7 +378,7 @@ export function sampleLedgerCsv(today: DateStr = '2026-06-15'): string {
       '10.00',
       '',
       accounts[0],
-      'ILS',
+      accountCurrency[accounts[0]],
       'Food',
       'Corner Bakery',
       'SAMPLE BAD ROW - missing direction',
