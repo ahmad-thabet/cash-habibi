@@ -13,13 +13,13 @@ test.describe('import rules (#77)', () => {
     await login(page);
 
     // Arrange: an account, two categories and a CSV profile (fake data).
-    const acc = (await apiWrite(page, 'POST', '/accounts', {
+    await apiWrite(page, 'POST', '/accounts', {
       name: 'Fake Rules Bank',
       type: 'checking',
       currency: 'JOD',
       openingBalance: '0',
       openingDate: '2026-01-01',
-    })) as { id: string };
+    });
     const groceries = (await apiWrite(page, 'POST', '/categories', {
       name: 'Fake Groceries',
       kind: 'expense',
