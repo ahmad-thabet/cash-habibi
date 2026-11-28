@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, type User } from '../api';
+import { api, apiErrorMessage, type User } from '../api';
+import { denseInputClass, smallButtonClass } from './Field';
 import { LANGS, setLanguage, type Lang } from '../i18n';
 import { useCategories } from './data';
 
@@ -20,12 +21,8 @@ interface Channel {
   hasSecret: boolean;
 }
 
-const box =
-  'mt-1 block w-full rounded-lg border border-edge/60 bg-panel px-2 py-1.5 text-fg outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20';
-const btn =
-  'rounded-lg bg-brand-deep px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand disabled:opacity-50';
 const card = 'space-y-3 glass-panel rounded-2xl p-5';
-const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Failed');
+const msg = (e: unknown) => apiErrorMessage(e, 'Failed');
 
 const PROVIDERS = ['fxFrankfurter', 'fxErapi', 'priceYahoo', 'priceCoingecko'] as const;
 
@@ -60,7 +57,11 @@ function Providers() {
           {flags.data?.lockedOff.includes(k) ? t('lockedByServer') : ''}
         </label>
       ))}
-      <button className={btn} disabled={refresh.isPending} onClick={() => refresh.mutate()}>
+      <button
+        className={smallButtonClass}
+        disabled={refresh.isPending}
+        onClick={() => refresh.mutate()}
+      >
         {t('refreshRates')}
       </button>
       {refresh.data ? (
@@ -125,7 +126,7 @@ function TwoFactor({ user }: { user: User & { totpEnabled?: boolean } }) {
           <pre className="mt-2 rounded-lg bg-panel p-3 font-mono text-sm bg-panel">
             {codes.join('\n')}
           </pre>
-          <button className={btn} onClick={() => setCodes(null)}>
+          <button className={smallButtonClass} onClick={() => setCodes(null)}>
             {t('savedThem')}
           </button>
         </div>
@@ -133,7 +134,7 @@ function TwoFactor({ user }: { user: User & { totpEnabled?: boolean } }) {
         <div className="space-y-2">
           <p className="text-sm">{t('twoFactorOn')}</p>
           <input
-            className={box}
+            className={denseInputClass}
             type="password"
             placeholder={t('passwordPh')}
             autoComplete="current-password"
@@ -141,14 +142,14 @@ function TwoFactor({ user }: { user: User & { totpEnabled?: boolean } }) {
             onChange={(e) => setPassword(e.target.value)}
           />
           <input
-            className={box}
+            className={denseInputClass}
             inputMode="numeric"
             placeholder={t('code')}
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
           <button
-            className={btn}
+            className={smallButtonClass}
             disabled={!password || !code || disable.isPending}
             onClick={() => disable.mutate()}
           >
@@ -165,14 +166,14 @@ function TwoFactor({ user }: { user: User & { totpEnabled?: boolean } }) {
             {t('openAuthApp')}
           </a>
           <input
-            className={box}
+            className={denseInputClass}
             inputMode="numeric"
             placeholder={t('sixDigit')}
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
           <button
-            className={btn}
+            className={smallButtonClass}
             disabled={!code || enable.isPending}
             onClick={() => enable.mutate()}
           >
@@ -180,7 +181,11 @@ function TwoFactor({ user }: { user: User & { totpEnabled?: boolean } }) {
           </button>
         </div>
       ) : (
-        <button className={btn} disabled={start.isPending} onClick={() => start.mutate()}>
+        <button
+          className={smallButtonClass}
+          disabled={start.isPending}
+          onClick={() => start.mutate()}
+        >
           {t('setUp2fa')}
         </button>
       )}
@@ -271,7 +276,7 @@ function Channels() {
       </ul>
       <div className="space-y-2">
         <select
-          className={box}
+          className={denseInputClass}
           value={type}
           onChange={(e) => {
             setType(e.target.value as Channel['type']);
@@ -285,13 +290,13 @@ function Channels() {
         {fields[type].map((k) => (
           <input
             key={k}
-            className={box}
+            className={denseInputClass}
             placeholder={t(`fld_${k}`)}
             value={f[k] ?? ''}
             onChange={(e) => setF({ ...f, [k]: e.target.value })}
           />
         ))}
-        <button className={btn} disabled={add.isPending} onClick={() => add.mutate()}>
+        <button className={smallButtonClass} disabled={add.isPending} onClick={() => add.mutate()}>
           {t('addChannel')}
         </button>
       </div>
@@ -315,7 +320,7 @@ function LanguagePicker() {
       <label className="block text-sm font-medium">
         {t('language')}
         <select
-          className={box}
+          className={denseInputClass}
           value={i18n.language}
           onChange={(e) => void pick(e.target.value as Lang)}
         >
@@ -383,13 +388,17 @@ function Categories() {
                   defaultValue={x.name}
                   required
                   maxLength={100}
-                  className={box}
+                  className={denseInputClass}
                   aria-label={t('name')}
                 />
-                <button className={btn} disabled={mut.isPending}>
+                <button className={smallButtonClass} disabled={mut.isPending}>
                   {t('save')}
                 </button>
-                <button type="button" className={btn} onClick={() => setRenaming(null)}>
+                <button
+                  type="button"
+                  className={smallButtonClass}
+                  onClick={() => setRenaming(null)}
+                >
                   {t('cancel')}
                 </button>
               </form>
@@ -405,7 +414,7 @@ function Categories() {
                 {t('rename')}
               </button>
               <select
-                className={box}
+                className={denseInputClass}
                 value={targets[x.id] ?? ''}
                 onChange={(e) => setTargets({ ...targets, [x.id]: e.target.value })}
                 aria-label={t('mergeInto')}

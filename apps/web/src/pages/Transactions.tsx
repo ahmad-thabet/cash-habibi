@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { useSearch } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, upload } from '../api';
+import { api, apiErrorMessage, upload } from '../api';
 import { formatMinor, parseMajor, effectiveRate } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { useAccounts, useCategories, useDigits, type Tx } from './data';
@@ -31,7 +31,7 @@ function Attachments({ txId }: { txId: string }) {
     setError(null);
     await qc.invalidateQueries({ queryKey: ['attachments', txId] });
   };
-  const onError = (e: unknown) => setError(e instanceof ApiError ? e.message : t('failed'));
+  const onError = (e: unknown) => setError(apiErrorMessage(e, t('failed')));
   const up = useMutation({
     mutationFn: (file: File) => {
       const f = new FormData();
@@ -128,7 +128,7 @@ export function TransactionsPage() {
       setError(null);
       await refresh();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('failed')),
+    onError: (e) => setError(apiErrorMessage(e, t('failed'))),
   });
   const del = useMutation({
     mutationFn: (id: string) => api('DELETE', `/transactions/${id}`),
@@ -140,7 +140,7 @@ export function TransactionsPage() {
       setError(null);
       await refresh();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('failed')),
+    onError: (e) => setError(apiErrorMessage(e, t('failed'))),
   });
 
   const accName = new Map((accounts.data ?? []).map((a) => [a.id, a.name]));

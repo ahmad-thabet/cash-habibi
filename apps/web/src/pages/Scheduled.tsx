@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError } from '../api';
+import { api, apiErrorMessage } from '../api';
 import { formatMinor, parseMajor } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { useAccounts, useDigits } from './data';
@@ -145,7 +145,7 @@ export function ScheduledPage() {
     ])
       await qc.invalidateQueries({ queryKey: [k] });
   };
-  const onError = (e: unknown) => setError(e instanceof ApiError ? e.message : t('failed'));
+  const onError = (e: unknown) => setError(apiErrorMessage(e, t('failed')));
   const act = useMutation({
     mutationFn: (v: { path: string; body?: unknown }) => api('POST', v.path, v.body ?? {}),
     onSuccess: async () => {

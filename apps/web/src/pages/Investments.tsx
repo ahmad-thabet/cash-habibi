@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError } from '../api';
+import { api, apiErrorMessage } from '../api';
+import { denseInputClass } from './Field';
 import { formatMinor, parseMajor } from '../money';
 import { useAccounts, useDigits } from './data';
 import { useToast } from '../toast';
@@ -61,8 +62,6 @@ interface Ev {
 }
 
 const EVENT_TYPES = ['buy', 'sell', 'dividend', 'split', 'fee', 'opening_position'] as const;
-const box =
-  'mt-1 block w-full rounded-lg border border-edge/60 bg-panel px-2 py-1.5 text-fg outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20';
 const btn =
   'rounded-lg border border-edge/60 px-2.5 py-1 text-xs text-sub transition hover:border-edge hover:text-fg';
 const trim = (s: string) => s.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
@@ -109,7 +108,7 @@ export function InvestmentsPage() {
     ])
       await qc.invalidateQueries({ queryKey: [k] });
   };
-  const onError = (e: unknown) => setError(e instanceof ApiError ? e.message : t('failed'));
+  const onError = (e: unknown) => setError(apiErrorMessage(e, t('failed')));
   const ok = async (msg?: string) => {
     setError(null);
     if (msg) toast('success', msg);
@@ -356,7 +355,7 @@ export function InvestmentsPage() {
           <h2 className="font-semibold text-fg">{t('recordEvent')}</h2>
           <label className="block">
             {t('account')}
-            <select name="accountId" className={box} required>
+            <select name="accountId" className={denseInputClass} required>
               {brokerage.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name} ({a.currency})
@@ -366,7 +365,7 @@ export function InvestmentsPage() {
           </label>
           <label className="block">
             {t('instrument')}
-            <select name="instrumentId" className={box} required>
+            <select name="instrumentId" className={denseInputClass} required>
               {(instruments.data ?? []).map((i) => (
                 <option key={i.id} value={i.id}>
                   {i.symbol} · {i.currency}
@@ -376,7 +375,7 @@ export function InvestmentsPage() {
           </label>
           <label className="block">
             {t('type')}
-            <select name="type" className={box}>
+            <select name="type" className={denseInputClass}>
               {EVENT_TYPES.map((ty) => (
                 <option key={ty} value={ty}>
                   {t(`ev_${ty}`)}
@@ -386,31 +385,31 @@ export function InvestmentsPage() {
           </label>
           <label className="block">
             {t('date')}
-            <input name="tradeDate" type="date" className={box} required />
+            <input name="tradeDate" type="date" className={denseInputClass} required />
           </label>
           <label className="block">
             {t('quantity')}
-            <input name="quantity" inputMode="decimal" className={box} />
+            <input name="quantity" inputMode="decimal" className={denseInputClass} />
           </label>
           <label className="block">
             {t('unitPrice')}
-            <input name="unitPrice" inputMode="decimal" className={box} />
+            <input name="unitPrice" inputMode="decimal" className={denseInputClass} />
           </label>
           <label className="block">
             {t('totalAmount')}
-            <input name="gross" inputMode="decimal" className={box} />
+            <input name="gross" inputMode="decimal" className={denseInputClass} />
           </label>
           <label className="block">
             {t('fee')}
-            <input name="fee" inputMode="decimal" className={box} />
+            <input name="fee" inputMode="decimal" className={denseInputClass} />
           </label>
           <label className="block">
             {t('splitRatio')}
-            <input name="splitRatio" inputMode="decimal" className={box} />
+            <input name="splitRatio" inputMode="decimal" className={denseInputClass} />
           </label>
           <label className="block">
             {t('fxRateIfDiff')}
-            <input name="fxRate" inputMode="decimal" className={box} />
+            <input name="fxRate" inputMode="decimal" className={denseInputClass} />
           </label>
           <button
             className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-white"
@@ -426,15 +425,15 @@ export function InvestmentsPage() {
           <h2 className="font-semibold text-fg">{t('addInstrument')}</h2>
           <label className="block">
             {t('symbol')}
-            <input name="symbol" className={box} required />
+            <input name="symbol" className={denseInputClass} required />
           </label>
           <label className="block">
             {t('instName')}
-            <input name="name" className={box} required />
+            <input name="name" className={denseInputClass} required />
           </label>
           <label className="block">
             {t('type')}
-            <select name="type" className={box}>
+            <select name="type" className={denseInputClass}>
               {['stock', 'etf', 'fund', 'bond', 'crypto', 'commodity', 'other'].map((ty) => (
                 <option key={ty} value={ty}>
                   {t(`it_${ty}`)}
@@ -444,11 +443,17 @@ export function InvestmentsPage() {
           </label>
           <label className="block">
             {t('currency')}
-            <input name="currency" defaultValue="USD" maxLength={3} className={box} required />
+            <input
+              name="currency"
+              defaultValue="USD"
+              maxLength={3}
+              className={denseInputClass}
+              required
+            />
           </label>
           <label className="block">
             {t('priceSource')}
-            <select name="priceSource" className={box}>
+            <select name="priceSource" className={denseInputClass}>
               <option value="manual">manual</option>
               <option value="yahoo">yahoo</option>
               <option value="coingecko">coingecko</option>
@@ -456,7 +461,7 @@ export function InvestmentsPage() {
           </label>
           <label className="block">
             {t('providerSymbol')}
-            <input name="sourceSymbol" className={box} />
+            <input name="sourceSymbol" className={denseInputClass} />
           </label>
           <button className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-white">
             {t('addInstrument')}
@@ -466,7 +471,7 @@ export function InvestmentsPage() {
           <h2 className="font-semibold text-fg">{t('setPrice')}</h2>
           <label className="block">
             {t('instrument')}
-            <select name="instrumentId" className={box} required>
+            <select name="instrumentId" className={denseInputClass} required>
               {(instruments.data ?? []).map((i) => (
                 <option key={i.id} value={i.id}>
                   {i.symbol} · {i.currency}
@@ -476,11 +481,11 @@ export function InvestmentsPage() {
           </label>
           <label className="block">
             {t('date')}
-            <input name="date" type="date" className={box} required />
+            <input name="date" type="date" className={denseInputClass} required />
           </label>
           <label className="block">
             {t('closePrice')}
-            <input name="close" inputMode="decimal" className={box} required />
+            <input name="close" inputMode="decimal" className={denseInputClass} required />
           </label>
           <button className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-white">
             {t('savePrice')}
