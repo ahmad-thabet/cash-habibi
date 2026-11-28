@@ -213,6 +213,13 @@ const ar = {
   importN: 'استيراد {{count}} معاملة',
   cancel: 'إلغاء',
   save: 'حفظ',
+  settingsCategories: 'الفئات',
+  merge: 'دمج',
+  mergeInto: 'ادمج في',
+  mergeCategoryConfirm:
+    'دمج {{name}} في الفئة المحددة؟ ستنتقل حركاتها وميزانياتها وافتراضيات المستفيدين إليها وستُؤرشف.',
+  suggest: 'اقتراح',
+  noSuggestion: 'لا يوجد اقتراح لهذه الفئة والعملة',
   rename: 'إعادة تسمية',
   linkTransaction: 'ربط بحركة (اختياري)',
   noLink: 'بدون ربط',

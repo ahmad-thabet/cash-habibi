@@ -6,8 +6,10 @@ import { z } from 'zod';
 import { idParam, uuidStr } from '../common.js';
 import type { Database } from '../db/client.js';
 import {
+  budgets,
   categories,
   payees,
+  scheduledPayments,
   tags,
   transactionSplits,
   transactions,
@@ -187,6 +189,65 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
         .where(eq(payees.defaultCategoryId, c.id));
       await db.delete(categories).where(eq(categories.id, c.id));
       return reply.code(204).send(null);
+    },
+  );
+
+  // Merge one category into another: every reference moves to the target and the
+  // source is archived. Both must be at the same level (same parent) and kind.
+  r.post(
+    '/categories/:id/merge',
+    {
+      schema: {
+        tags: ['categories'],
+        security: sec,
+        params: idParam,
+        body: z.object({ targetId: uuidStr }).strict(),
+        response: { 200: catOut },
+      },
+    },
+    async (req) => {
+      const me = requireUser(req);
+      const source = await ownedCategory(me.id, req.params.id);
+      const target = await ownedCategory(me.id, req.body.targetId);
+      if (source.id === target.id) throw new HttpError(422, 'Cannot merge a category into itself');
+      if (source.kind !== target.kind)
+        throw new HttpError(422, 'Categories must have the same kind');
+      if ((source.parentId ?? null) !== (target.parentId ?? null))
+        throw new HttpError(422, 'Categories must be at the same level');
+      const kids = await db
+        .select({ id: categories.id })
+        .from(categories)
+        .where(eq(categories.parentId, source.id));
+      if (kids.length) throw new HttpError(409, 'Merge or archive its subcategories first');
+      const now = new Date().toISOString();
+      return db.transaction(async (tx) => {
+        await tx
+          .update(transactions)
+          .set({ categoryId: target.id })
+          .where(eq(transactions.categoryId, source.id));
+        await tx
+          .update(transactionSplits)
+          .set({ categoryId: target.id })
+          .where(eq(transactionSplits.categoryId, source.id));
+        await tx
+          .update(scheduledPayments)
+          .set({ categoryId: target.id })
+          .where(eq(scheduledPayments.categoryId, source.id));
+        await tx
+          .update(payees)
+          .set({ defaultCategoryId: target.id })
+          .where(eq(payees.defaultCategoryId, source.id));
+        await tx
+          .update(budgets)
+          .set({ categoryId: target.id })
+          .where(eq(budgets.categoryId, source.id));
+        const [row] = await tx
+          .update(categories)
+          .set({ isArchived: true, updatedAt: now })
+          .where(eq(categories.id, source.id))
+          .returning();
+        return row!;
+      });
     },
   );
 
