@@ -221,6 +221,7 @@ const ar = {
   mergeCategoryConfirm:
     'دمج {{name}} في الفئة المحددة؟ ستنتقل حركاتها وميزانياتها وافتراضيات المستفيدين إليها وستُؤرشف.',
   suggest: 'اقتراح',
+  suggestWindowMonths: 'الفترة (أشهر)',
   noSuggestion: 'لا يوجد اقتراح لهذه الفئة والعملة',
   rename: 'إعادة تسمية',
   linkTransaction: 'ربط بحركة (اختياري)',

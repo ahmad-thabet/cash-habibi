@@ -225,6 +225,7 @@ const en = {
   mergeCategoryConfirm:
     'Merge {{name}} into the selected category? Its transactions, budgets and payee defaults move over and it is archived.',
   suggest: 'Suggest',
+  suggestWindowMonths: 'Window (months)',
   noSuggestion: 'No suggestion for this category and currency',
   rename: 'Rename',
   linkTransaction: 'Link transaction (optional)',

@@ -151,4 +151,38 @@ describe('budget suggestions', () => {
     ).json() as { categoryId: string }[];
     expect(after.find((s) => s.categoryId === cat.id)).toBeUndefined();
   });
+
+  it('converts suggestions into a requested currency at the posted-date rates', async () => {
+    for (const off of [-3, -2, -1]) {
+      const r = await c.req('PUT', '/api/v1/fx/rates', {
+        currency: 'ILS',
+        date: ym(off),
+        perUsd: '4',
+      });
+      expect(r.statusCode, r.body).toBeLessThan(300);
+    }
+    const cat = await post('/api/v1/categories', { name: 'Sugg fx cat', kind: 'expense' });
+    const acc = await post('/api/v1/accounts', {
+      name: 'Sugg fx acc',
+      type: 'checking',
+      currency: 'ILS',
+      openingBalance: '0',
+      openingDate: '2020-01-01',
+    });
+    for (const off of [-3, -2, -1]) {
+      await post('/api/v1/transactions', {
+        accountId: acc.id,
+        amount: '-40000',
+        postedDate: ym(off),
+        categoryId: cat.id,
+      });
+    }
+    const sugg = (
+      await c.req('GET', '/api/v1/budgets/suggestions?currency=USD', undefined, { csrf: false })
+    ).json() as { categoryId: string; currency: string; amount: string }[];
+    const mine = sugg.find((s) => s.categoryId === cat.id);
+    expect(mine).toBeDefined();
+    expect(mine!.currency).toBe('USD');
+    expect(mine!.amount).toBe('10000'); // 400 ILS/mo at 4 ILS per USD = 100 USD
+  });
 });

@@ -553,15 +553,28 @@ export function ReportsPage() {
             <input name="rollover" type="checkbox" /> {t('rolloverUnspent')}
           </label>
           <button className={smallButtonClass}>{t('addBudget')}</button>
+          <label>
+            {t('suggestWindowMonths')}
+            <input
+              name="suggestMonths"
+              type="number"
+              min="1"
+              max="12"
+              defaultValue="3"
+              className={denseInputClass}
+            />
+          </label>
           <button
             type="button"
             className={smallButtonClass}
             onClick={async (e) => {
               const form = (e.target as HTMLElement).closest('form')!;
               const f = new FormData(form);
+              const cur = String(f.get('currency')).toUpperCase();
+              const months = Number(f.get('suggestMonths')) || 3;
               const list = await api<{ categoryId: string; currency: string; amount: string }[]>(
                 'GET',
-                '/budgets/suggestions',
+                `/budgets/suggestions?currency=${encodeURIComponent(cur)}&months=${months}`,
               );
               const hit = list.find(
                 (x) =>
