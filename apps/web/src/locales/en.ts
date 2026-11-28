@@ -64,6 +64,7 @@ const en = {
   noOne: 'No one',
   payoffBy: 'On track to settle the {{currency}} balance by {{date}} ({{count}} payments left).',
   payoffNoSchedule: 'No repayment schedule covers the {{currency}} balance yet.',
+  payoffBeyondHorizon: 'At the current pace the {{currency}} balance settles more than 10 years out.',
   peopleHelp:
     'Track who you lent to, borrowed from and gifted, and where you stand with each person.',
   peopleImportTemplate: 'Download the people import template (CSV)',
