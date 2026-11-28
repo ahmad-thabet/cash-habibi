@@ -1,8 +1,8 @@
-import { and, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, min, ne, sql } from 'drizzle-orm';
 import { DEFAULT_PEGS, parseRate, todayIn } from '@ledger/core';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
-import { accounts, fxRates, instruments, users } from '../db/schema.js';
+import { accounts, fxRates, instruments, investmentEvents, transactions, users } from '../db/schema.js';
 import { HttpError } from '../problem.js';
 import { providers } from './prices.js';
 
@@ -32,7 +32,52 @@ export async function setProviderSettings(db: Db, config: Parameters<typeof effe
 
 const rateStr = (n: unknown): string | null => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? n.toFixed(10) : null);
 
-export interface FxRefreshResult { date: string; updated: Record<string, string>; missing: string[]; sources: string[] }
+export interface FxRefreshResult { date: string; updated: Record<string, string>; missing: string[]; sources: string[]; backfilled: Record<string, number> }
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Historical backfill: a transaction, trade or account opening dated before a currency's first stored rate
+ * makes every past-date conversion for it fail (the dashboard's monthly totals, report ranges). Fetch the
+ * missing span from Frankfurter, the only configured provider with history, and store it day by day.
+ * Best-effort: a failed range fetch changes nothing, and existing or manual rows are never touched.
+ */
+async function backfillHistory(db: Db, flags: ProviderFlags, userId: string, today: string, known: Set<string>): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  if (!flags.fxFrankfurter) return out;
+  const earliest = new Map<string, string>();
+  const consider = (cur: string, d: string | null) => {
+    if (!d || !DATE_RE.test(d) || d >= today) return;
+    const prev = earliest.get(cur);
+    if (!prev || d < prev) earliest.set(cur, d);
+  };
+  for (const r of await db.select({ c: accounts.currency, d: min(accounts.openingDate) }).from(accounts).where(eq(accounts.userId, userId)).groupBy(accounts.currency)) consider(r.c, r.d);
+  for (const r of await db.select({ c: transactions.currency, d: min(transactions.postedDate) }).from(transactions).where(and(eq(transactions.userId, userId), isNull(transactions.deletedAt))).groupBy(transactions.currency)) consider(r.c, r.d);
+  for (const r of await db.select({ c: instruments.currency, d: min(investmentEvents.tradeDate) }).from(investmentEvents).innerJoin(instruments, eq(investmentEvents.instrumentId, instruments.id)).where(eq(investmentEvents.userId, userId)).groupBy(instruments.currency)) consider(r.c, r.d);
+  for (const p of Object.keys(DEFAULT_PEGS)) earliest.delete(p);
+  earliest.delete('USD');
+  const stored = new Map((await db.select({ c: fxRates.currency, d: min(fxRates.rateDate) }).from(fxRates).groupBy(fxRates.currency)).map((r) => [r.c, r.d]));
+  for (const [cur, needFrom] of [...earliest].sort()) {
+    if (!known.has(cur)) continue;
+    const have = stored.get(cur);
+    if (have && have <= needFrom) continue; // history already reaches back far enough
+    try {
+      const r = await providers.fetch(`https://api.frankfurter.dev/v1/${needFrom}..${today}?from=USD&to=${cur}`);
+      if (!r.ok) continue;
+      const j = (await r.json()) as { rates?: Record<string, Record<string, number>> };
+      let n = 0;
+      for (const [d, m] of Object.entries(j.rates ?? {})) {
+        if (!DATE_RE.test(d)) continue;
+        const v = rateStr(m?.[cur]);
+        if (!v) continue;
+        await db.insert(fxRates).values({ currency: cur, rateDate: d, perUsd: v, source: 'frankfurter' }).onConflictDoNothing();
+        n++;
+      }
+      if (n) out[cur] = n;
+    } catch { /* history is best-effort; today's rates were already handled above */ }
+  }
+  return out;
+}
 
 /**
  * Fills today's USD-based rates for every currency the user holds. Order (ADR-0002): Frankfurter, then open.er-api.com;
@@ -94,5 +139,6 @@ export async function refreshFx(db: Db, flags: ProviderFlags, userId: string): P
   if (need.length && attempted > 0 && unreachable === attempted) {
     throw new HttpError(503, `All FX providers unreachable; still missing rates for ${need.join(', ')}`);
   }
-  return { date: today, updated, missing: need, sources };
+  const backfilled = await backfillHistory(db, flags, userId, today, known);
+  return { date: today, updated, missing: need, sources, backfilled };
 }
