@@ -74,6 +74,28 @@ describe('scheduled FX refresh job', () => {
     expect(calls.length).toBe(0); // every provider off: no outbound call at all
     await send('PATCH', `${API}/settings/providers`, { fxFrankfurter: true, fxErapi: true });
   });
+
+  it('records a failure instead of marking the run when every provider is down, and recovers on the next tick', async () => {
+    await send('POST', `${API}/accounts`, { name: 'Pound account', type: 'savings', currency: 'GBP', openingBalance: '0', openingDate: '2026-01-01' });
+    const me = (await c.req('GET', `${API}/me`, undefined, { csrf: false })).json() as { id: string };
+    await env.database.pool.query('DELETE FROM job_state WHERE name = $1', ['fx_refresh']);
+    // full outage: both providers 500 -> failed, never marked, so the interval does not lock the user out
+    providers.fetch = (async () => new Response('{}', { status: 500 })) as typeof fetch;
+    const down = await runFxRefreshJob(env.database.db, { ...env.config, FX_REFRESH_INTERVAL_HOURS: 24 }, new Date());
+    expect(down.refreshed).toEqual([]);
+    expect(down.failed).toHaveLength(1);
+    expect(down.failed[0]!.error).toContain('providers unreachable');
+    // providers recover: the very next tick refreshes, even though the 24h interval has not elapsed
+    providers.fetch = (async (u: string) => {
+      if (String(u).includes('frankfurter')) return new Response(JSON.stringify({ rates: { GBP: 0.79 } }), { status: 200 });
+      return new Response('{}', { status: 500 });
+    }) as typeof fetch;
+    const back = await runFxRefreshJob(env.database.db, { ...env.config, FX_REFRESH_INTERVAL_HOURS: 24 }, new Date());
+    expect(back.failed).toEqual([]);
+    expect(back.refreshed).toEqual([me.id]);
+    const rows = (await env.database.pool.query("SELECT source FROM fx_rates WHERE currency = 'GBP' AND rate_date = $1", [todayIn('Asia/Amman')])).rows;
+    expect(rows[0]!.source).toBe('frankfurter');
+  });
 });
 
 describe('scheduled price refresh job', () => {

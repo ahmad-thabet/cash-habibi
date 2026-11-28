@@ -171,4 +171,11 @@ describe('providers and FX refresh', () => {
     expect(r.missing).toContain('CHF');
     expect((await c.req('GET', `${API}/settings/providers`, undefined, { csrf: false })).json()).toMatchObject({ fxFrankfurter: false });
   });
+  it('answers 503 on a manual refresh when every provider is unreachable', async () => {
+    await send('PATCH', `${API}/settings/providers`, { fxFrankfurter: true, fxErapi: true });
+    providers.fetch = (async () => reply({}, 500)) as typeof fetch;
+    const r = await c.req('POST', `${API}/fx/refresh`, {});
+    expect(r.statusCode, r.body).toBe(503);
+    expect(r.json().detail).toContain('CHF');
+  });
 });
