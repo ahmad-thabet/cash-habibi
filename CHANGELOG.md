@@ -6,6 +6,7 @@ section matching the new tag into the GitHub release notes.
 ## v1.6.1
 
 - Scheduled payments: unique conflicts (duplicate occurrence due date, transaction already linked) return 409 instead of 500 (#82)
+- Investments: unrealized P/L percent on the positions list is a true percent again (was basis points, showing 2000.0% for +20%) (#83)
 
 ## v1.6.0
 
