@@ -43,7 +43,7 @@ beforeAll(async () => {
 });
 afterAll(async () => env.close());
 
-const custom = (over: Record<string, unknown>) => ({ measure: 'spending', groupBy: 'category', preset: 'custom', from: '2026-01-01', to: '2026-02-28', view: 'table', ...over });
+const custom = (over: Record<string, unknown> = {}) => ({ measure: 'spending', groupBy: 'category', preset: 'custom', from: '2026-01-01', to: '2026-02-28', view: 'table', ...over });
 
 describe('report builder', () => {
   it('validates the definition and the custom range', async () => {
