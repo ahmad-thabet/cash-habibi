@@ -1,5 +1,7 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
+import { occurrences } from '@ledger/core';
+import { toRecurrence } from './scheduled.js';
 import type { Db } from '../db/client.js';
 import { HttpError } from '../problem.js';
 import * as s from '../db/schema.js';
@@ -98,6 +100,11 @@ export async function updatePerson(
 
 export async function deletePerson(db: Db, userId: string, id: string) {
   await getPerson(db, userId, id);
+  // Untie repayment schedules first: they keep running, just no longer post to a ledger.
+  await db
+    .update(s.scheduledPayments)
+    .set({ counterpartyId: null })
+    .where(eq(s.scheduledPayments.counterpartyId, id));
   await db.delete(s.counterparties).where(eq(s.counterparties.id, id)); // entries cascade
 }
 
@@ -201,7 +208,8 @@ export async function updateEntry(
   await assertCurrency(db, currency);
   const date = patch.date ?? entry.date;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new HttpError(422, 'Date must be YYYY-MM-DD');
-  const transactionId = patch.transactionId !== undefined ? patch.transactionId : entry.transactionId;
+  const transactionId =
+    patch.transactionId !== undefined ? patch.transactionId : entry.transactionId;
   if (transactionId) {
     const [tx] = await db
       .select({ id: s.transactions.id })
@@ -267,4 +275,84 @@ export async function balances(db: Db, userId: string): Promise<PersonBalance[]>
     currency: v.currency,
     balance: v.total.toString(),
   }));
+}
+
+export interface PayoffRow {
+  currency: string;
+  /** Signed: positive means they owe the user, negative means the user owes them. */
+  balance: string;
+  /** Active repayment rules feeding this currency on the settling side. */
+  ruleCount: number;
+  /** Estimated date the balance reaches zero, or null when no schedule covers it. */
+  payoffDate: string | null;
+  occurrencesNeeded: number | null;
+}
+
+const PAYOFF_HORIZON_DAYS = 365 * 10;
+const PAYOFF_MAX_OCCURRENCES = 1000;
+
+/**
+ * When the balance with a person reaches zero given their active repayment rules.
+ * Rules on the settling side only: income rules (they pay the user) settle a positive balance,
+ * expense rules (the user pays them) settle a negative one.
+ */
+export async function payoffProjection(
+  db: Db,
+  user: { id: string; timezone: string; weekendDays: readonly number[] },
+  counterpartyId: string,
+): Promise<PayoffRow[]> {
+  await getPerson(db, user.id, counterpartyId);
+  const mine = (await balances(db, user.id)).filter(
+    (b) => b.counterpartyId === counterpartyId && b.balance !== '0',
+  );
+  if (mine.length === 0) return [];
+  const rules = await db
+    .select()
+    .from(s.scheduledPayments)
+    .where(
+      and(
+        eq(s.scheduledPayments.userId, user.id),
+        eq(s.scheduledPayments.counterpartyId, counterpartyId),
+        eq(s.scheduledPayments.isActive, true),
+      ),
+    );
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: user.timezone });
+  const horizon = new Date(Date.now() + PAYOFF_HORIZON_DAYS * 86_400_000).toLocaleDateString(
+    'en-CA',
+    { timeZone: user.timezone },
+  );
+
+  const rows: PayoffRow[] = [];
+  for (const b of mine) {
+    const owed = BigInt(b.balance);
+    const side = owed > 0n ? 'income' : 'expense';
+    const feeding = rules.filter((r) => r.currency === b.currency && r.direction === side);
+    const events = feeding
+      .flatMap((r) =>
+        occurrences(toRecurrence(r), today, horizon, user.weekendDays).map((date) => ({
+          date,
+          amount: r.amount,
+        })),
+      )
+      .sort((x, y) => (x.date < y.date ? -1 : 1));
+    let remaining = owed < 0n ? -owed : owed;
+    let payoffDate: string | null = null;
+    let used = 0;
+    for (const e of events.slice(0, PAYOFF_MAX_OCCURRENCES)) {
+      remaining -= e.amount;
+      used++;
+      if (remaining <= 0n) {
+        payoffDate = e.date;
+        break;
+      }
+    }
+    rows.push({
+      currency: b.currency,
+      balance: b.balance,
+      ruleCount: feeding.length,
+      payoffDate,
+      occurrencesNeeded: payoffDate ? used : null,
+    });
+  }
+  return rows;
 }

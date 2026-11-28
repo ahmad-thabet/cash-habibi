@@ -25,6 +25,7 @@ interface Rule {
   currency: string;
   frequency: string;
   isActive: boolean;
+  counterpartyId: string | null;
 }
 interface Totals {
   byCurrency: { currency: string; total: string }[];
@@ -112,6 +113,11 @@ export function ScheduledPage() {
     queryKey: ['rules'],
     queryFn: () => api<Rule[]>('GET', '/scheduled-payments'),
   });
+  const people = useQuery({
+    queryKey: ['people'],
+    queryFn: () => api<{ id: string; name: string }[]>('GET', '/people'),
+  });
+  const personName = new Map((people.data ?? []).map((p) => [p.id, p.name]));
   const upcoming = useQuery({
     queryKey: ['upcoming'],
     queryFn: () => api<Upcoming>('GET', '/occurrences/upcoming?days=30'),
@@ -174,6 +180,7 @@ export function ScheduledPage() {
       frequency: f.get('frequency'),
       startDate: f.get('startDate'),
       weekendAdjustment: f.get('weekendAdjustment'),
+      counterpartyId: String(f.get('counterpartyId') ?? '') || null,
       isEstimate: f.get('isEstimate') === 'on',
     });
   };
@@ -298,6 +305,9 @@ export function ScheduledPage() {
                 {r.name}{' '}
                 <span className="text-xs text-faint">
                   {t(`freq_${r.frequency}`)}
+                  {r.counterpartyId && personName.get(r.counterpartyId)
+                    ? ` · ${personName.get(r.counterpartyId)}`
+                    : ''}
                   {r.isActive ? '' : ' ' + t('inactive')}
                 </span>
               </span>
@@ -356,6 +366,17 @@ export function ScheduledPage() {
             <option value="none">{t('keepDate')}</option>
             <option value="previous_business_day">{t('prevBusiness')}</option>
             <option value="next_business_day">{t('nextBusiness')}</option>
+          </select>
+        </label>
+        <label className="block text-sm font-medium">
+          {t('repayPerson')}
+          <select name="counterpartyId" className={sel} defaultValue="">
+            <option value="">{t('noOne')}</option>
+            {(people.data ?? []).map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
           </select>
         </label>
         <label className="flex items-center gap-2 text-sm">

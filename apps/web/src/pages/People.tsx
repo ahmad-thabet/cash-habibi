@@ -26,6 +26,13 @@ interface Balance {
   currency: string;
   balance: string;
 }
+interface Payoff {
+  currency: string;
+  balance: string;
+  ruleCount: number;
+  payoffDate: string | null;
+  occurrencesNeeded: number | null;
+}
 
 const KINDS = [
   'lend',
@@ -46,9 +53,14 @@ function PersonDetail({ person, onError }: { person: Person; onError: (e: unknow
     queryKey: ['people-entries', person.id],
     queryFn: () => api<Entry[]>('GET', `/people/${person.id}/entries`),
   });
+  const payoff = useQuery({
+    queryKey: ['people-payoff', person.id],
+    queryFn: () => api<Payoff[]>('GET', `/people/${person.id}/payoff`),
+  });
   const refresh = async () => {
     await qc.invalidateQueries({ queryKey: ['people-entries', person.id] });
     await qc.invalidateQueries({ queryKey: ['people-balances'] });
+    await qc.invalidateQueries({ queryKey: ['people-payoff', person.id] });
   };
   const mut = useMutation({
     mutationFn: (v: { method: string; path: string; body?: unknown }) =>
@@ -121,6 +133,21 @@ function PersonDetail({ person, onError }: { person: Person; onError: (e: unknow
       {entries.isPending ? <p className="mt-2 text-sm text-faint">{t('loadingEllipsis')}</p> : null}
       {entries.data && entries.data.length === 0 ? (
         <p className="mt-2 text-sm text-faint">{t('noEntries')}</p>
+      ) : null}
+      {(payoff.data ?? []).length > 0 ? (
+        <ul className="mt-2 space-y-0.5 text-xs text-faint">
+          {(payoff.data ?? []).map((row) => (
+            <li key={row.currency}>
+              {row.payoffDate
+                ? t('payoffBy', {
+                    date: row.payoffDate,
+                    count: row.occurrencesNeeded,
+                    currency: row.currency,
+                  })
+                : t('payoffNoSchedule', { currency: row.currency })}
+            </li>
+          ))}
+        </ul>
       ) : null}
       <ul className="mt-2 space-y-1">
         {(entries.data ?? []).map((e) => (

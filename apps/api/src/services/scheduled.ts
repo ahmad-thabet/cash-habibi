@@ -12,8 +12,10 @@ import type { Db } from '../db/client.js';
 import {
   accounts,
   categories,
+  counterparties,
   paymentOccurrences,
   payees,
+  peopleEntries,
   scheduledPayments,
   transactions,
   users,
@@ -35,6 +37,7 @@ export const ruleDto = (r: RuleRow) => ({
   accountId: r.accountId,
   categoryId: r.categoryId,
   payeeId: r.payeeId,
+  counterpartyId: r.counterpartyId,
   frequency: r.frequency,
   intervalCount: r.intervalCount,
   byMonthDay: r.byMonthDay,
@@ -96,6 +99,7 @@ export async function validateRule(
     | 'accountId'
     | 'categoryId'
     | 'payeeId'
+    | 'counterpartyId'
     | 'currency'
     | 'frequency'
     | 'byMonth'
@@ -129,9 +133,16 @@ export async function validateRule(
       .where(and(eq(payees.id, r.payeeId), eq(payees.userId, userId)));
     if (!p) throw new HttpError(422, 'Unknown payee');
   }
+  if (r.counterpartyId) {
+    const [cp] = await db
+      .select()
+      .from(counterparties)
+      .where(and(eq(counterparties.id, r.counterpartyId), eq(counterparties.userId, userId)));
+    if (!cp) throw new HttpError(422, 'Unknown person');
+  }
 }
 
-const toRecurrence = (r: RuleRow): RecurrenceRule => ({
+export const toRecurrence = (r: RuleRow): RecurrenceRule => ({
   frequency: r.frequency as RecurrenceRule['frequency'],
   intervalCount: r.intervalCount,
   byMonthDay: r.byMonthDay,
@@ -281,6 +292,20 @@ async function doLink(
       .where(and(eq(paymentOccurrences.id, occ.id), eq(paymentOccurrences.status, 'pending')))
       .returning();
     if (!row) throw new HttpError(409, 'Occurrence is not pending');
+    const rule = await getRule(db, occ.userId, occ.scheduledPaymentId);
+    if (rule.counterpartyId) {
+      await db.insert(peopleEntries).values({
+        id: uuidv7(),
+        userId: occ.userId,
+        counterpartyId: rule.counterpartyId,
+        kind: rule.direction === 'expense' ? 'repay_sent' : 'repay_received',
+        amount: t.amount < 0n ? -t.amount : t.amount,
+        currency: rule.currency,
+        date: t.postedDate,
+        transactionId: t.id,
+        occurrenceId: occ.id,
+      });
+    }
     return row;
   } catch (e) {
     if ((e as { code?: string }).code === '23505')
@@ -349,6 +374,7 @@ export async function skipOccurrence(db: Db, userId: string, occId: string, reas
 export async function unlinkOccurrence(db: Db, userId: string, occId: string) {
   const occ = await getOcc(db, userId, occId);
   if (occ.status === 'pending') throw new HttpError(409, 'Occurrence is already pending');
+  await db.delete(peopleEntries).where(eq(peopleEntries.occurrenceId, occ.id));
   const [row] = await db
     .update(paymentOccurrences)
     .set({

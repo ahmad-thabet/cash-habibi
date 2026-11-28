@@ -13,6 +13,7 @@ import {
   getPerson,
   listEntries,
   listPeople,
+  payoffProjection,
   PEOPLE_KINDS,
   updateEntry,
   updatePerson,
@@ -61,6 +62,11 @@ export const peopleRoutes: FastifyPluginAsync<{ database: Database }> = async (
   );
   r.get('/people/balances', { schema: { tags: ['people'], security: sec } }, async (req) =>
     balances(db, requireUser(req).id),
+  );
+  r.get(
+    '/people/:id/payoff',
+    { schema: { tags: ['people'], security: sec, params: idParams } },
+    async (req) => payoffProjection(db, requireUser(req), req.params.id),
   );
   r.get(
     '/people/:id',
