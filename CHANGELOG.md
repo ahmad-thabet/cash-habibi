@@ -5,6 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.5.0
 
+- Accounts: archive and unarchive from the Accounts page; archived accounts list under an Archived section (#58)
 - Budget suggestions: configurable 1-12 month window and conversion into the picked currency at posted-date rates (#49)
 - Settings: restore archived categories from the UI (#48)
 - Node 26 + vitest 5 migration (#31, #45)

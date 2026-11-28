@@ -25,7 +25,7 @@ const TYPES = [
 
 export function AccountsPage() {
   const { t } = useTranslation();
-  const accounts = useAccounts();
+  const accounts = useAccounts(true);
   const currencies = useCurrencies();
   const digits = useDigits();
   const qc = useQueryClient();
@@ -67,16 +67,38 @@ export function AccountsPage() {
       {accounts.isPending ? (
         <p className="text-faint">{t('loadingEllipsis')}</p>
       ) : (
-        <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
-          {(accounts.data ?? []).map((a) => (
-            <AccountRow
-              key={a.id}
-              a={a}
-              onArchive={() => archive.mutate({ id: a.id, isArchived: !a.isArchived })}
-            />
-          ))}
-          {accounts.data?.length === 0 && <li className="p-4 text-faint">{t('noAccounts')}</li>}
-        </ul>
+        <>
+          <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
+            {(accounts.data ?? [])
+              .filter((a) => !a.isArchived)
+              .map((a) => (
+                <AccountRow
+                  key={a.id}
+                  a={a}
+                  onArchive={() => archive.mutate({ id: a.id, isArchived: !a.isArchived })}
+                />
+              ))}
+            {(accounts.data ?? []).filter((a) => !a.isArchived).length === 0 && (
+              <li className="p-4 text-faint">{t('noAccounts')}</li>
+            )}
+          </ul>
+          {(accounts.data ?? []).some((a) => a.isArchived) && (
+            <section>
+              <h2 className="mb-1 font-semibold text-faint">{t('archivedAccounts')}</h2>
+              <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
+                {(accounts.data ?? [])
+                  .filter((a) => a.isArchived)
+                  .map((a) => (
+                    <AccountRow
+                      key={a.id}
+                      a={a}
+                      onArchive={() => archive.mutate({ id: a.id, isArchived: !a.isArchived })}
+                    />
+                  ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
       <form onSubmit={submit} className={`${panelClass} space-y-3`}>
         <h2 className="font-semibold text-fg">{t('addAccount')}</h2>
