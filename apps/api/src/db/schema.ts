@@ -496,6 +496,8 @@ export const scheduledPayments = pgTable(
     accountId: uuid('account_id'),
     categoryId: uuid('category_id'),
     payeeId: uuid('payee_id'),
+    // When set, settled occurrences post repayment entries to this person's ledger.
+    counterpartyId: uuid('counterparty_id'),
     frequency: text().notNull(),
     intervalCount: smallint('interval_count').default(1).notNull(),
     byMonthDay: smallint('by_month_day'),
@@ -539,6 +541,11 @@ export const scheduledPayments = pgTable(
       columns: [table.payeeId],
       foreignColumns: [payees.id],
       name: 'scheduled_payments_payee_id_fkey',
+    }),
+    foreignKey({
+      columns: [table.counterpartyId],
+      foreignColumns: [counterparties.id],
+      name: 'scheduled_payments_counterparty_id_fkey',
     }),
     check(
       'scheduled_payments_direction_check',
@@ -1171,6 +1178,8 @@ export const peopleEntries = pgTable(
     date: date().notNull(),
     notes: text(),
     transactionId: uuid('transaction_id'),
+    // Set when a settled scheduled-payment occurrence created this entry (removed again on unlink).
+    occurrenceId: uuid('occurrence_id'),
   },
   (table) => [
     index('people_entries_counterparty_date').using(
@@ -1197,6 +1206,11 @@ export const peopleEntries = pgTable(
       columns: [table.transactionId],
       foreignColumns: [transactions.id],
       name: 'people_entries_transaction_id_fkey',
+    }),
+    foreignKey({
+      columns: [table.occurrenceId],
+      foreignColumns: [paymentOccurrences.id],
+      name: 'people_entries_occurrence_id_fkey',
     }),
     check(
       'people_entries_kind_check',

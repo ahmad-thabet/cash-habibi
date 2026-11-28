@@ -1,0 +1,4 @@
+ALTER TABLE "people_entries" ADD COLUMN "occurrence_id" uuid;--> statement-breakpoint
+ALTER TABLE "scheduled_payments" ADD COLUMN "counterparty_id" uuid;--> statement-breakpoint
+ALTER TABLE "people_entries" ADD CONSTRAINT "people_entries_occurrence_id_fkey" FOREIGN KEY ("occurrence_id") REFERENCES "public"."payment_occurrences"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "scheduled_payments" ADD CONSTRAINT "scheduled_payments_counterparty_id_fkey" FOREIGN KEY ("counterparty_id") REFERENCES "public"."counterparties"("id") ON DELETE no action ON UPDATE no action;

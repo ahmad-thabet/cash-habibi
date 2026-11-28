@@ -45,6 +45,7 @@ const ruleOut = z.object({
   accountId: z.string().nullable(),
   categoryId: z.string().nullable(),
   payeeId: z.string().nullable(),
+  counterpartyId: z.string().nullable(),
   frequency: z.string(),
   intervalCount: z.number(),
   byMonthDay: z.number().nullable(),
@@ -88,6 +89,7 @@ const ruleFields = {
   accountId: uuidStr.nullable(),
   categoryId: uuidStr.nullable(),
   payeeId: uuidStr.nullable(),
+  counterpartyId: uuidStr.nullable(),
   frequency: z.enum(['once', 'daily', 'weekly', 'monthly', 'yearly']),
   intervalCount: z.number().int().min(1).max(366),
   byMonthDay: z
@@ -169,6 +171,7 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
         accountId: b.accountId ?? null,
         categoryId: b.categoryId ?? null,
         payeeId: b.payeeId ?? null,
+        counterpartyId: b.counterpartyId ?? null,
         currency: b.currency,
         frequency: b.frequency,
         byMonth: b.byMonth ?? null,
