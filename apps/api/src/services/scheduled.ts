@@ -8,6 +8,7 @@ import {
   type RecurrenceRule,
 } from '@ledger/core';
 import { v7 as uuidv7 } from 'uuid';
+import { isPgError } from '../common.js';
 import type { Db } from '../db/client.js';
 import {
   accounts,
@@ -308,7 +309,7 @@ async function doLink(
     }
     return row;
   } catch (e) {
-    if ((e as { code?: string }).code === '23505')
+    if (isPgError(e, '23505'))
       throw new HttpError(409, 'Transaction is already linked to an occurrence');
     throw e;
   }
@@ -426,7 +427,7 @@ export async function overrideOccurrence(
       .returning();
     return row!;
   } catch (e) {
-    if ((e as { code?: string }).code === '23505')
+    if (isPgError(e, '23505'))
       throw new HttpError(409, 'Another occurrence already has that due date');
     throw e;
   }
