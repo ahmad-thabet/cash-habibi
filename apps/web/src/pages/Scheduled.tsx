@@ -5,6 +5,7 @@ import { api, apiErrorMessage } from '../api';
 import { today } from '../dates';
 import { formatMinor, parseMajor } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
+import { HistoryManageTabs } from './Tabs';
 import { useAccounts, useDigits } from './data';
 
 interface Occ {
@@ -264,6 +265,9 @@ export function ScheduledPage() {
         </p>
       )}
 
+      <HistoryManageTabs
+        history={
+          <>
       {(review.data?.length ?? 0) > 0 && (
         <section>
           <h2 className="mb-1 font-semibold text-warn">
@@ -297,6 +301,10 @@ export function ScheduledPage() {
           </div>
         ))}
       </section>
+          </>
+        }
+        manage={
+          <>
       <section>
         <h2 className="mb-2 font-semibold text-fg">{t('rules')}</h2>
         <ul className="divide-y divide-edge/30">
@@ -381,6 +389,9 @@ export function ScheduledPage() {
           {t('add')}
         </button>
       </form>
+          </>
+        }
+      />
     </div>
   );
 }

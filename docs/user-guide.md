@@ -6,7 +6,7 @@ Create the owner account on the setup screen. Pick your base currency (reports a
 
 ## Getting around
 
-The left sidebar lists the main areas: Dashboard, Transactions, Scheduled, Investments, Reports, Import and Settings. On small screens it hides behind the menu button. The toolbar holds quick actions (new transaction, transfer, import), the language pill and your account menu. Press `Ctrl`/`Cmd` + `K` anywhere to search transactions, payees and pages. Feedback (saved, failed, refreshed) appears as toasts in the corner.
+The left sidebar lists the main areas: Dashboard, Transactions, Scheduled, Investments, Reports, Import and Settings. On small screens it hides behind the menu button. The toolbar holds quick actions (new transaction, transfer, import), the language pill and your account menu. Press `Ctrl`/`Cmd` + `K` anywhere to search transactions, payees and pages. Pages that both list and add records (Transactions, Accounts, Scheduled) split into History (the list, with its filters) and Manage (the add forms) tabs, so adding never means scrolling past the whole list. Feedback (saved, failed, refreshed) appears as toasts in the corner.
 
 ## Dashboard
 
