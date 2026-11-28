@@ -40,6 +40,7 @@ interface Payoff {
   ruleCount: number;
   payoffDate: string | null;
   occurrencesNeeded: number | null;
+  capped: boolean;
 }
 interface TxItem {
   id: string;
@@ -192,7 +193,9 @@ function PersonDetail({ person, onError }: { person: Person; onError: (e: unknow
                     count: row.occurrencesNeeded,
                     currency: row.currency,
                   })
-                : t('payoffNoSchedule', { currency: row.currency })}
+                : row.capped
+                  ? t('payoffBeyondHorizon', { currency: row.currency })
+                  : t('payoffNoSchedule', { currency: row.currency })}
             </li>
           ))}
         </ul>
