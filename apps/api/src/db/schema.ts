@@ -1079,3 +1079,20 @@ export const reminderLog = pgTable(
     check('reminder_log_kind_check', sql`kind = ANY (ARRAY['before'::text, 'due'::text])`),
   ],
 );
+
+/** Report builder: a saved report definition (measure, grouping, range, filters, view), reusable from the Reports page. */
+export const savedReports = pgTable(
+  'saved_reports',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    name: text().notNull(),
+    definition: jsonb().notNull(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: 'saved_reports_user_id_fkey' }).onDelete('cascade'),
+    unique('saved_reports_user_id_name_key').on(table.userId, table.name),
+  ],
+);

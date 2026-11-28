@@ -10,6 +10,10 @@ import {
   balancesByCurrency, budgetDto, budgetReport, cashflow, createBudget, deleteAssertion, deleteBudget, getBudget, listAssertions, listBudgets, listSnapshots, netWorthSeries,
   patchBudget, rebuildSnapshots, reconciliationOverview, spending, spendingMatrix, spendingMatrixDrilldown, upsertAssertion,
 } from '../services/reports.js';
+import {
+  createSavedReport, customReportCsv, deleteSavedReport, getSavedReport, GROUPINGS, listSavedReports, MEASURES, patchSavedReport, PRESETS, runCustomReport, VIEWS,
+  type ReportDefinition,
+} from '../services/reportBuilder.js';
 
 const budgetOut = z.object({ id: z.string(), categoryId: z.string(), currency: z.string(), amount: z.string(), period: z.string(), startsOn: z.string(), endsOn: z.string().nullable(), rollover: z.boolean() });
 const bool = z.enum(['true', 'false']).default('false').transform((v) => v === 'true');
@@ -116,5 +120,53 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (a
   r.delete('/accounts/:id/assertions/:assertionId', { schema: { tags: ['reconciliation'], security: sec, params: z.object({ id: uuidStr, assertionId: uuidStr }) } }, async (req, reply) => {
     await deleteAssertion(db, await getAccount(db, requireUser(req).id, req.params.id), req.params.assertionId);
     return reply.code(204).send();
+  });
+
+  // ---- report builder
+  const defSchema: z.ZodType<ReportDefinition> = z.object({
+    measure: z.enum(MEASURES),
+    groupBy: z.enum(GROUPINGS),
+    preset: z.enum(PRESETS),
+    from: dateStr.optional(),
+    to: dateStr.optional(),
+    filters: z.object({ accountIds: z.array(uuidStr).optional(), categoryIds: z.array(uuidStr).optional(), payeeIds: z.array(uuidStr).optional(), tagIds: z.array(uuidStr).optional() }).optional(),
+    view: z.enum(VIEWS).default('table'),
+  });
+  const runIt = async (req: { headers: unknown }, def: ReportDefinition, currency?: string) => {
+    const me = requireUser(req as never);
+    return { me, result: await runCustomReport(db, me.id, def, currency ?? me.baseCurrency, todayIn(me.timezone)) };
+  };
+  const sendCsv = (reply: { header: (k: string, v: string) => unknown; send: (b: string) => unknown }, filename: string, csv: string) => {
+    reply.header('content-type', 'text/csv; charset=utf-8');
+    reply.header('content-disposition', `attachment; filename="${filename}"`);
+    return reply.send(csv);
+  };
+  r.post('/reports/custom/run', { schema: { tags: ['reports'], security: sec, body: z.object({ definition: defSchema, currency: currencyCode.optional() }) } }, async (req) =>
+    (await runIt(req, req.body.definition, req.body.currency)).result);
+  r.post('/reports/custom/run.csv', { schema: { tags: ['reports'], security: sec, body: z.object({ definition: defSchema, currency: currencyCode.optional() }) } }, async (req, reply) =>
+    sendCsv(reply, 'report.csv', customReportCsv((await runIt(req, req.body.definition, req.body.currency)).result)));
+
+  const savedOut = z.object({ id: z.string(), name: z.string(), definition: z.unknown(), createdAt: z.string(), updatedAt: z.string() });
+  const savedBody = z.object({ name: z.string().trim().min(1).max(80), definition: defSchema });
+  r.get('/saved-reports', { schema: { tags: ['reports'], security: sec, response: { 200: z.array(savedOut) } } }, async (req) => listSavedReports(db, requireUser(req).id));
+  r.post('/saved-reports', { schema: { tags: ['reports'], security: sec, body: savedBody, response: { 201: savedOut } } }, async (req, reply) =>
+    reply.code(201).send(await createSavedReport(db, requireUser(req).id, req.body.name, req.body.definition)));
+  r.get('/saved-reports/:id', { schema: { tags: ['reports'], security: sec, params: idParam, response: { 200: savedOut } } }, async (req) => getSavedReport(db, requireUser(req).id, req.params.id));
+  r.patch('/saved-reports/:id', { schema: { tags: ['reports'], security: sec, params: idParam, body: savedBody.partial(), response: { 200: savedOut } } }, async (req) =>
+    patchSavedReport(db, requireUser(req).id, req.params.id, req.body));
+  r.delete('/saved-reports/:id', { schema: { tags: ['reports'], security: sec, params: idParam } }, async (req, reply) => {
+    await deleteSavedReport(db, requireUser(req).id, req.params.id);
+    return reply.code(204).send();
+  });
+  r.get('/saved-reports/:id/run', { schema: { tags: ['reports'], security: sec, params: idParam, querystring: z.object({ currency: currencyCode.optional() }) } }, async (req) => {
+    const me = requireUser(req);
+    const saved = await getSavedReport(db, me.id, req.params.id);
+    return runCustomReport(db, me.id, saved.definition, req.query.currency ?? me.baseCurrency, todayIn(me.timezone));
+  });
+  r.get('/saved-reports/:id/run.csv', { schema: { tags: ['reports'], security: sec, params: idParam, querystring: z.object({ currency: currencyCode.optional() }) } }, async (req, reply) => {
+    const me = requireUser(req);
+    const saved = await getSavedReport(db, me.id, req.params.id);
+    const result = await runCustomReport(db, me.id, saved.definition, req.query.currency ?? me.baseCurrency, todayIn(me.timezone));
+    return sendCsv(reply, `${saved.name.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase()}.csv`, customReportCsv(result));
   });
 };
