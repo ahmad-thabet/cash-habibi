@@ -224,6 +224,7 @@ const ar = {
   linkTransaction: 'ربط بحركة (اختياري)',
   noLink: 'بدون ربط',
   linkedTx: 'مرتبط بحركة',
+  editLinkedTx: 'تعديل الحركة المرتبطة',
   history: 'السجل',
   batchLine: '{{status}} · تم استيراد {{imported}} · {{dups}} مكررة',
   revert: 'تراجع عن الاستيراد',

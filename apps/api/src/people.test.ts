@@ -148,6 +148,36 @@ describe('people ledger', () => {
     ).toBe('45000');
   });
 
+  it('sets and clears an entry transaction link', async () => {
+    const acc = await post('/accounts', {
+      name: 'LinkAcc',
+      type: 'checking',
+      currency: 'ILS',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    });
+    const tx = await post('/transactions', {
+      accountId: acc.id,
+      amount: '-1000',
+      postedDate: '2026-01-10',
+      description: 'link me',
+    });
+    const entry = await post(`/people/${amina.id}/entries`, {
+      kind: 'lend',
+      amount: '500',
+      currency: 'ILS',
+      date: '2026-01-11',
+    });
+    const linked = await req('PATCH', `/people/${amina.id}/entries/${entry.id}`, {
+      transactionId: tx.id,
+    });
+    expect(linked.transactionId).toBe(tx.id);
+    const cleared = await req('PATCH', `/people/${amina.id}/entries/${entry.id}`, {
+      transactionId: null,
+    });
+    expect(cleared.transactionId).toBeNull();
+  });
+
   it('scopes people to their owner', async () => {
     const r = await c.req('GET', `${API}/people/${amina.id}`, undefined, { csrf: false });
     expect(r.statusCode).toBe(200);
