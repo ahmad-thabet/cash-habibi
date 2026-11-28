@@ -3,6 +3,7 @@ import { DEFAULT_PEGS, parseRate, todayIn } from '@ledger/core';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import { accounts, fxRates, instruments, users } from '../db/schema.js';
+import { HttpError } from '../problem.js';
 import { providers } from './prices.js';
 
 export interface ProviderFlags { fxFrankfurter: boolean; fxErapi: boolean; priceYahoo: boolean; priceCoingecko: boolean }
@@ -57,17 +58,23 @@ export async function refreshFx(db: Db, flags: ProviderFlags, userId: string): P
   };
   const known = new Set((await db.execute(sql`select code from currencies`)).rows.map((r) => String((r as { code: string }).code)));
   need = need.filter((c) => known.has(c));
+  // Count provider attempts and outright failures: when every provider we tried is down, that is an outage,
+  // not "currencies nobody covers", and the caller must hear about it (the scheduled job retries next tick).
+  let attempted = 0;
+  let unreachable = 0;
   if (need.length && flags.fxFrankfurter) {
+    attempted++;
     try {
-      const r = await providers.fetch(`https://api.frankfurter.app/latest?from=USD&to=${need.join(',')}`);
+      const r = await providers.fetch(`https://api.frankfurter.dev/v1/latest?from=USD&to=${need.join(',')}`);
       if (!r.ok) throw new Error(String(r.status));
       const j = (await r.json()) as { rates?: Record<string, number> };
       for (const c of need) { const v = rateStr(j.rates?.[c]); if (v) await save(c, v, 'frankfurter'); }
       sources.push('frankfurter');
-    } catch { /* fall through to the next provider */ }
+    } catch { unreachable++; /* fall through to the next provider */ }
     need = need.filter((c) => !updated[c]);
   }
   if (need.length && flags.fxErapi) {
+    attempted++;
     try {
       const r = await providers.fetch('https://open.er-api.com/v6/latest/USD');
       if (!r.ok) throw new Error(String(r.status));
@@ -75,7 +82,7 @@ export async function refreshFx(db: Db, flags: ProviderFlags, userId: string): P
       if (j.result !== 'success') throw new Error('provider error');
       for (const c of need) { const v = rateStr(j.rates?.[c]); if (v) await save(c, v, 'erapi'); }
       sources.push('erapi');
-    } catch { /* reported as missing below */ }
+    } catch { unreachable++; /* reported as missing below */ }
     need = need.filter((c) => !updated[c]);
   }
   // A manual or earlier rate may already cover what is still missing today.
@@ -83,6 +90,9 @@ export async function refreshFx(db: Db, flags: ProviderFlags, userId: string): P
     const have = await db.selectDistinct({ c: fxRates.currency }).from(fxRates).where(and(inArray(fxRates.currency, need), eq(fxRates.rateDate, today)));
     const set = new Set(have.map((h) => h.c));
     need = need.filter((c) => !set.has(c));
+  }
+  if (need.length && attempted > 0 && unreachable === attempted) {
+    throw new HttpError(503, `All FX providers unreachable; still missing rates for ${need.join(', ')}`);
   }
   return { date: today, updated, missing: need, sources };
 }
