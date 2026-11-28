@@ -203,6 +203,7 @@ const ar = {
   downloadTemplate: 'جديد هنا؟ حمّل القالب وعبّئه:',
   templateCsvLink: 'CSV',
   templateXlsxLink: 'Excel (.xlsx)',
+  sampleCsvLink: 'ملف تجريبي (بيانات وهمية)',
   createsLine: 'سيتم إنشاء: {{names}}',
   line: 'السطر',
   status: 'الحالة',

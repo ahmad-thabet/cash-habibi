@@ -1,5 +1,5 @@
 import { defaultCurrencies } from './currencies.js';
-import { formatDate, type DateStr } from './dates.js';
+import { formatDate, toPlainDate, type DateStr } from './dates.js';
 
 /** Map Arabic-Indic (U+0660..) and Persian (U+06F0..) digits, and Arabic separators, to ASCII. */
 export function normalizeDigits(s: string): string {
@@ -252,6 +252,147 @@ export function ledgerTemplateCsv(): string {
     '2026-01-31,"1,000.00",income,Everyday Bank,JOD,Salary,Acme Corp,January salary,',
     '',
   ].join('\r\n');
+}
+
+/**
+ * A generated sample import file (~400 fake rows) for trying the import flow:
+ * shuffled dates, twelve categories, ILS/USD/JOD, blank and Arabic/English notes,
+ * repeated same-day rows, and a few deliberately bad rows (marked in the notes)
+ * so validation errors are visible. Deterministic: same file every time.
+ * Generated data only; never real user data.
+ */
+export function sampleLedgerCsv(today: DateStr = '2026-06-15'): string {
+  // mulberry32: tiny deterministic PRNG.
+  let state = 0x9e3779b9;
+  const rand = () => {
+    state |= 0;
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const pick = <T>(arr: readonly T[]): T => arr[Math.floor(rand() * arr.length)]!;
+  const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+  const accounts = ['Everyday Bank', 'Cash Wallet'] as const;
+  const currencies = ['ILS', 'USD', 'JOD'] as const;
+  const expenses = [
+    ['Groceries', 'Rami Levy', 'Weekly groceries', 'مشتريات أسبوعية'],
+    ['Food', 'Corner Bakery', 'Lunch', 'غداء'],
+    ['Transport', 'Egged', 'Bus pass', 'مواصلات'],
+    ['Dining', 'Cafe Anna', 'Dinner out', 'عشاء خارج'],
+    ['Utilities', 'Electric Corp', 'Electricity bill', 'فاتورة كهرباء'],
+    ['Rent', 'Landlord', 'Monthly rent', 'إيجار شهري'],
+    ['Health', 'Pharmacy Plus', 'Medicine', 'أدوية'],
+    ['Entertainment', 'Cinema City', 'Movie night', 'سينما'],
+    ['Shopping', 'AZ Factory', 'Clothes', 'ملابس'],
+    ['Travel', 'Israir', 'Weekend trip', 'رحلة نهاية أسبوع'],
+  ] as const;
+  const incomes = [
+    ['Salary', 'Acme Corp', 'Monthly salary', 'راتب شهري'],
+    ['Freelance', 'Client Co', 'Project payment', 'دفعة مشروع'],
+  ] as const;
+
+  const end = toPlainDate(today);
+  const start = end.subtract({ months: 14 });
+  const spanDays = end.since(start).days;
+  const rows: string[] = [];
+  for (let i = 0; i < 400; i++) {
+    const d = start.add({ days: Math.floor(rand() * spanDays) }).toString();
+    const income = rand() < 0.12;
+    const [category, payee, noteEn, noteAr] = income ? pick(incomes) : pick(expenses);
+    const currency = pick(currencies);
+    const major = income ? 2000 + Math.floor(rand() * 6000) : 5 + Math.floor(rand() * 400);
+    const minor = Math.floor(rand() * 100);
+    const amount =
+      currency === 'JOD'
+        ? `${major}.${String(Math.floor(rand() * 1000)).padStart(3, '0')}`
+        : `${major}.${String(minor).padStart(2, '0')}`;
+    const notes = rand() < 0.3 ? '' : rand() < 0.5 ? noteEn : noteAr;
+    const tags = rand() < 0.15 ? (income ? 'work' : pick(['food', 'home', 'fun'] as const)) : '';
+    rows.push(
+      [
+        d,
+        amount,
+        income ? 'income' : 'expense',
+        pick(accounts),
+        currency,
+        category,
+        payee,
+        notes,
+        tags,
+      ]
+        .map(esc)
+        .join(','),
+    );
+  }
+
+  // Deliberately bad rows, marked so the user can see why each fails validation.
+  const bad = [
+    [
+      '2026-13-40',
+      '10.00',
+      'expense',
+      accounts[0],
+      'ILS',
+      'Food',
+      'Corner Bakery',
+      'SAMPLE BAD ROW - impossible date',
+      '',
+    ],
+    [
+      '2026-04-10',
+      'abc',
+      'expense',
+      accounts[0],
+      'ILS',
+      'Food',
+      'Corner Bakery',
+      'SAMPLE BAD ROW - amount not a number',
+      '',
+    ],
+    [
+      '2026-04-11',
+      '10.00',
+      '',
+      accounts[0],
+      'ILS',
+      'Food',
+      'Corner Bakery',
+      'SAMPLE BAD ROW - missing direction',
+      '',
+    ],
+    [
+      '2026-04-12',
+      '10.00',
+      'expense',
+      accounts[0],
+      'XXX',
+      'Food',
+      'Corner Bakery',
+      'SAMPLE BAD ROW - unknown currency',
+      '',
+    ],
+    [
+      '2026-04-13',
+      '10.00',
+      'expense',
+      '',
+      'ILS',
+      'Food',
+      'Corner Bakery',
+      'SAMPLE BAD ROW - missing account',
+      '',
+    ],
+  ];
+  for (const r of bad) rows.push(r.map(esc).join(','));
+
+  // Shuffle so dates are unsorted, like a real export.
+  for (let i = rows.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [rows[i], rows[j]] = [rows[j]!, rows[i]!];
+  }
+  return [LEDGER_TEMPLATE_COLUMNS.join(','), ...rows, ''].join('\r\n');
 }
 
 const blankRow = (line: number): LedgerTemplateRow => ({
