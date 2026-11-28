@@ -1,3 +1,4 @@
+import { defaultCurrencies } from './currencies.js';
 import { formatDate, type DateStr } from './dates.js';
 
 /** Map Arabic-Indic (U+0660..) and Persian (U+06F0..) digits, and Arabic separators, to ASCII. */
@@ -130,4 +131,99 @@ export function parseOfx(text: string): { currency: string | null; transactions:
     out.push({ fitId: tag(b, 'FITID'), date: `${d[1]}-${d[2]}-${d[3]}`, amount: amt, name: tag(b, 'NAME'), memo: tag(b, 'MEMO') });
   }
   return { currency, transactions: out };
+}
+
+// ---- Ledger template: the built-in, documented import format ----------------
+
+/** Fixed column set of the ledger import template, in documented order. Only the first five are required in a file. */
+export const LEDGER_TEMPLATE_COLUMNS = ['date', 'amount', 'direction', 'account', 'currency', 'category', 'payee', 'notes', 'tags'] as const;
+const TEMPLATE_REQUIRED = ['date', 'amount', 'direction', 'account', 'currency'] as const;
+export type LedgerTemplateColumn = (typeof LEDGER_TEMPLATE_COLUMNS)[number];
+
+export type TemplateDirection = 'expense' | 'income';
+
+export interface LedgerTemplateRow {
+  line: number;
+  date: DateStr | null;
+  /** Signed minor units: negative for expense, positive for income. */
+  amount: string | null;
+  direction: TemplateDirection | null;
+  account: string;
+  currency: string | null;
+  category: string | null;
+  payee: string | null;
+  notes: string | null;
+  tags: string[];
+  error: string | null;
+}
+
+/** The downloadable template: header plus two example rows. */
+export function ledgerTemplateCsv(): string {
+  return [
+    LEDGER_TEMPLATE_COLUMNS.join(','),
+    '2026-01-05,12.500,expense,Everyday Bank,JOD,Food,Corner Bakery,Lunch with the team,food;work',
+    '2026-01-31,"1,000.00",income,Everyday Bank,JOD,Salary,Acme Corp,January salary,',
+    '',
+  ].join('\r\n');
+}
+
+const blankRow = (line: number): LedgerTemplateRow => ({
+  line, date: null, amount: null, direction: null, account: '', currency: null,
+  category: null, payee: null, notes: null, tags: [], error: null,
+});
+
+/**
+ * Parse a filled-in ledger template CSV. The header row is required and matched case-insensitively;
+ * extra columns are ignored. Amounts are always positive; direction decides the sign. Dates are strict
+ * ISO (YYYY-MM-DD). Per-row problems land in `error`; a missing required column throws (the whole file
+ * cannot be read).
+ */
+export function parseLedgerTemplate(text: string): LedgerTemplateRow[] {
+  const rows = parseCsv(text, ',');
+  const header = rows.shift();
+  if (!header) throw new Error('The file is empty');
+  const cols = new Map<string, number>();
+  header.forEach((h, i) => {
+    const key = h.trim().toLowerCase();
+    if (key && !cols.has(key)) cols.set(key, i);
+  });
+  for (const req of TEMPLATE_REQUIRED) {
+    if (!cols.has(req)) throw new Error(`Template: missing required column "${req}" (expected header: ${LEDGER_TEMPLATE_COLUMNS.join(',')})`);
+  }
+  const cell = (r: string[], name: LedgerTemplateColumn) => {
+    const i = cols.get(name);
+    return i === undefined ? '' : (r[i] ?? '').trim();
+  };
+  return rows.map((r, idx): LedgerTemplateRow => {
+    const out = { ...blankRow(idx + 2), account: cell(r, 'account') };
+    const rawDate = cell(r, 'date');
+    out.date = parseDateWithFormat(rawDate, 'YYYY-MM-DD');
+    if (!out.date) out.error = `Invalid date "${rawDate}" (expected YYYY-MM-DD)`;
+    const cur = cell(r, 'currency').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(cur)) out.error ??= `Invalid currency "${cell(r, 'currency')}" (expected a 3-letter code such as JOD)`;
+    else {
+      try {
+        const digits = defaultCurrencies.digits(cur);
+        out.currency = cur;
+        const rawAmt = cell(r, 'amount');
+        const amt = parseAmountMinor(rawAmt, digits, { decimalSeparator: '.', thousandsSeparator: ',' });
+        if (amt === null) out.error ??= `Invalid amount "${rawAmt}"`;
+        else if (amt <= 0n) out.error ??= 'Amount must be positive; the direction column decides money in vs out';
+        else out.amount = amt.toString();
+      } catch {
+        out.error ??= `Unknown currency "${cur}"`;
+      }
+    }
+    const dir = cell(r, 'direction').toLowerCase();
+    if (dir === 'expense' || dir === 'income') {
+      out.direction = dir;
+      if (out.amount !== null && dir === 'expense') out.amount = (-BigInt(out.amount)).toString();
+    } else out.error ??= `Invalid direction "${cell(r, 'direction')}" (expected expense or income)`;
+    const none = (s: string) => (s === '' ? null : s);
+    out.category = none(cell(r, 'category'));
+    out.payee = none(cell(r, 'payee'));
+    out.notes = none(cell(r, 'notes'));
+    out.tags = cell(r, 'tags').split(';').map((t) => t.trim()).filter(Boolean);
+    return out;
+  });
 }

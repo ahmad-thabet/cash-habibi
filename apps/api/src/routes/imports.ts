@@ -9,12 +9,18 @@ import { importBatches, importProfiles } from '../db/schema.js';
 import { appCrypto } from '../services/crypto.js';
 import { requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
+import { ledgerTemplateCsv } from '@ledger/core';
 import { CSV_RESOURCE_NAMES, exportCsv, exportJson } from '../services/export.js';
-import { batchDto, commitImport, getBatch, loadMapping, mappingSchema, previewImport, revertImport } from '../services/imports.js';
+import { batchDto, commitImport, getBatch, loadMapping, mappingSchema, previewImport, previewTemplateImport, revertImport } from '../services/imports.js';
 
-const batchOut = z.object({ id: z.string(), accountId: z.string(), filename: z.string(), fileSha256: z.string(), rowsTotal: z.number(), rowsImported: z.number(), rowsDuplicate: z.number(), status: z.string(), createdAt: z.string() });
+const batchOut = z.object({ id: z.string(), accountId: z.string().nullable(), filename: z.string(), fileSha256: z.string(), rowsTotal: z.number(), rowsImported: z.number(), rowsDuplicate: z.number(), status: z.string(), createdAt: z.string() });
 const profileOut = z.object({ id: z.string(), name: z.string(), format: z.string(), mapping: z.record(z.string(), z.unknown()) });
-const rowOut = z.object({ line: z.number(), postedDate: z.string().nullable(), amount: z.string().nullable(), description: z.string().nullable(), externalId: z.string().nullable(), status: z.string(), reason: z.string().optional() });
+const rowOut = z.object({
+  line: z.number(), postedDate: z.string().nullable(), amount: z.string().nullable(), description: z.string().nullable(), externalId: z.string().nullable(), status: z.string(), reason: z.string().optional(),
+  // ledger-template rows also carry their placement:
+  accountId: z.string().nullable().optional(), accountName: z.string().nullable().optional(), currency: z.string().nullable().optional(),
+  category: z.string().nullable().optional(), payee: z.string().nullable().optional(), notes: z.string().nullable().optional(), tags: z.array(z.string()).optional(),
+});
 const name = z.string().trim().min(1).max(100);
 
 export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (app, { database }) => {
@@ -66,6 +72,14 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (a
       } else fields[part.fieldname] = String(part.value);
     }
     if (!file || file.buf.length === 0) throw new HttpError(422, 'A non-empty file is required');
+    if (fields.format === 'ledger-template') {
+      const res = await previewTemplateImport(db, me.id, { filename: file.filename, file: file.buf });
+      return reply.send({
+        batch: batchDto(res.batch),
+        summary: { rowsTotal: res.rowsTotal, willImport: res.rowsImported, duplicates: res.rowsDuplicate, errors: res.rowsError, creates: res.creates },
+        rows: res.rows,
+      });
+    }
     const accountId = uuidStr.safeParse(fields.accountId);
     if (!accountId.success) throw new HttpError(422, 'accountId is required');
     let inline: unknown;
@@ -92,6 +106,10 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (a
     const b = await getBatch(db, requireUser(req).id, req.params.id);
     return { batch: batchDto(b), rows: ((b.preview as { rows?: z.infer<typeof rowOut>[] } | null)?.rows) ?? null };
   });
+
+  // The downloadable ledger template (header + example rows). The XLSX version is a static asset served by the web app.
+  r.get('/import-template.csv', { schema: { tags: ['imports'], security: sec } }, async (_req, reply) =>
+    reply.header('content-disposition', 'attachment; filename="ledger-import-template.csv"').type('text/csv; charset=utf-8').send(ledgerTemplateCsv()));
 
   // ---- export
   r.get('/export/json', { schema: { tags: ['export'], security: sec } }, async (req, reply) =>

@@ -1,5 +1,25 @@
 # Import guides
 
+## The ledger template (start here)
+
+The template is the built-in format that needs no profile or mapping. Download it from the Import page as CSV or Excel (.xlsx, with a "How to fill" sheet), fill one row per transaction, and upload the CSV.
+
+| Column | Rules |
+| --- | --- |
+| `date` | Strict ISO: `YYYY-MM-DD`. |
+| `amount` | Always positive, dot decimals (`12.50`). Never signed: direction carries the sign. |
+| `direction` | `expense` (money out) or `income` (money in). |
+| `account` | The exact name of the ledger account. Rows in one file may name different accounts; an unknown name is an error row. |
+| `currency` | The account's 3-letter code. Checked against the account. |
+| `category` | Optional. Matched by name (case-insensitive); unknown ones are created after the preview confirms, with the kind the direction implies. An existing category of the other kind is an error row. |
+| `payee` | Optional. Matched or created like categories. |
+| `notes` | Optional free text. |
+| `tags` | Optional, separated by semicolons (`food;work`). Matched or created like categories. |
+
+Header names are matched case-insensitively and in any order; extra columns are ignored. Dates before an account's opening date, zero or negative amounts, and unknown accounts are error rows with a reason each. Duplicates (same account, date, amount and payee) are skipped, exactly as with bank files.
+
+## Bank profiles
+
 Profiles tell ledger how to read a bank's file. This folder holds one guide per bank as profiles are built. This is a stub: add a file per bank, named `bank-name.md`.
 
 ## What a profile holds

@@ -24,9 +24,11 @@ Amounts are signed: negative is money out. A transaction can have a payee, categ
 
 Create a rule (once, weekly, monthly and so on). Each due date becomes an occurrence you mark paid, which can create the matching transaction in one step. Matching imported transactions to occurrences is suggested for you to confirm. Set "remind days before" to get a reminder. Editing a rule only changes future occurrences; history is never rewritten.
 
-## Importing a statement
+## Importing
 
-Import, choose the account, upload a CSV, XLSX or OFX file, and pick or build a profile. Preview shows every row as ok, duplicate or error and writes nothing. Commit writes all rows or none. A committed batch can be reverted. See the [import guides](import-guides/README.md).
+The simplest way in is the ledger template: download it from the Import page (CSV or Excel), fill one row per transaction (date, positive amount, expense or income, account name, currency, and optional category, payee, notes and tags), and upload it. Rows can name different accounts. The preview shows what will import, what is a duplicate, which rows have errors and why, and which categories, payees and tags will be created on confirm.
+
+For bank statement files, pick the account and a profile that describes the bank's columns (CSV or OFX). Preview shows every row as ok, duplicate or error and writes nothing. Commit writes all rows or none. A committed batch can be reverted. See the [import guides](import-guides/README.md).
 
 ## Investments
 

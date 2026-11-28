@@ -253,7 +253,8 @@ export const importBatches = pgTable(
       .notNull(),
     id: uuid().primaryKey().notNull(),
     userId: uuid('user_id').notNull(),
-    accountId: uuid('account_id').notNull(),
+    /** Null on ledger-template batches, whose rows each name their own account. */
+    accountId: uuid('account_id'),
     filename: text().notNull(),
     fileSha256: text('file_sha256').notNull(),
     rowsTotal: integer('rows_total').notNull(),
