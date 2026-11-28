@@ -7,6 +7,7 @@ import { denseInputClass, smallButtonClass } from './Field';
 import { formatMinor, parseMajor } from '../money';
 import { useAccounts, useCategories, useDigits } from './data';
 import { ReportBuilderSection } from './ReportBuilder';
+import { AllocationSection } from './Allocation';
 
 interface NwPoint {
   asOf: string;
@@ -269,6 +270,8 @@ export function ReportsPage() {
           </>
         )}
       </section>
+
+      <AllocationSection />
 
       <section>
         <h2 className="mb-2 font-semibold text-fg">{t('cashFlow')}</h2>

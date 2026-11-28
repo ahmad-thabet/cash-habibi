@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage } from '../api';
+import { AllocationSection } from './Allocation';
 import { denseInputClass } from './Field';
 import { formatMinor, parseMajor } from '../money';
 import { useAccounts, useDigits } from './data';
@@ -235,6 +236,8 @@ export function InvestmentsPage() {
           {t('missingRatesList', { list: positions.data!.missingRates.join(', ') })}
         </p>
       )}
+
+      <AllocationSection />
 
       {perf.data && perf.data.byCurrency.length > 0 && (
         <section>
