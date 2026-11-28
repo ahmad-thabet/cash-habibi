@@ -5,6 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.8.0
 
+- Scheduled: detected recurring payments. Finds weekly, monthly and yearly expenses you pay but have not scheduled, with yearly cost per currency; review and add prefills the form, dismiss hides one (restorable); nothing is created silently (#102)
 - Open-source readiness: `pnpm seed:demo` fills an empty instance with deterministic fake data; code of conduct, PR template and field-based issue forms (issue types, no type labels); reverse proxy and threat-model docs; third-party license listing; a pre-publication audit with a repeatable scan; a "Source code" link in Settings; tests and docs now use fictional tickers only (#106)
 
 ## v1.7.0
