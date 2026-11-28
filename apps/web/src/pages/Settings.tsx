@@ -4,6 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage, type User } from '../api';
 import { denseInputClass, smallButtonClass } from './Field';
 import { LANGS, setLanguage, type Lang } from '../i18n';
+import {
+  applyTheme,
+  effectiveTheme,
+  getPageThemes,
+  getTheme,
+  setPageTheme,
+  type PageThemes as PageThemesMap,
+} from '../theme';
 import { useCategories } from './data';
 
 interface Flags {
@@ -336,6 +344,52 @@ function LanguagePicker() {
   );
 }
 
+const THEME_PAGES = [
+  ['dash', 'navDashboard'],
+  ['accounts', 'navAccounts'],
+  ['transactions', 'navTransactions'],
+  ['investments', 'navInvestments'],
+  ['scheduled', 'navScheduled'],
+  ['import', 'navImport'],
+  ['reports', 'navReports'],
+  ['people', 'navPeople'],
+  ['settings', 'navSettings'],
+] as const;
+
+function PageThemes() {
+  const { t } = useTranslation();
+  const [map, setMap] = useState<PageThemesMap>(getPageThemes);
+  const pick = (page: string, value: string) => {
+    const theme = value === 'light' || value === 'dark' ? value : null;
+    setPageTheme(page, theme);
+    setMap(getPageThemes());
+    if (page === 'settings') applyTheme(effectiveTheme(getTheme(), '/settings'));
+  };
+  return (
+    <section className={card}>
+      <h2 className="text-lg font-semibold">{t('pageThemes')}</h2>
+      <p className="text-xs text-faint">{t('pageThemesNote')}</p>
+      <ul className="divide-y divide-edge/30 text-sm">
+        {THEME_PAGES.map(([page, labelKey]) => (
+          <li key={page} className="flex items-center justify-between gap-2 py-1.5">
+            <span>{t(labelKey)}</span>
+            <select
+              aria-label={t('pageThemeFor', { page: t(labelKey) })}
+              className={denseInputClass}
+              value={map[page] ?? ''}
+              onChange={(e) => pick(page, e.target.value)}
+            >
+              <option value="">{t('themeFollowGlobal')}</option>
+              <option value="light">{t('themeLight')}</option>
+              <option value="dark">{t('themeDark')}</option>
+            </select>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Categories() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -497,6 +551,7 @@ export function SettingsPage() {
     <div className="space-y-4 p-4">
       <h1 className="text-2xl font-bold text-fg">{t('settingsTitle')}</h1>
       <LanguagePicker />
+      <PageThemes />
       <Categories />
       {me.data ? <TwoFactor user={me.data} /> : null}
       <Channels />
