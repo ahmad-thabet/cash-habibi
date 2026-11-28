@@ -6,6 +6,11 @@ import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { requireUser } from '../plugins/session.js';
 import { getProviderSettings, refreshFx, setProviderSettings } from '../services/providers.js';
+import {
+  addSelectedCurrency,
+  removeSelectedCurrency,
+  selectedCurrencyCodes,
+} from '../services/currencySelection.js';
 
 const flags = z.object({
   fxFrankfurter: z.boolean(),
@@ -52,6 +57,44 @@ export const settingsRoutes: FastifyPluginAsync<{ database: Database; config: Co
         requireUser(req).id,
         Object.fromEntries(Object.entries(req.body).filter(([, v]) => v !== undefined)) as never,
       ),
+  );
+  const codesOut = z.object({ codes: z.array(z.string()) });
+  r.get(
+    '/settings/currencies',
+    { schema: { tags, security: sessionSecurity, response: { 200: codesOut } } },
+    async (req) => ({ codes: await selectedCurrencyCodes(db, requireUser(req).id) }),
+  );
+  r.post(
+    '/settings/currencies',
+    {
+      schema: {
+        tags,
+        security: sessionSecurity,
+        body: z.object({ code: z.string().regex(/^[A-Z]{3}$/) }).strict(),
+        response: { 200: codesOut },
+      },
+    },
+    async (req) => {
+      const me = requireUser(req);
+      await addSelectedCurrency(db, me.id, req.body.code);
+      return { codes: await selectedCurrencyCodes(db, me.id) };
+    },
+  );
+  r.delete(
+    '/settings/currencies/:code',
+    {
+      schema: {
+        tags,
+        security: sessionSecurity,
+        params: z.object({ code: z.string().regex(/^[A-Z]{3}$/) }),
+        response: { 200: codesOut },
+      },
+    },
+    async (req) => {
+      const me = requireUser(req);
+      await removeSelectedCurrency(db, me.id, req.params.code);
+      return { codes: await selectedCurrencyCodes(db, me.id) };
+    },
   );
   r.post('/fx/refresh', { schema: { tags: ['fx'], security: sessionSecurity } }, async (req) =>
     refreshFx(db, await getProviderSettings(db, config, requireUser(req).id), requireUser(req).id),

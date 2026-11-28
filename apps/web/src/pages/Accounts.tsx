@@ -5,7 +5,7 @@ import { api, apiErrorMessage } from '../api';
 import { today } from '../dates';
 import { formatMinor, parseMajor } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
-import { useAccounts, useCurrencies, useDigits } from './data';
+import { useAccounts, usePickerCurrencies, useDigits } from './data';
 
 const TYPES = [
   'cash',
@@ -26,7 +26,7 @@ const TYPES = [
 export function AccountsPage() {
   const { t } = useTranslation();
   const accounts = useAccounts(true);
-  const currencies = useCurrencies();
+  const currencies = usePickerCurrencies();
   const digits = useDigits();
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);

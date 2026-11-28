@@ -12,7 +12,7 @@ import {
   inputClass,
   panelClass,
 } from './Field';
-import { useCurrencies, useDigits } from './data';
+import { usePickerCurrencies, useDigits } from './data';
 
 interface Person {
   id: string;
@@ -93,7 +93,7 @@ const KINDS = [
 function PersonDetail({ person, onError }: { person: Person; onError: (e: unknown) => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const currencies = useCurrencies();
+  const currencies = usePickerCurrencies();
   const digits = useDigits();
   const entries = useQuery({
     queryKey: ['people-entries', person.id],
