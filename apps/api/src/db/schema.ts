@@ -1326,7 +1326,13 @@ export const budgetAlertSettings = pgTable(
 export const budgetAlertLog = pgTable(
   'budget_alert_log',
   {
-    firedAt: timestamp('fired_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    /** createdAt is when the alert was delivered. */
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
     userId: uuid('user_id').notNull(),
     budgetId: uuid('budget_id').notNull(),
     month: date({ mode: 'string' }).notNull(),

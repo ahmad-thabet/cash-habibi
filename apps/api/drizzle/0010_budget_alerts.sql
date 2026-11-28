@@ -1,5 +1,6 @@
 CREATE TABLE "budget_alert_log" (
-	"fired_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"user_id" uuid NOT NULL,
 	"budget_id" uuid NOT NULL,
 	"month" date NOT NULL,

@@ -1,5 +1,5 @@
 {
-  "id": "84165848-8fb6-4aeb-912c-e025bf22c1af",
+  "id": "5b32deb7-8f88-4942-8dd8-5ab5297b8404",
   "prevId": "32cb152e-b303-4a0c-95ef-9984585d0fc6",
   "version": "7",
   "dialect": "postgresql",
@@ -448,8 +448,15 @@
       "name": "budget_alert_log",
       "schema": "",
       "columns": {
-        "fired_at": {
-          "name": "fired_at",
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,

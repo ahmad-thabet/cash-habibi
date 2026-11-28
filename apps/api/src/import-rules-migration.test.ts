@@ -97,13 +97,16 @@ describe('import_rules migration (0009)', () => {
   });
 
   it('rolls back by dropping only the new table, and re-applies cleanly', async () => {
-    const down = readFileSync(join(migrationsFolder, '0009_import_rules.down.sql'), 'utf8');
-    // strip comments, keep statements
-    const sql = down
-      .split('\n')
-      .filter((l) => !l.trimStart().startsWith('--'))
-      .join('\n');
-    await env.database.pool.query(sql);
+    // Newest migration first: 0010 (budget alerts) sits on top of 0009, so its down file runs first.
+    for (const name of ['0010_budget_alerts', '0009_import_rules']) {
+      const down = readFileSync(join(migrationsFolder, `${name}.down.sql`), 'utf8');
+      // strip comments, keep statements
+      const sql = down
+        .split('\n')
+        .filter((l) => !l.trimStart().startsWith('--'))
+        .join('\n');
+      await env.database.pool.query(sql);
+    }
     const gone = await env.database.pool.query(
       `select count(*)::int as n from information_schema.tables where table_name = 'import_rules'`,
     );
@@ -114,10 +117,10 @@ describe('import_rules migration (0009)', () => {
     ]);
     expect(cat.rows[0].name).toBe('Mig cat');
 
-    // re-apply: forget the newest journal row (0009) and migrate again
+    // re-apply: forget the journal rows from 0009 on and migrate again
     await env.database.pool.query(
-      `delete from "drizzle"."__drizzle_migrations"
-       where "created_at" = (select max("created_at") from "drizzle"."__drizzle_migrations")`,
+      `delete from "drizzle"."__drizzle_migrations" where "created_at" >= $1`,
+      [await journalWhen('0009_import_rules')],
     );
     await runMigrations(env.database.pool);
     const back = await env.database.pool.query(
@@ -126,3 +129,10 @@ describe('import_rules migration (0009)', () => {
     expect(back.rows[0].n).toBe(1);
   });
 });
+
+async function journalWhen(tag: string): Promise<number> {
+  const j = JSON.parse(readFileSync(join(migrationsFolder, 'meta', '_journal.json'), 'utf8')) as {
+    entries: { tag: string; when: number }[];
+  };
+  return j.entries.find((e) => e.tag === tag)!.when;
+}
