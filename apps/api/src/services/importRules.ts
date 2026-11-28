@@ -20,7 +20,10 @@ interface MatchableRow {
 }
 
 /** Plain-text, case-insensitive matching. The pattern is never treated as a regular expression. */
-export function ruleMatches(rule: ImportRule, row: MatchableRow): boolean {
+export function ruleMatches(
+  rule: Pick<ImportRule, 'matchField' | 'matchType' | 'pattern'>,
+  row: MatchableRow,
+): boolean {
   const raw = rule.matchField === 'payee' ? (row.payee ?? null) : row.description;
   if (!raw) return false;
   const value = raw.toLowerCase();

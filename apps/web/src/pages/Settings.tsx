@@ -632,6 +632,26 @@ function Categories() {
   );
 }
 
+interface RuleTestResult {
+  total: number;
+  matches: {
+    id: string;
+    postedDate: string;
+    payee: string | null;
+    description: string | null;
+    amount: string;
+    currency: string;
+    category: string | null;
+  }[];
+  proposedCategory: { id: string; name: string } | null;
+}
+
+type RuleTestState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'error'; error: string; lastBody: Record<string, string> }
+  | { status: 'done'; data: RuleTestResult };
+
 function ImportRulesSettings() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -639,6 +659,7 @@ function ImportRulesSettings() {
   const cats = useCategories();
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<ImportRule | null>(null);
+  const [test, setTest] = useState<RuleTestState>({ status: 'idle' });
   const catName = (id: string) => (cats.data ?? []).find((c) => c.id === id)?.name ?? '?';
   const activeCats = (cats.data ?? []).filter((c) => !c.isArchived);
 
@@ -670,6 +691,27 @@ function ImportRulesSettings() {
     };
     if (editing) mut.mutate({ method: 'PATCH', path: `/import-rules/${editing.id}`, body });
     else mut.mutate({ method: 'POST', path: '/import-rules', body });
+  };
+
+  // #93: dry-run the current draft against existing transactions (read-only).
+  const runTest = async (body: Record<string, string>) => {
+    setTest({ status: 'loading' });
+    try {
+      const data = await api<RuleTestResult>('POST', '/import-rules/test', body);
+      setTest({ status: 'done', data });
+    } catch (e) {
+      setTest({ status: 'error', error: msg(e), lastBody: body });
+    }
+  };
+  const testFromForm = (form: HTMLFormElement) => {
+    const f = new FormData(form);
+    const categoryId = String(f.get('categoryId') ?? '');
+    return runTest({
+      matchField: String(f.get('matchField')),
+      matchType: String(f.get('matchType')),
+      pattern: String(f.get('pattern') ?? '').trim(),
+      ...(categoryId ? { categoryId } : {}),
+    });
   };
 
   return (
@@ -794,12 +836,74 @@ function ImportRulesSettings() {
         <button className={smallButtonClass} disabled={mut.isPending}>
           {editing ? t('save') : t('add')}
         </button>
+        <button
+          type="button"
+          className={smallButtonClass}
+          disabled={test.status === 'loading'}
+          onClick={(e) => testFromForm(e.currentTarget.form!)}
+        >
+          {t('ruleTest')}
+        </button>
         {editing ? (
           <button type="button" className={smallButtonClass} onClick={() => setEditing(null)}>
             {t('cancel')}
           </button>
         ) : null}
       </form>
+      {test.status === 'loading' ? (
+        <p className="mt-2 text-sm text-sub" role="status">
+          {t('loading')}…
+        </p>
+      ) : null}
+      {test.status === 'error' ? (
+        <p role="alert" className="mt-2 text-sm text-red-400">
+          {test.error}{' '}
+          <button className="underline" onClick={() => runTest(test.lastBody)}>
+            {t('ruleTestRetry')}
+          </button>
+        </p>
+      ) : null}
+      {test.status === 'done' && test.data.total === 0 ? (
+        <p className="mt-2 text-sm text-sub">{t('ruleTestEmpty')}</p>
+      ) : null}
+      {test.status === 'done' && test.data.total > 0 ? (
+        <div className="mt-2">
+          <p className="text-sm text-sub">
+            {test.data.proposedCategory
+              ? t('ruleTestSummary', {
+                  total: test.data.total,
+                  shown: test.data.matches.length,
+                  category: test.data.proposedCategory.name,
+                })
+              : t('ruleTestSummaryNoCat', {
+                  total: test.data.total,
+                  shown: test.data.matches.length,
+                })}
+          </p>
+          <div className="mt-1 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-start text-xs text-faint">
+                  <th className="py-1 text-start font-medium">{t('date')}</th>
+                  <th className="py-1 text-start font-medium">{t('g_payee')}</th>
+                  <th className="py-1 text-start font-medium">{t('description')}</th>
+                  <th className="py-1 text-start font-medium">{t('ruleCurrentCategory')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {test.data.matches.map((m) => (
+                  <tr key={m.id} className="border-t border-edge/30">
+                    <td className="py-1">{m.postedDate}</td>
+                    <td className="py-1">{m.payee ?? '—'}</td>
+                    <td className="py-1">{m.description ?? '—'}</td>
+                    <td className="py-1">{m.category ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -3,6 +3,10 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.7.0
+
+- Import rules: dry-run a rule against transaction history from the Settings editor before saving; shows match count and a sample of matches (#93)
+
 ## v1.6.1
 
 - Scheduled payments: unique conflicts (duplicate occurrence due date, transaction already linked) return 409 instead of 500 (#82)
