@@ -3,6 +3,10 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.6.1
+
+- Scheduled payments: unique conflicts (duplicate occurrence due date, transaction already linked) return 409 instead of 500 (#82)
+
 ## v1.6.0
 
 - Import: categorization rules table (schema only; API/UI follow behind IMPORT_RULES_ENABLED) (#75)
