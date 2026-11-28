@@ -355,6 +355,9 @@ function Categories() {
   });
 
   const active = (cats.data ?? []).filter((x) => !x.isArchived);
+  const archived = (cats.data ?? [])
+    .filter((x) => x.isArchived)
+    .sort((a, b) => a.name.localeCompare(b.name));
   const rows = [...active.filter((x) => !x.parentId), ...active.filter((x) => x.parentId)].sort(
     (a, b) =>
       (a.parentId ?? a.id) === (b.parentId ?? b.id)
@@ -451,6 +454,35 @@ function Categories() {
           </li>
         ))}
       </ul>
+      {archived.length > 0 ? (
+        <>
+          <h3 className="mt-3 text-sm font-medium text-sub">{t('archivedCategories')}</h3>
+          <ul className="divide-y divide-edge/30 text-sm">
+            {archived.map((x) => (
+              <li key={x.id} className="flex items-center justify-between gap-2 py-2">
+                <span>
+                  {x.parentId ? <span className="me-1 text-faint">↳</span> : null}
+                  <span className="text-sub">{x.name}</span>
+                  <span className="ms-2 text-xs text-faint">{t(x.kind)}</span>
+                </span>
+                <button
+                  className="text-xs underline"
+                  disabled={mut.isPending}
+                  onClick={() =>
+                    mut.mutate({
+                      method: 'PATCH',
+                      path: `/categories/${x.id}`,
+                      body: { isArchived: false },
+                    })
+                  }
+                >
+                  {t('restore')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </section>
   );
 }

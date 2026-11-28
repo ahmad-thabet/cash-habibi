@@ -74,6 +74,16 @@ describe('category merge', () => {
     expect(payees.find((p) => p.id === payee.id)!.defaultCategoryId).toBe(b.id);
   });
 
+  it('restores an archived category', async () => {
+    const x = await post('/api/v1/categories', { name: 'Restore me', kind: 'expense' });
+    const y = await post('/api/v1/categories', { name: 'Restore target', kind: 'expense' });
+    const merged = await post(`/api/v1/categories/${x.id}/merge`, { targetId: y.id }, 200);
+    expect(merged.isArchived).toBe(true);
+    const r = await c.req('PATCH', `/api/v1/categories/${x.id}`, { isArchived: false });
+    expect(r.statusCode, r.body).toBe(200);
+    expect((r.json() as { isArchived: boolean }).isArchived).toBe(false);
+  });
+
   it('rejects self-merge, kind mismatch and merging a parent with subcategories', async () => {
     const p1 = await post('/api/v1/categories', { name: 'Merge C', kind: 'expense' });
     const kid = await post('/api/v1/categories', {
