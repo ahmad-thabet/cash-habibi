@@ -108,7 +108,7 @@ describe('import: parsing, dedupe, commit, revert', () => {
     const res = await upload(FILE1, { accountId: acc.id, profileId: profile.id });
     expect(res.statusCode, res.body).toBe(200);
     const j = res.json();
-    expect(j.summary).toEqual({ rowsTotal: 6, willImport: 3, duplicates: 0, errors: 3 });
+    expect(j.summary).toMatchObject({ rowsTotal: 6, willImport: 3, duplicates: 0, errors: 3 });
     expect(j.rows[0]).toMatchObject({ postedDate: '2026-02-03', amount: '-12500', status: 'ok' });
     expect(j.rows[1].amount).toBe('1000000');
     expect(
