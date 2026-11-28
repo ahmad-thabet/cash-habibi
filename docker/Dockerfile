@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 ENV CI=true
 RUN corepack enable
 WORKDIR /repo
@@ -14,7 +14,7 @@ RUN pnpm --filter @ledger/core build && pnpm --filter @ledger/api build && pnpm 
 # Keep production dependencies of the API only; the web app is already built to static files.
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile --prod --filter @ledger/api...
 
-FROM node:22-alpine
+FROM node:26-alpine
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
 COPY --from=build /repo/node_modules ./node_modules
