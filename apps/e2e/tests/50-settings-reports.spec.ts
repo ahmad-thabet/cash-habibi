@@ -9,12 +9,15 @@ test.describe('settings, transfers and reports', () => {
 
   test('switching to Arabic mirrors the layout and back', async ({ page }) => {
     await page.goto('/settings');
-    await page.getByLabel('Language').selectOption('ar');
+    // The settings page also has a segmented "Interface language" control whose
+    // aria-label contains "Language", so target the <select> by role explicitly.
+    await page.getByRole('combobox', { name: 'Language' }).selectOption('ar');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await expect(page.getByLabel('اللغة')).toBeVisible();
-    await page.getByLabel('اللغة').selectOption('en');
+    const arSelect = page.getByRole('combobox', { name: 'اللغة' });
+    await expect(arSelect).toBeVisible();
+    await arSelect.selectOption('en');
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-    await expect(page.getByLabel('Language')).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible();
   });
 
   test('providers locked off by the server show as disabled with the hint', async ({ page }) => {
