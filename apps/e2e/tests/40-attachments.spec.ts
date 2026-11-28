@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { addAccount, login, today } from './helpers';
+import { addAccount, login, today, openManage } from './helpers';
 
 // M7/M9: attachments through the new UI — upload, download (bytes intact), delete.
 test.describe('attachments', () => {
@@ -9,6 +9,7 @@ test.describe('attachments', () => {
     await addAccount(page, 'Receipts Bank', 'checking', 'JOD', '50', today());
 
     await page.goto('/transactions');
+    await openManage(page);
     const txForm = page.locator('form', { has: page.locator('input[name="amount"]') });
     await txForm.getByLabel('Account').selectOption({ label: 'Receipts Bank (JOD)' });
     await txForm.getByLabel('Type').selectOption('out');

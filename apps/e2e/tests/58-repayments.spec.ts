@@ -32,6 +32,7 @@ test.describe('scheduled repayments to a person', () => {
 
     // Create the repayment rule through the UI, tied to the person.
     await page.goto('/scheduled');
+    await openManage(page);
     const form = page.locator('form', {
       has: page.getByRole('button', { name: 'Add', exact: true }),
     });
@@ -48,6 +49,7 @@ test.describe('scheduled repayments to a person', () => {
     await expect(ruleRow.getByText(personName)).toBeVisible();
 
     // Settle today's occurrence: a repay_sent entry lands on the person's ledger.
+    await openHistory(page);
     const occRow = page.locator('li', { hasText: ruleName }).filter({ hasText: '100.00' }).first();
     const paid = page.waitForResponse(
       (r) => r.url().includes('/api/v1/occurrences/') && r.url().endsWith('/pay') && r.ok(),

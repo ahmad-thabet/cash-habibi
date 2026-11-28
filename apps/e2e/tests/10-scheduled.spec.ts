@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addAccount, addDays, login, today } from './helpers';
+import { addAccount, addDays, login, today, openManage } from './helpers';
 
 // M3 acceptance: pay, link existing and skip on occurrences of a monthly rule.
 test.describe('scheduled payments: pay, link, skip', () => {
@@ -10,6 +10,7 @@ test.describe('scheduled payments: pay, link, skip', () => {
   test('mark paid creates and links the transaction', async ({ page }) => {
     await addAccount(page, 'Gym Bank', 'checking', 'JOD', '100', today());
     await page.goto('/scheduled');
+    await openManage(page);
     await page.getByLabel('Name').fill('Gym');
     await page.getByLabel('Direction').selectOption('expense');
     await page.getByLabel('Amount', { exact: true }).fill('10');
@@ -37,6 +38,7 @@ test.describe('scheduled payments: pay, link, skip', () => {
     // Transaction first, so the rule's auto-match cannot claim it before the manual link.
     const due = addDays(today(), 4);
     await page.goto('/transactions');
+    await openManage(page);
     const txForm = page.locator('form', { has: page.locator('input[name="amount"]') });
     await txForm.getByLabel('Account').selectOption({ label: 'Phone Bank (JOD)' });
     await txForm.getByLabel('Type').selectOption('out');
@@ -47,6 +49,7 @@ test.describe('scheduled payments: pay, link, skip', () => {
     await expect(page.getByRole('listitem').filter({ hasText: 'Phone' })).toBeVisible();
 
     await page.goto('/scheduled');
+    await openManage(page);
     await page.getByLabel('Name').fill('Phone');
     await page.getByLabel('Direction').selectOption('expense');
     await page.getByLabel('Amount', { exact: true }).fill('20');
@@ -72,6 +75,7 @@ test.describe('scheduled payments: pay, link, skip', () => {
   test('skip removes the occurrence with a reason', async ({ page }) => {
     await addAccount(page, 'Mag Bank', 'checking', 'JOD', '100', today());
     await page.goto('/scheduled');
+    await openManage(page);
     await page.getByLabel('Name').fill('Magazine');
     await page.getByLabel('Direction').selectOption('expense');
     await page.getByLabel('Amount', { exact: true }).fill('5');

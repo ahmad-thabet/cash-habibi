@@ -8,6 +8,7 @@ section matching the new tag into the GitHub release notes.
 - Accounts: archive and unarchive from the Accounts page; archived accounts list under an Archived section (#58)
 - Settings: choose the currencies in use; pickers across the app show only those, and a currency in use cannot be removed (#62)
 - Import: a row whose currency differs from the account converts at the row date's rate (no rate = a clear row error, never a guess); the sample file uses one currency per account (#63)
+- Transactions, Accounts and Scheduled: History/Manage tabs split lists from add forms (#57)
 - Budget suggestions: configurable 1-12 month window and conversion into the picked currency at posted-date rates (#49)
 - Settings: restore archived categories from the UI (#48)
 - Node 26 + vitest 5 migration (#31, #45)

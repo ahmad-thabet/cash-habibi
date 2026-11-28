@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addAccount, apiWrite, login, today } from './helpers';
+import { addAccount, apiWrite, login, today, openManage } from './helpers';
 
 // Settings (language/RTL, providers) and the transfer + reports flows.
 test.describe('settings, transfers and reports', () => {
@@ -39,6 +39,7 @@ test.describe('settings, transfers and reports', () => {
     await addAccount(page, 'Move To', 'savings', 'JOD', '0', today());
 
     await page.goto('/transactions');
+    await openManage(page);
     const form = page.locator('form', { has: page.getByRole('button', { name: 'Add transfer' }) });
     await form.getByLabel('From account').selectOption({ label: 'Move From (JOD)' });
     await form.getByLabel('To account').selectOption({ label: 'Move To (JOD)' });

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addAccount, login, today } from './helpers';
+import { addAccount, login, today, openManage } from './helpers';
 
 // M4 acceptance: import preview flags duplicates, commit imports, revert restores the pre-import state.
 test.describe('import: duplicates, commit, revert', () => {
@@ -9,6 +9,7 @@ test.describe('import: duplicates, commit, revert', () => {
 
     // One existing Coffee transaction so the statement's twin rows read as 1 import + 1 duplicate.
     await page.goto('/transactions');
+    await openManage(page);
     const txForm = page.locator('form', { has: page.locator('input[name="amount"]') });
     await txForm.getByLabel('Account').selectOption({ label: 'Import Bank (JOD)' });
     await txForm.getByLabel('Type').selectOption('out');

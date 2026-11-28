@@ -49,6 +49,17 @@ export async function apiWrite(
   return res.status() === 204 ? null : res.json();
 }
 
+
+/** Open the Manage tab (add/edit forms) on a tabbed list page. */
+export async function openManage(page: Page): Promise<void> {
+  await page.getByRole('tab', { name: 'Manage' }).click();
+}
+
+/** Open the History tab (the list) on a tabbed list page. */
+export async function openHistory(page: Page): Promise<void> {
+  await page.getByRole('tab', { name: 'History' }).click();
+}
+
 export async function addAccount(
   page: Page,
   name: string,
@@ -58,6 +69,7 @@ export async function addAccount(
   openingDate = today(),
 ): Promise<void> {
   await page.goto('/accounts');
+  await openManage(page);
   await page.getByLabel('Name').fill(name);
   await page.getByLabel('Type').selectOption(type);
   await page.getByLabel('Currency').selectOption(currency);
