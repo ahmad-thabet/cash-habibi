@@ -22,6 +22,7 @@ import {
   deleteInstrument,
   eventDto,
   getEvent,
+  allocation,
   getInstrument,
   instrumentDto,
   listEvents,
@@ -54,6 +55,20 @@ const instOut = z.object({
   priceSource: z.string().nullable(),
   sourceSymbol: z.string().nullable(),
   shared: z.boolean(),
+});
+const allocBucket = z.object({
+  value: z.string(),
+  pct: z.string().nullable(),
+});
+const allocOut = z.object({
+  asOf: z.string(),
+  baseCurrency: z.string(),
+  missingRates: z.array(z.string()),
+  unpricedPositions: z.number(),
+  archivedPositions: z.number(),
+  total: z.string(),
+  byType: z.array(allocBucket.extend({ type: z.string() })),
+  byCurrency: z.array(allocBucket.extend({ currency: z.string() })),
 });
 const evOut = z.object({
   id: z.string(),
@@ -261,6 +276,28 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
       );
     },
   );
+  r.get(
+    '/investments/allocation',
+    {
+      schema: {
+        tags,
+        security: sessionSecurity,
+        querystring: z.object({ asOf: dateStr.optional(), accountId: uuidStr.optional() }),
+        response: { 200: allocOut },
+      },
+    },
+    async (req) => {
+      const me = requireUser(req);
+      return allocation(
+        db,
+        me.id,
+        me.baseCurrency,
+        req.query.asOf ?? todayIn(me.timezone),
+        req.query.accountId,
+      );
+    },
+  );
+
   r.get(
     '/investments/performance',
     {

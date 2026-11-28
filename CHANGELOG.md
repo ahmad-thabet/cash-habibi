@@ -7,6 +7,7 @@ section matching the new tag into the GitHub release notes.
 
 - Import: categorization rules table (schema only; API/UI follow behind IMPORT_RULES_ENABLED) (#75)
 - Categories: unsafe casts in the taxonomy helpers replaced with a type guard; subcategory kind logic simplified, no behavior change (#78)
+- Investments: portfolio allocation by instrument type and currency in the base currency, on the Investments and Reports pages (#73)
 
 ## v1.5.0
 

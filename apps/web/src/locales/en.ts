@@ -73,7 +73,8 @@ const en = {
   noOne: 'No one',
   payoffBy: 'On track to settle the {{currency}} balance by {{date}} ({{count}} payments left).',
   payoffNoSchedule: 'No repayment schedule covers the {{currency}} balance yet.',
-  payoffBeyondHorizon: 'At the current pace the {{currency}} balance settles more than 10 years out.',
+  payoffBeyondHorizon:
+    'At the current pace the {{currency}} balance settles more than 10 years out.',
   peopleHelp:
     'Track who you lent to, borrowed from and gifted, and where you stand with each person.',
   peopleImportTemplate: 'Download the people import template (CSV)',
@@ -231,7 +232,8 @@ const en = {
   cancel: 'Cancel',
   save: 'Save',
   settingsCurrencies: 'Currencies',
-  settingsCurrenciesHelp: 'Choose the currencies you use. Pickers across the app then show only these.',
+  settingsCurrenciesHelp:
+    'Choose the currencies you use. Pickers across the app then show only these.',
   settingsCurrenciesAllShown: 'No currencies selected yet, so pickers show every currency.',
   addCurrency: 'Add currency',
   chooseCurrency: 'Pick a currency',
@@ -275,6 +277,13 @@ const en = {
   invTitle: 'Investments',
   refreshPrices: 'Refresh prices',
   missingRatesList: 'Missing exchange rates: {{list}}. Values that need them are not shown.',
+  allocTitle: 'Allocation',
+  allocByType: 'By instrument type',
+  allocByCurrency: 'By currency',
+  allocEmpty: 'Nothing to allocate yet: no priced open positions.',
+  allocTotal: 'Total {{value}}.',
+  allocUnpriced: '{{count}} unpriced position(s) excluded.',
+  allocArchived: '{{count}} position(s) in archived accounts excluded.',
   performance: 'Performance',
   costBasis: 'Cost basis',
   marketValue: 'Market value',
