@@ -894,6 +894,151 @@ export async function budgetReport(db: Conn, userId: string, from: string, to: s
   return { from, to, budgets: out };
 }
 
+export interface BudgetVsActualRow {
+  categoryId: string;
+  name: string;
+  isArchived: boolean;
+  /** Budgeted for the month (minor units, base currency), with rollover carry; null when it could not be converted. */
+  budget: string | null;
+  /** Actual spending (minor units, base currency). */
+  actual: string;
+  /** budget - actual; null when budget is null. Positive is under budget. */
+  variance: string | null;
+  /** actual / budget * 100, one decimal; null when there is no budget. */
+  percentUsed: number | null;
+}
+
+/**
+ * Monthly budget vs actual by category, in the user's base currency (#74). Rows cover every budget that
+ * spans the month (using the same rollover semantics as budgetReport) plus expense categories with activity
+ * but no budget. Archived categories appear only when they have a budget or activity in the month.
+ */
+export async function budgetVsActual(db: Conn, userId: string, month: string) {
+  const from = monthStart(month);
+  const to = monthEnd(month);
+  const [u] = await db
+    .select({ baseCurrency: users.baseCurrency })
+    .from(users)
+    .where(eq(users.id, userId));
+  if (!u) throw new HttpError(404, 'User not found');
+  const base = u.baseCurrency;
+  const all = await listBudgets(db, userId);
+  const cats = await db.select().from(categories).where(eq(categories.userId, userId));
+  const kind = new Map(cats.map((c) => [c.id, c.kind]));
+  const catById = new Map(cats.map((c) => [c.id, c]));
+  const table = await loadRates(db);
+  const toBase = converter(table, base);
+  let incomplete = false;
+
+  const rows: BudgetVsActualRow[] = [];
+  const covered = new Set<string>();
+  const lineCache = new Map<string, Line[]>();
+  for (const b of all) {
+    const first = b.startsOn;
+    const last = b.endsOn ? monthStart(b.endsOn) : from;
+    const spanEnd = last < from ? last : from;
+    if (first > to || spanEnd < from) continue;
+    const key = `${first}|${monthEnd(spanEnd)}`;
+    if (!lineCache.has(key))
+      lineCache.set(key, await spendingLines(db, userId, first, monthEnd(spanEnd)));
+    const cat = descendantsOf(cats, b.categoryId);
+    for (const id of cat) covered.add(id);
+    // Carry-aware monthly amounts in the budget's own currency, same semantics as budgetReport.
+    const inBudget = converter(table, b.currency);
+    const spentBy = new Map<string, bigint>();
+    for (const l of lineCache.get(key)!) {
+      if (!l.categoryId || !cat.has(l.categoryId)) continue;
+      const s = spendOf(l, kind);
+      if (s === null) continue;
+      const c = inBudget.conv(s, l.currency, l.date);
+      if (c === null) {
+        incomplete = true;
+        continue;
+      }
+      const m = monthStart(l.date);
+      spentBy.set(m, (spentBy.get(m) ?? 0n) + c);
+    }
+    const status = budgetStatus(
+      b.amount,
+      monthsInRange(first, monthEnd(spanEnd)).map((m) => ({ month: m, spent: spentBy.get(m) ?? 0n })),
+      b.rollover,
+    ).find((s) => s.month === from);
+    const available = status?.available ?? b.amount;
+    const budgetBase = toBase.conv(available, b.currency, to);
+    let actual = 0n;
+    for (const l of lineCache.get(key)!)
+      if (l.categoryId && cat.has(l.categoryId) && l.date >= from && l.date <= to) {
+        const s = spendOf(l, kind);
+        if (s === null) continue;
+        const c = toBase.conv(s, l.currency, l.date);
+        if (c === null) {
+          incomplete = true;
+          continue;
+        }
+        actual += c;
+      }
+    const meta = catById.get(b.categoryId);
+    rows.push({
+      categoryId: b.categoryId,
+      name: meta?.name ?? '?',
+      isArchived: meta?.isArchived ?? false,
+      budget: budgetBase === null ? null : budgetBase.toString(),
+      actual: actual.toString(),
+      variance: budgetBase === null ? null : (budgetBase - actual).toString(),
+      percentUsed:
+        budgetBase === null || budgetBase === 0n
+          ? null
+          : Math.round((Number(actual) / Number(budgetBase)) * 1000) / 10,
+    });
+  }
+  // Expense categories with activity but no budget in the month.
+  const monthLines = await spendingLines(db, userId, from, to);
+  const activityBy = new Map<string, bigint>();
+  for (const l of monthLines) {
+    if (!l.categoryId || covered.has(l.categoryId)) continue;
+    const s = spendOf(l, kind);
+    if (s === null) continue;
+    const c = toBase.conv(s, l.currency, l.date);
+    if (c === null) {
+      incomplete = true;
+      continue;
+    }
+    activityBy.set(l.categoryId, (activityBy.get(l.categoryId) ?? 0n) + c);
+  }
+  for (const [categoryId, actual] of activityBy) {
+    const meta = catById.get(categoryId);
+    if (!meta) continue;
+    rows.push({
+      categoryId,
+      name: meta.name,
+      isArchived: meta.isArchived,
+      budget: '0',
+      actual: actual.toString(),
+      variance: (-actual).toString(),
+      percentUsed: null,
+    });
+  }
+  rows.sort(
+    (a, b) => Number(BigInt(b.actual) - BigInt(a.actual)) || a.name.localeCompare(b.name),
+  );
+  const totalBudget = rows.reduce((sum, r) => sum + BigInt(r.budget ?? 0n), 0n);
+  const totalActual = rows.reduce((sum, r) => sum + BigInt(r.actual), 0n);
+  return {
+    month: from,
+    currency: base,
+    rows,
+    totals: {
+      budget: totalBudget.toString(),
+      actual: totalActual.toString(),
+      variance: (totalBudget - totalActual).toString(),
+      percentUsed:
+        totalBudget === 0n ? null : Math.round((Number(totalActual) / Number(totalBudget)) * 1000) / 10,
+    },
+    incomplete,
+    missingRates: [...toBase.missing].sort(),
+  };
+}
+
 // ------------------------------------------------------------- reconciliation
 export type AssertionRow = typeof balanceAssertions.$inferSelect;
 

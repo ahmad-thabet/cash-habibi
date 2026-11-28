@@ -283,6 +283,57 @@ export const importBatches = pgTable(
   ],
 );
 
+export const importRules = pgTable(
+  'import_rules',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    name: text().notNull(),
+    enabled: boolean().default(true).notNull(),
+    /** Lower wins: the first matching enabled rule by priority applies. */
+    priority: integer().default(100).notNull(),
+    /** CSV row field the pattern is matched against. */
+    matchField: text('match_field').notNull(),
+    matchType: text('match_type').notNull(),
+    /** Plain-text pattern, matched case-insensitively; never a regex. */
+    pattern: text().notNull(),
+    categoryId: uuid('category_id').notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'import_rules_user_id_fkey',
+    }),
+    foreignKey({
+      columns: [table.categoryId],
+      foreignColumns: [categories.id],
+      name: 'import_rules_category_id_fkey',
+    }),
+    index('import_rules_user_enabled_priority').using(
+      'btree',
+      table.userId.asc().nullsLast(),
+      table.enabled.asc().nullsLast(),
+      table.priority.asc().nullsLast(),
+    ),
+    check(
+      'import_rules_match_field_check',
+      sql`match_field = ANY (ARRAY['description'::text, 'payee'::text])`,
+    ),
+    check(
+      'import_rules_match_type_check',
+      sql`match_type = ANY (ARRAY['contains'::text, 'starts_with'::text, 'equals'::text])`,
+    ),
+    check('import_rules_pattern_check', sql`length(btrim(pattern)) > 0`),
+  ],
+);
+
 export const transfers = pgTable(
   'transfers',
   {

@@ -23,3 +23,15 @@ export const sessionSecurity = [{ session: [] as string[] }];
 
 export const bigOrNull = (v: bigint | null | undefined): string | null =>
   v === null || v === undefined ? null : v.toString();
+
+/**
+ * True when `e` is a Postgres driver error carrying the given SQLSTATE code.
+ * Walks the cause chain because drizzle wraps pg errors in DrizzleQueryError.
+ */
+export const isPgError = (e: unknown, code: string): boolean => {
+  for (let cur: unknown = e; typeof cur === 'object' && cur !== null;) {
+    if ('code' in cur && cur.code === code) return true;
+    cur = 'cause' in cur ? cur.cause : undefined;
+  }
+  return false;
+};

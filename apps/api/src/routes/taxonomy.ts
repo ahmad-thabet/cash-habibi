@@ -3,7 +3,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
-import { idParam, sessionSecurity, uuidStr } from '../common.js';
+import { idParam, isPgError, sessionSecurity, uuidStr } from '../common.js';
 import type { Database } from '../db/client.js';
 import {
   budgets,
@@ -43,6 +43,10 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
+  // #53: ownedCategory/ownedPayee/ownedTag stay three separate helpers on purpose.
+  // A single generic owned(table, ...) over drizzle's table generics can only be
+  // typed with any-casts (TypeScript cannot correlate the table argument with the
+  // returned row), trading real type safety for six saved lines. Keep them concrete.
   const ownedCategory = async (userId: string, id: string) => {
     const [c] = await db
       .select()
@@ -91,13 +95,11 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
     async (req, reply) => {
       const me = requireUser(req);
       const b = req.body;
-      let kind = b.kind;
       if (b.parentId) {
         const parent = await ownedCategory(me.id, b.parentId);
         if (parent.parentId) throw new HttpError(422, 'Categories nest at most two levels');
         if (parent.kind !== b.kind)
           throw new HttpError(422, 'Subcategory kind must match its parent');
-        kind = parent.kind as 'income' | 'expense';
       }
       const dup = await db
         .select({ id: categories.id })
@@ -116,7 +118,7 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
           id: uuidv7(),
           userId: me.id,
           name: b.name,
-          kind,
+          kind: b.kind,
           parentId: b.parentId ?? null,
           icon: b.icon ?? null,
           color: b.color ?? null,
@@ -157,7 +159,7 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
           .returning();
         return row!;
       } catch (e) {
-        if ((e as { code?: string }).code === '23505')
+        if (isPgError(e, '23505'))
           throw new HttpError(409, 'A category with this name already exists here');
         throw e;
       }

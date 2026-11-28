@@ -3,6 +3,16 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.6.0
+
+- Import: categorization rules table (schema only; API/UI follow behind IMPORT_RULES_ENABLED) (#75)
+- Categories: unsafe casts in the taxonomy helpers replaced with a type guard; subcategory kind logic simplified, no behavior change (#78)
+- Investments: portfolio allocation by instrument type and currency in the base currency, on the Investments and Reports pages (#73)
+- Import: categorization rules applied in preview and commit, with rule CRUD; gated behind IMPORT_RULES_ENABLED (#76)
+- Tests: test databases are dropped at teardown and by a stale-t_* janitor at suite start; Neon no longer fills up (#85)
+- Import: manage categorization rules in Settings; preview shows matched rules and per-row category overrides (#77)
+- Reports: monthly budget vs actual by category with variance and % used, in the base currency (#74)
+
 ## v1.5.0
 
 - Accounts: archive and unarchive from the Accounts page; archived accounts list under an Archived section (#58)

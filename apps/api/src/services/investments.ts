@@ -380,19 +380,17 @@ async function writeLeg(
     return existingId;
   }
   const id = uuidv7();
-  await db
-    .insert(transactions)
-    .values({
-      id,
-      userId,
-      accountId: acc.id,
-      currency: acc.currency,
-      amount,
-      postedDate: i.tradeDate,
-      kind: 'investment',
-      status: 'cleared',
-      description,
-    });
+  await db.insert(transactions).values({
+    id,
+    userId,
+    accountId: acc.id,
+    currency: acc.currency,
+    amount,
+    postedDate: i.tradeDate,
+    kind: 'investment',
+    status: 'cleared',
+    description,
+  });
   return id;
 }
 
@@ -788,5 +786,101 @@ export async function performance(db: Conn, userId: string, asOf: string, accoun
         unpricedPositions: t.unpriced,
       }))
       .sort((a, b) => a.currency.localeCompare(b.currency)),
+  };
+}
+
+/** Allocation of open positions by instrument type and instrument currency, in base currency. */
+export async function allocation(
+  db: Conn,
+  userId: string,
+  baseCurrency: string,
+  asOf: string,
+  accountId?: string,
+) {
+  const { positions, missingRates } = await computePositions(db, userId, asOf, accountId);
+  const instIds = [...new Set(positions.map((p) => p.instrumentId))];
+  const insts = new Map(
+    (instIds.length
+      ? await db.select().from(instruments).where(inArray(instruments.id, instIds))
+      : []
+    ).map((i) => [i.id, i]),
+  );
+  const accIds = [...new Set(positions.map((p) => p.accountId))];
+  const archivedAccs = new Set(
+    (accIds.length
+      ? await db
+          .select({ id: accounts.id })
+          .from(accounts)
+          .where(and(inArray(accounts.id, accIds), eq(accounts.isArchived, true)))
+      : []
+    ).map((a) => a.id),
+  );
+  const table = await rateTable(db);
+  const missing = new Set<string>(missingRates);
+  const byType = new Map<string, bigint>();
+  const byCur = new Map<string, bigint>();
+  let total = 0n,
+    unpriced = 0,
+    archived = 0;
+  for (const p of positions) {
+    // Zero-quantity and archived-account positions never count toward allocation.
+    if (archivedAccs.has(p.accountId)) {
+      archived++;
+      continue;
+    }
+    if (parseQty(p.quantity) <= 0n) continue;
+    if (p.marketValue === null) {
+      unpriced++;
+      continue;
+    }
+    let v: bigint;
+    try {
+      v = convert(
+        money(BigInt(p.marketValue), p.accountCurrency),
+        baseCurrency,
+        asOf,
+        table,
+        defaultCurrencies,
+      ).result.amount;
+    } catch (e) {
+      if (e instanceof FxRateNotFoundError) {
+        missing.add(e.currency);
+        continue;
+      }
+      throw e;
+    }
+    const type = insts.get(p.instrumentId)?.type ?? 'other';
+    byType.set(type, (byType.get(type) ?? 0n) + v);
+    byCur.set(p.instrumentCurrency, (byCur.get(p.instrumentCurrency) ?? 0n) + v);
+    total += v;
+  }
+  // Percent with one decimal (the module-level pct helper is basis points).
+  const pctOf = (num: bigint, den: bigint): string | null => {
+    if (den <= 0n) return null;
+    const x = (num * 1000n) / den;
+    return `${x / 10n}.${x % 10n}`;
+  };
+  const desc = (a: { value: string }, b: { value: string }) => {
+    const x = BigInt(a.value),
+      y = BigInt(b.value);
+    return x === y ? 0 : x < y ? 1 : -1;
+  };
+  return {
+    asOf,
+    baseCurrency,
+    missingRates: [...missing].sort(),
+    unpricedPositions: unpriced,
+    archivedPositions: archived,
+    total: total.toString(),
+    byType: [...byType.entries()]
+      .map(([type, value]) => ({ type, value: value.toString(), pct: pctOf(value, total) }))
+      .sort(desc),
+    byCurrency: [...byCur.entries()]
+      .map(([currency, value]) => ({
+        currency,
+        value: value.toString(),
+        pct: pctOf(value, total),
+      }))
+      .sort(desc),
   };
 }

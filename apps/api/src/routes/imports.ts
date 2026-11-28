@@ -4,6 +4,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import { idParam, sessionSecurity, uuidStr } from '../common.js';
+import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { importBatches, importProfiles } from '../db/schema.js';
 import { appCrypto } from '../services/crypto.js';
@@ -47,6 +48,15 @@ const rowOut = z.object({
   externalId: z.string().nullable(),
   status: z.string(),
   reason: z.string().optional(),
+  // import rules (#76), present only when IMPORT_RULES_ENABLED:
+  rule: z
+    .object({
+      ruleStatus: z.enum(['matched', 'unmatched', 'skipped']),
+      categoryId: z.string().nullable(),
+      ruleId: z.string().nullable(),
+      ruleSkipReason: z.string().optional(),
+    })
+    .optional(),
   // ledger-template rows also carry their placement:
   accountId: z.string().nullable().optional(),
   accountName: z.string().nullable().optional(),
@@ -58,9 +68,9 @@ const rowOut = z.object({
 });
 const name = z.string().trim().min(1).max(100);
 
-export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
+export const importRoutes: FastifyPluginAsync<{ database: Database; config: Config }> = async (
   app,
-  { database },
+  { database, config },
 ) => {
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -254,6 +264,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
         file: file.buf,
         format: fields.format === 'ofx' ? 'ofx' : format,
         mapping,
+        importRulesEnabled: config.IMPORT_RULES_ENABLED,
       });
       return reply.send({
         batch: batchDto(res.batch),
@@ -262,6 +273,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
           willImport: res.rowsImported,
           duplicates: res.rowsDuplicate,
           errors: res.rowsError,
+          ...(res.rules ? { rules: res.rules } : {}),
         },
         rows: res.rows,
       });
@@ -275,13 +287,23 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
         tags: ['imports'],
         security: sessionSecurity,
         params: idParam,
+        body: z
+          .object({
+            // #76: explicit per-line category choice (null clears); beats the rule result for that row.
+            overrides: z.record(z.string(), z.string().uuid().nullable()).default({}),
+          })
+          .strict()
+          .nullish(),
         response: {
           200: z.object({ batch: batchOut, imported: z.number(), autoMatched: z.number() }),
         },
       },
     },
     async (req) => {
-      const res = await commitImport(db, requireUser(req).id, req.params.id);
+      const res = await commitImport(db, requireUser(req).id, req.params.id, {
+        importRulesEnabled: config.IMPORT_RULES_ENABLED,
+        overrides: req.body?.overrides ?? {},
+      });
       return { batch: batchDto(res.batch), imported: res.imported, autoMatched: res.autoMatched };
     },
   );

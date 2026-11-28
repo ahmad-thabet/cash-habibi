@@ -15,6 +15,8 @@ export interface TestEnv {
   database: Database;
   url: string;
   config: Config;
+  /** The test database this env created; close() drops it (#85). */
+  name: string;
   close(): Promise<void>;
 }
 
@@ -46,9 +48,18 @@ export async function createTestEnv(overrides: Record<string, string> = {}): Pro
     database,
     url,
     config,
+    name,
     close: async () => {
       await app.close();
       await database.close();
+      // #85: drop the database this env created so Neon never fills up with t_* databases again.
+      const admin = new pg.Client({ connectionString: inject('adminDatabaseUrl') });
+      await admin.connect();
+      try {
+        await admin.query(`DROP DATABASE ${name} WITH (FORCE)`);
+      } finally {
+        await admin.end();
+      }
     },
   };
 }

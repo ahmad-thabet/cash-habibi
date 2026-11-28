@@ -4,13 +4,19 @@ import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage, upload } from '../api';
 import { formatMinor } from '../money';
 import { buttonClass, Field, inputClass } from './Field';
-import { useAccounts, useDigits } from './data';
+import { useAccounts, useCategories, useDigits, useImportRules, type Category } from './data';
 import { useToast } from '../toast';
 
 interface Profile {
   id: string;
   name: string;
   format: string;
+}
+interface RuleResult {
+  ruleStatus: 'matched' | 'unmatched' | 'skipped';
+  categoryId: string | null;
+  ruleId: string | null;
+  ruleSkipReason?: string;
 }
 interface Row {
   line: number;
@@ -19,6 +25,7 @@ interface Row {
   description: string | null;
   status: string;
   reason?: string;
+  rule?: RuleResult;
   accountName?: string | null;
   currency?: string | null;
   category?: string | null;
@@ -36,6 +43,7 @@ interface Preview {
     willImport: number;
     duplicates: number;
     errors: number;
+    rules?: { matched: number; unmatched: number; skipped: number };
     creates?: Creates;
   };
   rows: Row[];
@@ -53,6 +61,61 @@ const sel = inputClass;
 const btn =
   'rounded-lg border border-edge/60 px-2.5 py-1 text-xs text-sub transition hover:border-edge hover:text-fg';
 
+/** #77: the rule outcome for one preview row, with a per-row category override picker. */
+function RuleCell({
+  row,
+  categories,
+  ruleName,
+  override,
+  onOverride,
+}: {
+  row: Row;
+  categories: Category[];
+  ruleName: (id: string | null) => string;
+  override: string | null | undefined;
+  onOverride: (v: string | null | undefined) => void;
+}) {
+  const { t } = useTranslation();
+  const rule = row.rule!;
+  if (row.status !== 'ok')
+    return <span className="text-xs text-faint">{t('ruleNotApplied')}</span>;
+  const dir = BigInt(row.amount ?? '0') < 0n ? 'expense' : 'income';
+  const options = categories.filter((c) => !c.isArchived && c.kind === dir);
+  const current =
+    override !== undefined ? override : rule.ruleStatus === 'matched' ? rule.categoryId : null;
+  return (
+    <span className="flex flex-col gap-1">
+      <select
+        className={sel}
+        value={current ?? ''}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (v === '' && rule.categoryId) onOverride(null);
+          else if (v === '') onOverride(undefined);
+          else onOverride(v);
+        }}
+        aria-label={t('category')}
+      >
+        <option value="">{t('ruleNoCategory')}</option>
+        {options.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+      {rule.ruleStatus === 'matched' && override === undefined ? (
+        <span className="text-xs text-faint">{t('ruleMatchedBy', { name: ruleName(rule.ruleId) })}</span>
+      ) : null}
+      {rule.ruleStatus === 'skipped' ? (
+        <span className="text-xs text-warn">{rule.ruleSkipReason ?? t('ruleSkipped')}</span>
+      ) : null}
+      {rule.ruleStatus === 'unmatched' ? (
+        <span className="text-xs text-faint">{t('ruleUnmatched')}</span>
+      ) : null}
+    </span>
+  );
+}
+
 export function ImportPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -60,6 +123,12 @@ export function ImportPage() {
   const digits = useDigits();
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  // #77: per-line category overrides (line -> categoryId, or null to clear the rule result).
+  const [overrides, setOverrides] = useState<Record<number, string | null>>({});
+  const rules = useImportRules();
+  const categories = useCategories();
+  const ruleName = (id: string | null) =>
+    id ? ((rules.data ?? []).find((x) => x.id === id)?.name ?? '') : '';
   const [source, setSource] = useState('template');
   const toast = useToast();
   const profiles = useQuery({
@@ -98,12 +167,15 @@ export function ImportPage() {
     onSuccess: (p) => {
       setError(null);
       setPreview(p);
+      setOverrides({});
     },
     onError,
   });
   const commit = useMutation({
     mutationFn: (id: string) =>
-      api<{ imported: number; autoMatched: number }>('POST', `/imports/${id}/commit`, {}),
+      api<{ imported: number; autoMatched: number }>('POST', `/imports/${id}/commit`, {
+        overrides: Object.fromEntries(Object.entries(overrides).map(([k, v]) => [k, v])),
+      }),
     onSuccess: async (r) => {
       setError(null);
       setPreview(null);
@@ -160,6 +232,8 @@ export function ImportPage() {
   const badge = (s: string) =>
     s === 'ok' ? 'text-ok' : s === 'duplicate' ? 'text-warn' : 'text-crit';
   const isTemplate = preview !== null && preview.batch.accountId === null;
+  const hasRules =
+    preview !== null && !isTemplate && preview.rows.some((r) => r.rule !== undefined);
   const createsNames = preview?.summary.creates
     ? [
         ...preview.summary.creates.categories.map((cat) => cat.name),
@@ -259,6 +333,15 @@ export function ImportPage() {
               {t('createsLine', { names: createsNames.join(', ') })}
             </p>
           )}
+          {preview.summary.rules ? (
+            <p className="text-sm text-sub">
+              {t('rulesSummary', {
+                matched: preview.summary.rules.matched,
+                unmatched: preview.summary.rules.unmatched,
+                skipped: preview.summary.rules.skipped,
+              })}
+            </p>
+          ) : null}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -268,6 +351,7 @@ export function ImportPage() {
                   {isTemplate && <th>{t('account')}</th>}
                   <th>{t('description')}</th>
                   {isTemplate && <th>{t('category')}</th>}
+                  {hasRules && <th>{t('category')}</th>}
                   <th className="text-end">{t('amount')}</th>
                   <th>{t('status')}</th>
                 </tr>
@@ -280,6 +364,26 @@ export function ImportPage() {
                     {isTemplate && <td>{r.accountName}</td>}
                     <td>{r.description}</td>
                     {isTemplate && <td>{r.category}</td>}
+                    {hasRules && (
+                      <td>
+                        {r.rule ? (
+                          <RuleCell
+                            row={r}
+                            categories={categories.data ?? []}
+                            ruleName={ruleName}
+                            override={overrides[r.line]}
+                            onOverride={(v) =>
+                              setOverrides((o) => {
+                                const next = { ...o };
+                                if (v === undefined) delete next[r.line];
+                                else next[r.line] = v;
+                                return next;
+                              })
+                            }
+                          />
+                        ) : null}
+                      </td>
+                    )}
                     <td className="text-end font-mono tabular-nums">
                       {r.amount === null
                         ? ''
