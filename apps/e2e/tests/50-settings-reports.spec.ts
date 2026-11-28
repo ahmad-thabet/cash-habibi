@@ -77,6 +77,6 @@ test.describe('settings, transfers and reports', () => {
     await expect(cell).toBeVisible();
     await cell.click();
     await expect(page.getByText(/Grid shop/)).toBeVisible();
-    await expect(page.getByText(/Grid Bank/)).toBeVisible();
+    await expect(page.getByText('Grid Bank').first()).toBeVisible();
   });
 });
