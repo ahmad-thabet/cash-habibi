@@ -18,6 +18,7 @@ import {
   balancesByCurrency,
   budgetDto,
   budgetReport,
+  budgetVsActual,
   cashflow,
   createBudget,
   deleteAssertion,
@@ -214,6 +215,17 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
       bad(q.from, q.to);
       return budgetReport(db, me.id, q.from, q.to);
     },
+  );
+  r.get(
+    '/reports/budget-vs-actual',
+    {
+      schema: {
+        tags: ['reports'],
+        security: sessionSecurity,
+        querystring: z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) }),
+      },
+    },
+    async (req) => budgetVsActual(db, requireUser(req).id, req.query.month),
   );
   r.get(
     '/reports/balances-by-currency',
