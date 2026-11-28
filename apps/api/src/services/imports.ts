@@ -30,6 +30,12 @@ import { HttpError } from '../problem.js';
 import { loadRates } from './reports.js';
 import { dedupeHash } from './hash.js';
 import { autoMatchTransaction } from './scheduled.js';
+import {
+  applyRules,
+  loadCategoryMap,
+  loadEnabledRules,
+  type RuleApplication,
+} from './importRules.js';
 
 const col = z.union([z.string().min(1), z.number().int().min(0)]);
 export const mappingSchema = z
@@ -60,9 +66,13 @@ export interface PreviewRow {
   postedDate: string | null;
   amount: string | null; // signed minor units
   description: string | null;
+  /** The raw payee cell when the mapping names one (import rules can match on it). */
+  payee?: string | null;
   externalId: string | null;
   status: 'ok' | 'duplicate' | 'error';
   reason?: string;
+  /** Set by import rules (#76) when IMPORT_RULES_ENABLED: the proposed category, the rule that produced it, or why none applied. */
+  rule?: RuleApplication;
 }
 
 /** A template row carries everything needed to place it: its own account, category, payee, notes and tags. */
@@ -142,6 +152,7 @@ export function parseRows(
       postedDate: null as string | null,
       amount: null as string | null,
       description,
+      payee: cell(pi) || null,
       externalId: cell(xi) || null,
     };
     const date = parseDateWithFormat(cell(di), m.dateFormat as DateFormat);
@@ -269,6 +280,8 @@ export async function previewImport(
     file: Buffer;
     format: 'csv' | 'xlsx' | 'ofx';
     mapping: Mapping;
+    /** #76: apply import categorization rules to the preview rows (never writes transactions). */
+    importRulesEnabled?: boolean;
   },
 ) {
   const [acc] = await db
@@ -309,6 +322,12 @@ export async function previewImport(
         : r,
     );
   rows = await markDuplicates(db, acc, rows);
+  let rulesSummary: { matched: number; unmatched: number; skipped: number } | undefined;
+  if (input.importRulesEnabled) {
+    const applied = applyRules(rows, await loadEnabledRules(db, userId), await loadCategoryMap(db, userId));
+    rows = applied.rows;
+    rulesSummary = { matched: applied.matched, unmatched: applied.unmatched, skipped: applied.skipped };
+  }
   const s = summarize(rows);
   const vals = {
     rowsTotal: s.rowsTotal,
@@ -325,7 +344,7 @@ export async function previewImport(
         .insert(importBatches)
         .values({ id: uuidv7(), userId, accountId: acc.id, fileSha256: hash, ...vals })
         .returning();
-  return { batch: batch!, ...s, rows };
+  return { batch: batch!, ...s, rules: rulesSummary, rows };
 }
 
 // ---- ledger template: the built-in format. Each row names its account; no mapping or profile needed. ----
@@ -645,7 +664,17 @@ export async function getBatch(db: Db, userId: string, id: string) {
 }
 
 /** Commit atomically: every importable row is inserted in one database transaction or none are. Then auto-match runs. */
-export async function commitImport(db: Db, userId: string, batchId: string) {
+export async function commitImport(
+  db: Db,
+  userId: string,
+  batchId: string,
+  opts: {
+    /** #76: re-apply import categorization rules deterministically at commit time. */
+    importRulesEnabled?: boolean;
+    /** #76: explicit per-line category choice (null clears); beats any rule result for that row. */
+    overrides?: Record<string, string | null>;
+  } = {},
+) {
   const batch = await getBatch(db, userId, batchId);
   if (batch.status !== 'previewed')
     throw new HttpError(409, `Import is ${batch.status}, not previewed`);
@@ -662,17 +691,55 @@ export async function commitImport(db: Db, userId: string, batchId: string) {
       batch.id,
       stored as { rows: TemplatePreviewRow[]; creates?: TemplateCreates },
     );
+  // Validate overrides up front: every category must belong to the user and not be archived.
+  const overrides = opts.importRulesEnabled ? (opts.overrides ?? {}) : {};
+  const overrideCats = new Map<string, typeof categories.$inferSelect>();
+  if (Object.keys(overrides).length) {
+    const catById = await loadCategoryMap(db, userId);
+    for (const [line, categoryId] of Object.entries(overrides)) {
+      if (categoryId === null) continue;
+      const cat = catById.get(categoryId);
+      if (!cat) throw new HttpError(422, `Override for row ${line}: category not found`);
+      if (cat.isArchived)
+        throw new HttpError(422, `Override for row ${line}: category "${cat.name}" is archived`);
+      overrideCats.set(line, cat);
+    }
+  }
   const inserted = await db.transaction(async (tx) => {
     const d = tx as unknown as Db;
     if (!batch.accountId) throw new HttpError(409, 'Import batch has no account');
     const [acc] = await d.select().from(accounts).where(eq(accounts.id, batch.accountId));
     if (!acc) throw new HttpError(404, 'Account not found');
     // Re-check duplicates: the data may have changed since the preview.
-    const rows = await markDuplicates(
+    let rows = await markDuplicates(
       d,
       acc,
       stored.rows.map((r) => (r.status === 'duplicate' ? { ...r, status: 'ok' as const } : r)),
     );
+    // Re-apply rules at commit (rules may have changed since the preview); an explicit row override wins.
+    let categoryByLine = new Map<number, string | null>();
+    if (opts.importRulesEnabled) {
+      const applied = applyRules(rows, await loadEnabledRules(d, userId), await loadCategoryMap(d, userId));
+      rows = applied.rows;
+      categoryByLine = new Map(
+        applied.rows.map((r) => [r.line, r.rule.categoryId] as [number, string | null]),
+      );
+    }
+    for (const [line, cat] of overrideCats) {
+      const n = Number(line);
+      const row = rows.find((r) => r.line === n);
+      if (row && row.status === 'ok') {
+        const dir = BigInt(row.amount!) < 0n ? 'expense' : 'income';
+        if (cat.kind !== dir)
+          throw new HttpError(
+            422,
+            `Override for row ${line}: category "${cat.name}" is a ${cat.kind} category, but this row is ${dir}`,
+          );
+        categoryByLine.set(n, cat.id);
+      }
+    }
+    for (const [line, categoryId] of Object.entries(overrides))
+      if (categoryId === null) categoryByLine.set(Number(line), null);
     const ok = rows.filter((r) => r.status === 'ok');
     const values = ok.map((r) => ({
       id: uuidv7(),
@@ -685,6 +752,7 @@ export async function commitImport(db: Db, userId: string, batchId: string) {
       status: 'cleared',
       description: r.description,
       externalId: r.externalId,
+      categoryId: categoryByLine.get(r.line) ?? null,
       dedupeHash: dedupeHash(acc.id, r.postedDate!, BigInt(r.amount!), r.description),
       importBatchId: batch.id,
     }));
