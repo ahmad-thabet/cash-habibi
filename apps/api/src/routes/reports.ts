@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { cashForecast } from '../services/forecast.js';
 import { z } from 'zod';
 import { addMonths, defaultCurrencies, monthStart, todayIn } from '@ledger/core';
 import {
@@ -218,6 +219,23 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
       bad(q.from, q.to);
       return budgetReport(db, me.id, q.from, q.to);
     },
+  );
+  r.get(
+    '/reports/forecast',
+    {
+      schema: {
+        tags: ['reports'],
+        security: sessionSecurity,
+        querystring: z.object({
+          months: z.coerce
+            .number()
+            .int()
+            .refine((m) => m === 3 || m === 6 || m === 12, 'months must be 3, 6 or 12')
+            .default(6),
+        }),
+      },
+    },
+    async (req) => cashForecast(db, requireUser(req).id, req.query.months as 3 | 6 | 12),
   );
   const yearQ = z.object({ year: z.coerce.number().int().min(1900).max(2200) });
   r.get(

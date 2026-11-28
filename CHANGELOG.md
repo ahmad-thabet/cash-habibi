@@ -9,6 +9,7 @@ section matching the new tag into the GitHub release notes.
 - Import rules: reorder with move up/down or drag, shadowed rules flagged in Settings, and the import preview notes rows where lower-priority rules would pick a different category (#94)
 - Budget alerts: opt-in notifications when a category reaches 80% and 100% (suggested, nothing sends until you turn it on) of its monthly budget, with a test button and an in-app indicator on Reports; kill-switch `BUDGET_ALERTS_ENABLED` (#96)
 - Budgets: yearly view on Reports with budget, actual and variance by month, a year total, year selector, drill-down to transactions and CSV export; months with missing FX rates are marked (#97)
+- Reports: scheduled cash flow forecast for 3, 6 or 12 months per account in its own currency, with the lowest point and a warning when a non-credit account is projected below zero; scheduled payments only (#98)
 
 ## v1.6.1
 
