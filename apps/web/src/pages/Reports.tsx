@@ -88,6 +88,105 @@ interface Recon {
   } | null;
 }
 
+interface BvaRow {
+  categoryId: string;
+  name: string;
+  isArchived: boolean;
+  budget: string | null;
+  actual: string;
+  variance: string | null;
+  percentUsed: number | null;
+}
+interface Bva {
+  month: string;
+  currency: string;
+  rows: BvaRow[];
+  totals: { budget: string; actual: string; variance: string; percentUsed: number | null };
+  incomplete: boolean;
+  missingRates: string[];
+}
+
+const btn =
+  'rounded-lg border border-edge/60 px-2.5 py-1 text-xs text-sub transition hover:border-edge hover:text-fg';
+
+/** Monthly budget vs actual by category (#74). */
+function BudgetVsActualSection() {
+  const { t } = useTranslation();
+  const digits = useDigits();
+  const [month, setMonth] = useState(today().slice(0, 7));
+  const q = useQuery({
+    queryKey: ['rep-bva', month],
+    queryFn: () => api<Bva>('GET', `/reports/budget-vs-actual?month=${month}`),
+  });
+  const shift = (n: number) => {
+    const [y, m] = month.split('-').map(Number);
+    const d = new Date(Date.UTC(y!, m! - 1 + n, 1));
+    setMonth(d.toISOString().slice(0, 7));
+  };
+  const cur = q.data?.currency ?? 'USD';
+  const f = (v: string | null) => (v === null ? '—' : `${formatMinor(v, digits(cur))} ${cur}`);
+  const pct = (v: number | null) => (v === null ? '—' : `${v}%`);
+  return (
+    <section>
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="font-semibold text-fg">{t('bvaTitle')}</h2>
+        <div className="flex items-center gap-2 text-sm">
+          <button className={btn} onClick={() => shift(-1)} aria-label={t('bvaPrev')}>
+            ←
+          </button>
+          <span className="font-mono tabular-nums">{month}</span>
+          <button className={btn} onClick={() => shift(1)} aria-label={t('bvaNext')}>
+            →
+          </button>
+        </div>
+      </div>
+      {q.data?.incomplete ? (
+        <p className="mb-1 text-sm text-warn">
+          {t('bvaMissingRates', { names: q.data.missingRates.join(', ') })}
+        </p>
+      ) : null}
+      <table className="w-full text-sm font-mono tabular-nums">
+        <thead>
+          <tr className="text-start text-xs text-faint">
+            <th>{t('category')}</th>
+            <th className="text-end">{t('bvaBudget')}</th>
+            <th className="text-end">{t('bvaActual')}</th>
+            <th className="text-end">{t('bvaVariance')}</th>
+            <th className="text-end">{t('bvaUsed')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {(q.data?.rows ?? []).map((r) => (
+            <tr key={r.categoryId} className="border-t border-edge/30">
+              <td className="font-sans">
+                {r.name}
+                {r.isArchived ? (
+                  <span className="ms-1 text-xs text-faint">({t('bvaArchived')})</span>
+                ) : null}
+              </td>
+              <td className="text-end">{f(r.budget)}</td>
+              <td className="text-end">{f(r.actual)}</td>
+              <td className="text-end">{f(r.variance)}</td>
+              <td className="text-end">{pct(r.percentUsed)}</td>
+            </tr>
+          ))}
+        </tbody>
+        {q.data && (
+          <tfoot>
+            <tr className="border-t border-edge/60 font-medium">
+              <td>{t('total')}</td>
+              <td className="text-end">{f(q.data.totals.budget)}</td>
+              <td className="text-end">{f(q.data.totals.actual)}</td>
+              <td className="text-end">{f(q.data.totals.variance)}</td>
+              <td className="text-end">{pct(q.data.totals.percentUsed)}</td>
+            </tr>
+          </tfoot>
+        )}
+      </table>
+    </section>
+  );
+}
+
 export function ReportsPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -307,6 +406,8 @@ export function ReportsPage() {
         </table>
         <p className="mt-1 text-xs text-faint">{t('cashFlowNote')}</p>
       </section>
+
+      <BudgetVsActualSection />
 
       <ReportBuilderSection />
 
