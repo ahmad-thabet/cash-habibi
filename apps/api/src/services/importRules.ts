@@ -45,6 +45,41 @@ export interface RuleApplication {
   categoryId: string | null;
   ruleId: string | null;
   ruleSkipReason?: string;
+  /** Lower-priority rules that also match this row but would have chosen a different category (#94). */
+  otherMatches?: { ruleId: string; categoryId: string }[];
+}
+
+type Pattern = Pick<ImportRule, 'matchField' | 'matchType' | 'pattern'>;
+
+/** True when every row `b` matches is also matched by `a` (plain-text, case-insensitive, same field only). */
+export function covers(a: Pattern, b: Pattern): boolean {
+  if (a.matchField !== b.matchField) return false;
+  const pa = a.pattern.toLowerCase();
+  const pb = b.pattern.toLowerCase();
+  switch (a.matchType) {
+    case 'equals':
+      return b.matchType === 'equals' && pb === pa;
+    case 'contains':
+      return pb.includes(pa);
+    case 'starts_with':
+      return (b.matchType === 'starts_with' || b.matchType === 'equals') && pb.startsWith(pa);
+    default:
+      return false;
+  }
+}
+
+/**
+ * Shadowed rules: an enabled rule that an earlier enabled rule already covers can never win.
+ * `rules` must be in application order. Returns shadowed rule id -> the earlier rule's id.
+ */
+export function findShadowed(rules: ImportRule[]): Map<string, string> {
+  const out = new Map<string, string>();
+  const enabled = rules.filter((r) => r.enabled);
+  enabled.forEach((rule, i) => {
+    const by = enabled.slice(0, i).find((earlier) => covers(earlier, rule));
+    if (by) out.set(rule.id, by.id);
+  });
+  return out;
 }
 
 interface ApplicableRow extends MatchableRow {
@@ -61,10 +96,17 @@ export function applyRules<T extends ApplicableRow>(
   rows: T[],
   rules: ImportRule[],
   catById: Map<string, Category>,
-): { rows: (T & { rule: RuleApplication })[]; matched: number; unmatched: number; skipped: number } {
+): {
+  rows: (T & { rule: RuleApplication })[];
+  matched: number;
+  unmatched: number;
+  skipped: number;
+  conflicting: number;
+} {
   let matched = 0,
     unmatched = 0,
-    skipped = 0;
+    skipped = 0,
+    conflicting = 0;
   const out = rows.map((r) => {
     let rule: RuleApplication = { ruleStatus: 'unmatched', categoryId: null, ruleId: null };
     if (r.status === 'ok') {
@@ -96,9 +138,19 @@ export function applyRules<T extends ApplicableRow>(
         }
       }
     }
+    if (r.status === 'ok' && rule.ruleId) {
+      const others = rules
+        .filter((o) => o.id !== rule.ruleId && ruleMatches(o, r))
+        .filter((o) => o.categoryId !== rules.find((w) => w.id === rule.ruleId)!.categoryId)
+        .map((o) => ({ ruleId: o.id, categoryId: o.categoryId }));
+      if (others.length > 0) {
+        rule = { ...rule, otherMatches: others };
+        conflicting++;
+      }
+    }
     return { ...r, rule };
   });
-  return { rows: out, matched, unmatched, skipped };
+  return { rows: out, matched, unmatched, skipped, conflicting };
 }
 
 export async function loadCategoryMap(db: Db, userId: string): Promise<Map<string, Category>> {

@@ -6,6 +6,7 @@ section matching the new tag into the GitHub release notes.
 ## v1.7.0
 
 - Import rules: dry-run a rule against transaction history from the Settings editor before saving; shows match count and a sample of matches (#93)
+- Import rules: reorder with move up/down or drag, shadowed rules flagged in Settings, and the import preview notes rows where lower-priority rules would pick a different category (#94)
 
 ## v1.6.1
 

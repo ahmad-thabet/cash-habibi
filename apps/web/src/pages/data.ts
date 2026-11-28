@@ -82,6 +82,8 @@ export interface ImportRule {
   matchType: string;
   pattern: string;
   categoryId: string;
+  /** Id of the earlier enabled rule that already covers this one (#94). */
+  shadowedBy: string | null;
 }
 /** Import categorization rules (#76/#77). `null` means IMPORT_RULES_ENABLED is off on the server. */
 export const useImportRules = () =>
