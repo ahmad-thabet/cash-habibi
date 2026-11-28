@@ -1297,3 +1297,62 @@ export const userCurrencies = pgTable(
     primaryKey({ columns: [table.userId, table.code], name: 'user_currencies_pkey' }),
   ],
 );
+
+/** Budget alerts (#96): per-user opt-in settings. A missing row means "never accepted": nothing fires. */
+export const budgetAlertSettings = pgTable(
+  'budget_alert_settings',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    userId: uuid('user_id').primaryKey().notNull(),
+    enabled: boolean().default(false).notNull(),
+    /** Percent-of-available thresholds, e.g. {80,100}. */
+    thresholds: integer().array().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'budget_alert_settings_user_id_fkey',
+    }).onDelete('cascade'),
+  ],
+);
+
+/** De-duplication log: one row per budget, month and threshold already delivered. Threshold 0 = "could not be evaluated". */
+export const budgetAlertLog = pgTable(
+  'budget_alert_log',
+  {
+    /** createdAt is when the alert was delivered. */
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    userId: uuid('user_id').notNull(),
+    budgetId: uuid('budget_id').notNull(),
+    month: date({ mode: 'string' }).notNull(),
+    threshold: integer().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'budget_alert_log_user_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.budgetId],
+      foreignColumns: [budgets.id],
+      name: 'budget_alert_log_budget_id_fkey',
+    }).onDelete('cascade'),
+    primaryKey({
+      columns: [table.budgetId, table.month, table.threshold],
+      name: 'budget_alert_log_pkey',
+    }),
+    check('budget_alert_log_threshold_check', sql`threshold >= 0 AND threshold <= 1000`),
+  ],
+);
