@@ -76,7 +76,9 @@ test.describe('settings, transfers and reports', () => {
     const cell = page.getByRole('button', { name: '7.500' });
     await expect(cell).toBeVisible();
     await cell.click();
-    await expect(page.getByText(/Grid shop/)).toBeVisible();
-    await expect(page.getByText('Grid Bank').first()).toBeVisible();
+    // The builder's filter dropdowns also contain the account name as hidden options; assert on the drill row itself.
+    const line = page.getByRole('listitem').filter({ hasText: 'Grid shop' });
+    await expect(line).toBeVisible();
+    await expect(line).toContainText('Grid Bank');
   });
 });
