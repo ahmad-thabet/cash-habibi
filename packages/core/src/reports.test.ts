@@ -6,6 +6,7 @@ import {
   monthsInRange,
   rollUp,
   seriesDates,
+  thresholdsReached,
 } from './reports.js';
 
 describe('months and series', () => {
@@ -95,5 +96,19 @@ describe('budget status', () => {
         true,
       )[1]!.carryIn,
     ).toBe(0n);
+  });
+});
+
+describe('thresholdsReached (#96)', () => {
+  it('compares in integers at the exact boundary', () => {
+    expect(thresholdsReached(10000n, 7999n, [80, 100])).toEqual([]);
+    expect(thresholdsReached(10000n, 8000n, [80, 100])).toEqual([80]);
+    expect(thresholdsReached(10000n, 10000n, [100, 80, 80])).toEqual([80, 100]);
+    expect(thresholdsReached(3n, 1n, [33, 34])).toEqual([33]);
+  });
+  it('reaches nothing when nothing is available or spent', () => {
+    expect(thresholdsReached(0n, 5n, [80])).toEqual([]);
+    expect(thresholdsReached(1000n, 0n, [80])).toEqual([]);
+    expect(thresholdsReached(1000n, -5n, [80])).toEqual([]);
   });
 });
