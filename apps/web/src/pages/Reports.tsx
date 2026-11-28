@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage } from '../api';
+import { daysAgo, today } from '../dates';
 import { denseInputClass, smallButtonClass } from './Field';
 import { formatMinor, parseMajor } from '../money';
 import { useAccounts, useCategories, useDigits } from './data';
@@ -85,9 +86,6 @@ interface Recon {
     difference: string | null;
   } | null;
 }
-
-const today = () => new Date().toISOString().slice(0, 10);
-const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 
 export function ReportsPage() {
   const { t } = useTranslation();

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, apiErrorMessage } from '../api';
+import { daysAgo, today } from '../dates';
 import { denseInputClass, smallButtonClass } from './Field';
 import { formatMinor } from '../money';
 import { useAccounts, useCategories, useDigits } from './data';
@@ -43,9 +44,6 @@ interface Named {
   id: string;
   name: string;
 }
-
-const today = () => new Date().toISOString().slice(0, 10);
-const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 
 /** Report builder: pick a measure, grouping, range and filters; run it, save it, export the result as CSV. */
 export function ReportBuilderSection() {
