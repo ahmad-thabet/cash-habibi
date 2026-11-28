@@ -629,8 +629,8 @@ export async function latestPrice(db: Conn, instrumentId: string, asOf: string) 
 
 const pct = (num: bigint, den: bigint): string | null => {
   if (den <= 0n) return null;
-  // basis points with one decimal: round half away from zero
-  const x = (num * 10000n * 10n) / den;
+  // percent with one decimal, matching how the page renders it (#83)
+  const x = (num * 1000n) / den;
   const s = x < 0n ? -x : x;
   return `${x < 0n ? '-' : ''}${s / 10n}.${s % 10n}`;
 };
