@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, resetCsrf } from '../api';
-import { getTheme, setTheme, type Theme } from '../theme';
+import { applyTheme, effectiveTheme, getTheme, setTheme, type Theme } from '../theme';
 import type { Dashboard } from './data';
 
 type WithVT = Document & { startViewTransition?: (cb: () => void) => void };
@@ -82,6 +82,9 @@ export function Shell({ email }: { email: string }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => {
+    applyTheme(effectiveTheme(theme, pathname));
+  }, [theme, pathname]);
   const [drawer, setDrawer] = useState(false);
   const [q, setQ] = useState('');
   const online = useOnline();
