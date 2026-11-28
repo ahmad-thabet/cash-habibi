@@ -18,6 +18,7 @@ import { HttpError, problem } from './problem.js';
 import { sessionPlugin } from './plugins/session.js';
 import multipart from '@fastify/multipart';
 import { reportRoutes } from './routes/reports.js';
+import { peopleRoutes } from './routes/people.js';
 import { configureCrypto } from './services/crypto.js';
 import { notificationRoutes } from './routes/notifications.js';
 import { senders } from './services/notifications.js';
@@ -136,14 +137,27 @@ export async function buildApp({
   await app.register(sessionPlugin, { database });
   await app.register(healthRoutes, { database });
   await app.register(authRoutes, { prefix: '/api/v1', config, database });
-  for (const plugin of [accountRoutes, taxonomyRoutes, scheduledRoutes, importRoutes, transactionRoutes, dashboardRoutes])
+  for (const plugin of [
+    accountRoutes,
+    taxonomyRoutes,
+    scheduledRoutes,
+    importRoutes,
+    transactionRoutes,
+    dashboardRoutes,
+  ])
     await app.register(plugin, { prefix: '/api/v1', database });
   await app.register(investmentRoutes, { prefix: '/api/v1', database, config });
   await app.register(reportRoutes, { prefix: '/api/v1', database });
+  await app.register(peopleRoutes, { prefix: '/api/v1', database });
   senders.smtpUrl = config.SMTP_URL;
   senders.from = config.SMTP_FROM;
   await app.register(settingsRoutes, { prefix: '/api/v1', database, config });
   await app.register(notificationRoutes, { prefix: '/api/v1', database });
-  await app.register(attachmentRoutes, { prefix: '/api/v1', database, config, storage: createStorage(config) });
+  await app.register(attachmentRoutes, {
+    prefix: '/api/v1',
+    database,
+    config,
+    storage: createStorage(config),
+  });
   return app;
 }

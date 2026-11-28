@@ -55,13 +55,13 @@ published (as `S3_PORT`) if you want to reach it from the host.
 
 The same `S3_*` variables point the app at any S3-compatible service; no code change:
 
-| Provider | S3_ENDPOINT | S3_REGION | S3_FORCE_PATH_STYLE |
-| --- | --- | --- | --- |
-| Garage (compose profile) | `http://garage:3900` | `garage` | `true` |
-| MinIO | `http://minio:9000` | anything, e.g. `garage` | `true` |
-| Cloudflare R2 | `https://<accountid>.r2.cloudflarestorage.com` | `auto` | `false` |
-| Backblaze B2 | `https://s3.<region>.backblazeb2.com` | the B2 region, e.g. `us-west-004` | `false` |
-| AWS S3 | omit (or `https://s3.<region>.amazonaws.com`) | the AWS region | `false` |
+| Provider                 | S3_ENDPOINT                                    | S3_REGION                         | S3_FORCE_PATH_STYLE |
+| ------------------------ | ---------------------------------------------- | --------------------------------- | ------------------- |
+| Garage (compose profile) | `http://garage:3900`                           | `garage`                          | `true`              |
+| MinIO                    | `http://minio:9000`                            | anything, e.g. `garage`           | `true`              |
+| Cloudflare R2            | `https://<accountid>.r2.cloudflarestorage.com` | `auto`                            | `false`             |
+| Backblaze B2             | `https://s3.<region>.backblazeb2.com`          | the B2 region, e.g. `us-west-004` | `false`             |
+| AWS S3                   | omit (or `https://s3.<region>.amazonaws.com`)  | the AWS region                    | `false`             |
 
 Create the bucket and credentials at the provider, set the variables, restart the app.
 

@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { EMAIL, PASSWORD, accountRow, addAccount, addDays, apiWrite, login, nextWeekday, today } from './helpers';
+import {
+  EMAIL,
+  PASSWORD,
+  accountRow,
+  addAccount,
+  addDays,
+  apiWrite,
+  login,
+  nextWeekday,
+  today,
+} from './helpers';
 
 // The plan's e2e happy path (§12): setup → accounts in three currencies → cross-currency transfer
 // with fee → recurring bill → import statement → auto-match → mark paid → dashboard.
@@ -54,8 +64,12 @@ test.describe('happy path', () => {
     await page.getByLabel('First due date').fill(friday);
     await page.getByLabel('If it falls on a weekend').selectOption('previous_business_day');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
-    await expect(page.getByRole('listitem').filter({ hasText: 'Internet bill' }).first()).toBeVisible();
-    await expect(page.getByRole('listitem').filter({ hasText: 'Internet bill' }).first()).toContainText(addDays(friday, -1));
+    await expect(
+      page.getByRole('listitem').filter({ hasText: 'Internet bill' }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('listitem').filter({ hasText: 'Internet bill' }).first(),
+    ).toContainText(addDays(friday, -1));
 
     // A one-off rule to mark paid at the end.
     await page.getByLabel('Name').fill('Rent');
@@ -94,11 +108,20 @@ test.describe('happy path', () => {
 
     // Statement: a duplicate of Groceries, and the Internet bill payment that should auto-match.
     const due = addDays(friday, -1);
-    const csv = ['date,desc,amount', `${today()},Groceries,-15.000`, `${today()},Groceries,-15.000`, `${due},Internet bill,-30.000`].join('\n');
+    const csv = [
+      'date,desc,amount',
+      `${today()},Groceries,-15.000`,
+      `${today()},Groceries,-15.000`,
+      `${due},Internet bill,-30.000`,
+    ].join('\n');
     const uploadForm = page.locator('form', { has: page.locator('input[name="file"]') });
-    await uploadForm.locator('select[name="profileId"]').selectOption({ label: 'Test Bank CSV (csv)' });
+    await uploadForm
+      .locator('select[name="profileId"]')
+      .selectOption({ label: 'Test Bank CSV (csv)' });
     await uploadForm.locator('select[name="accountId"]').selectOption({ label: 'Bank JOD (JOD)' });
-    await uploadForm.locator('input[name="file"]').setInputFiles({ name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await uploadForm
+      .locator('input[name="file"]')
+      .setInputFiles({ name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await uploadForm.getByRole('button', { name: 'Preview' }).click();
 
     // Preview flags the duplicate.
@@ -106,7 +129,9 @@ test.describe('happy path', () => {
 
     // Commit; auto-match links the bill and asks for review.
     await page.getByRole('button', { name: 'Import 2 transactions' }).click();
-    await expect(page.getByText('Imported 2 transactions. 1 matched a scheduled payment and need review.')).toBeVisible();
+    await expect(
+      page.getByText('Imported 2 transactions. 1 matched a scheduled payment and need review.'),
+    ).toBeVisible();
 
     // Needs review: confirm the auto-match.
     await page.goto('/scheduled');
@@ -125,7 +150,8 @@ test.describe('happy path', () => {
     await expect(page.getByTestId('net-worth')).toContainText('JOD');
     await expect(page.getByTestId('net-worth')).not.toContainText('n/a');
     const balances = page.locator('section', { hasText: 'Balances by currency' });
-    for (const cur of ['JOD', 'USD', 'ILS']) await expect(balances.getByRole('listitem').filter({ hasText: cur })).toBeVisible();
+    for (const cur of ['JOD', 'USD', 'ILS'])
+      await expect(balances.getByRole('listitem').filter({ hasText: cur })).toBeVisible();
   });
 });
 

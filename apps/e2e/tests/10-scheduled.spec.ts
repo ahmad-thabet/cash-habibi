@@ -27,7 +27,9 @@ test.describe('scheduled payments: pay, link, skip', () => {
     await page.goto('/transactions');
     await expect(page.getByRole('listitem').filter({ hasText: 'Gym' }).first()).toBeVisible();
     await page.goto('/accounts');
-    await expect(page.getByRole('listitem').filter({ hasText: 'Gym Bank' })).toContainText('90.000');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Gym Bank' })).toContainText(
+      '90.000',
+    );
   });
 
   test('link existing links a matching transaction without review', async ({ page }) => {
@@ -57,7 +59,11 @@ test.describe('scheduled payments: pay, link, skip', () => {
     const upcoming = page.locator('section', { hasText: 'Upcoming, next 30 days' });
     const occ = upcoming.getByRole('listitem').filter({ hasText: 'Phone' }).first();
     await occ.getByRole('button', { name: 'Link existing' }).click();
-    await occ.getByRole('listitem').filter({ hasText: 'Phone' }).getByRole('button', { name: 'Link' }).click();
+    await occ
+      .getByRole('listitem')
+      .filter({ hasText: 'Phone' })
+      .getByRole('button', { name: 'Link' })
+      .click();
     await expect(upcoming.getByRole('listitem').filter({ hasText: 'Phone' })).toHaveCount(0);
     // linked manually: nothing lands in needs review
     await expect(page.getByText(/Needs review \([1-9]/)).toBeHidden();

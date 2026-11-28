@@ -17,7 +17,13 @@ type JobConfig = Pick<
 >;
 
 /** True when the job never ran for this user or its interval has elapsed. */
-async function isDue(db: Db, name: JobName, userId: string, intervalHours: number, now: Date): Promise<boolean> {
+async function isDue(
+  db: Db,
+  name: JobName,
+  userId: string,
+  intervalHours: number,
+  now: Date,
+): Promise<boolean> {
   const [row] = await db
     .select({ last: jobState.lastRunAt })
     .from(jobState)
@@ -31,7 +37,10 @@ async function markRun(db: Db, name: JobName, userId: string, now: Date): Promis
   await db
     .insert(jobState)
     .values({ name, userId, lastRunAt: at })
-    .onConflictDoUpdate({ target: [jobState.name, jobState.userId], set: { lastRunAt: at, updatedAt: at } });
+    .onConflictDoUpdate({
+      target: [jobState.name, jobState.userId],
+      set: { lastRunAt: at, updatedAt: at },
+    });
 }
 
 export interface JobRun {
@@ -46,7 +55,11 @@ export interface JobRun {
  * A failure for one user never blocks the others, and the run is only marked after success,
  * so a provider outage is retried on the next tick rather than locking the day out.
  */
-export async function runFxRefreshJob(db: Db, config: JobConfig, now: Date = new Date()): Promise<JobRun> {
+export async function runFxRefreshJob(
+  db: Db,
+  config: JobConfig,
+  now: Date = new Date(),
+): Promise<JobRun> {
   const out: JobRun = { refreshed: [], skipped: [], failed: [] };
   for (const u of await db.select({ id: users.id }).from(users)) {
     try {
@@ -65,7 +78,11 @@ export async function runFxRefreshJob(db: Db, config: JobConfig, now: Date = new
 }
 
 /** Scheduled price refresh for provider-backed instruments (Yahoo / CoinGecko), same cadence model as FX. */
-export async function runPriceRefreshJob(db: Db, config: JobConfig, now: Date = new Date()): Promise<JobRun> {
+export async function runPriceRefreshJob(
+  db: Db,
+  config: JobConfig,
+  now: Date = new Date(),
+): Promise<JobRun> {
   const out: JobRun = { refreshed: [], skipped: [], failed: [] };
   for (const u of await db.select({ id: users.id }).from(users)) {
     try {
@@ -74,7 +91,11 @@ export async function runPriceRefreshJob(db: Db, config: JobConfig, now: Date = 
         continue;
       }
       const flags = await getProviderSettings(db, config, u.id);
-      await refreshPrices(db, { PRICE_YAHOO_ENABLED: flags.priceYahoo, PRICE_COINGECKO_ENABLED: flags.priceCoingecko }, u.id);
+      await refreshPrices(
+        db,
+        { PRICE_YAHOO_ENABLED: flags.priceYahoo, PRICE_COINGECKO_ENABLED: flags.priceCoingecko },
+        u.id,
+      );
       await markRun(db, 'price_refresh', u.id, now);
       out.refreshed.push(u.id);
     } catch (e) {

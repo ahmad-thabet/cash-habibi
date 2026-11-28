@@ -6,7 +6,13 @@ import { HttpError } from '../problem.js';
 
 export type AccountRow = typeof accounts.$inferSelect;
 
-export const MANUAL_TYPES = new Set(['property', 'vehicle', 'precious_metal', 'other_asset', 'other_liability']);
+export const MANUAL_TYPES = new Set([
+  'property',
+  'vehicle',
+  'precious_metal',
+  'other_asset',
+  'other_liability',
+]);
 export const BROKERAGE_TYPES = new Set(['brokerage', 'crypto']);
 
 export const defaultValuationMode = (type: string): 'transactions' | 'manual' =>
@@ -32,7 +38,10 @@ export function accountDto(a: AccountRow) {
 }
 
 export async function getAccount(db: Db, userId: string, id: string): Promise<AccountRow> {
-  const [a] = await db.select().from(accounts).where(and(eq(accounts.id, id), eq(accounts.userId, userId)));
+  const [a] = await db
+    .select()
+    .from(accounts)
+    .where(and(eq(accounts.id, id), eq(accounts.userId, userId)));
   if (!a) throw new HttpError(404, 'Account not found');
   return a;
 }
@@ -59,10 +68,20 @@ export interface CreateAccountInput {
   notes?: string | null | undefined;
 }
 
-export async function createAccount(db: Db, userId: string, input: CreateAccountInput): Promise<AccountRow> {
-  const cur = await db.select({ c: currencies.code }).from(currencies).where(eq(currencies.code, input.currency));
+export async function createAccount(
+  db: Db,
+  userId: string,
+  input: CreateAccountInput,
+): Promise<AccountRow> {
+  const cur = await db
+    .select({ c: currencies.code })
+    .from(currencies)
+    .where(eq(currencies.code, input.currency));
   if (cur.length === 0) throw new HttpError(422, `Unknown currency: ${input.currency}`);
-  const dup = await db.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.userId, userId), eq(accounts.name, input.name)));
+  const dup = await db
+    .select({ id: accounts.id })
+    .from(accounts)
+    .where(and(eq(accounts.userId, userId), eq(accounts.name, input.name)));
   if (dup.length > 0) throw new HttpError(409, 'An account with this name already exists');
   const [row] = await db
     .insert(accounts)
@@ -122,14 +141,27 @@ export async function accountBalance(
     from transactions
     where account_id = ${account.id} and deleted_at is null and posted_date <= ${asOf}
       ${clearedOnly ? sql`and status in ('cleared', 'reconciled')` : sql``}`);
-  return { ...base, mode: 'transactions', balance: r.rows[0]?.total ?? account.openingBalance.toString() };
+  return {
+    ...base,
+    mode: 'transactions',
+    balance: r.rows[0]?.total ?? account.openingBalance.toString(),
+  };
 }
 
-export async function listAccounts(db: Db, userId: string, includeArchived: boolean): Promise<AccountRow[]> {
+export async function listAccounts(
+  db: Db,
+  userId: string,
+  includeArchived: boolean,
+): Promise<AccountRow[]> {
   return db
     .select()
     .from(accounts)
-    .where(and(eq(accounts.userId, userId), includeArchived ? undefined : eq(accounts.isArchived, false)))
+    .where(
+      and(
+        eq(accounts.userId, userId),
+        includeArchived ? undefined : eq(accounts.isArchived, false),
+      ),
+    )
     .orderBy(asc(accounts.sortOrder), asc(accounts.name));
 }
 
@@ -139,10 +171,18 @@ export async function addValuation(
   account: AccountRow,
   input: { valuedOn: string; value: bigint; notes?: string | null | undefined },
 ) {
-  if (account.valuationMode !== 'manual') throw new HttpError(409, 'Valuations only apply to manual-mode accounts');
+  if (account.valuationMode !== 'manual')
+    throw new HttpError(409, 'Valuations only apply to manual-mode accounts');
   const [row] = await db
     .insert(valuations)
-    .values({ id: uuidv7(), userId, accountId: account.id, valuedOn: input.valuedOn, value: input.value, notes: input.notes ?? null })
+    .values({
+      id: uuidv7(),
+      userId,
+      accountId: account.id,
+      valuedOn: input.valuedOn,
+      value: input.value,
+      notes: input.notes ?? null,
+    })
     .onConflictDoUpdate({
       target: [valuations.accountId, valuations.valuedOn],
       set: { value: input.value, notes: input.notes ?? null, updatedAt: new Date().toISOString() },
@@ -152,6 +192,9 @@ export async function addValuation(
 }
 
 export async function listValuations(db: Db, accountId: string) {
-  return db.select().from(valuations).where(eq(valuations.accountId, accountId)).orderBy(sql`${valuations.valuedOn} desc`);
+  return db
+    .select()
+    .from(valuations)
+    .where(eq(valuations.accountId, accountId))
+    .orderBy(sql`${valuations.valuedOn} desc`);
 }
-

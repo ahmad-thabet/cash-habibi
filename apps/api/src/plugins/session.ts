@@ -25,25 +25,27 @@ export const csrfSecret = (req: FastifyRequest): string | undefined =>
   req.cookies[SESSION_COOKIE] ?? req.cookies[ANON_CSRF_COOKIE];
 
 /** Loads the session user and enforces CSRF on state-changing methods, for every route. */
-export const sessionPlugin = fp<{ database: Database }>(async (app: FastifyInstance, { database }) => {
-  app.addHook('preHandler', async (req) => {
-    const token = req.cookies[SESSION_COOKIE];
-    if (token) {
-      const user = await findSessionUser(database.db, token);
-      if (user) {
-        req.user = user;
-        req.sessionToken = token;
+export const sessionPlugin = fp<{ database: Database }>(
+  async (app: FastifyInstance, { database }) => {
+    app.addHook('preHandler', async (req) => {
+      const token = req.cookies[SESSION_COOKIE];
+      if (token) {
+        const user = await findSessionUser(database.db, token);
+        if (user) {
+          req.user = user;
+          req.sessionToken = token;
+        }
       }
-    }
-    if (!SAFE.has(req.method)) {
-      const secret = csrfSecret(req);
-      const header = req.headers['x-csrf-token'];
-      if (!secret || typeof header !== 'string' || !safeEqual(header, csrfFor(secret))) {
-        throw new HttpError(403, 'Missing or invalid CSRF token');
+      if (!SAFE.has(req.method)) {
+        const secret = csrfSecret(req);
+        const header = req.headers['x-csrf-token'];
+        if (!secret || typeof header !== 'string' || !safeEqual(header, csrfFor(secret))) {
+          throw new HttpError(403, 'Missing or invalid CSRF token');
+        }
       }
-    }
-  });
-});
+    });
+  },
+);
 
 export function requireUser(req: FastifyRequest): UserRow {
   if (!req.user) throw new HttpError(401, 'Authentication required');

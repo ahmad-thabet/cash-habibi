@@ -6,7 +6,21 @@ import { formatMinor, parseMajor } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { useAccounts, useCurrencies, useDigits } from './data';
 
-const TYPES = ['cash', 'checking', 'savings', 'credit_card', 'brokerage', 'crypto', 'loan', 'mortgage', 'property', 'vehicle', 'precious_metal', 'other_asset', 'other_liability'];
+const TYPES = [
+  'cash',
+  'checking',
+  'savings',
+  'credit_card',
+  'brokerage',
+  'crypto',
+  'loan',
+  'mortgage',
+  'property',
+  'vehicle',
+  'precious_metal',
+  'other_asset',
+  'other_liability',
+];
 
 export function AccountsPage() {
   const { t } = useTranslation();
@@ -18,11 +32,16 @@ export function AccountsPage() {
   const [type, setType] = useState('checking');
   const create = useMutation({
     mutationFn: (b: unknown) => api('POST', '/accounts', b),
-    onSuccess: async () => { setError(null); await qc.invalidateQueries({ queryKey: ['accounts'] }); await qc.invalidateQueries({ queryKey: ['dashboard'] }); },
+    onSuccess: async () => {
+      setError(null);
+      await qc.invalidateQueries({ queryKey: ['accounts'] });
+      await qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('failed')),
   });
   const archive = useMutation({
-    mutationFn: (v: { id: string; isArchived: boolean }) => api('PATCH', `/accounts/${v.id}`, { isArchived: v.isArchived }),
+    mutationFn: (v: { id: string; isArchived: boolean }) =>
+      api('PATCH', `/accounts/${v.id}`, { isArchived: v.isArchived }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['accounts'] }),
   });
 
@@ -32,44 +51,94 @@ export function AccountsPage() {
     const currency = String(f.get('currency'));
     const opening = parseMajor(String(f.get('openingBalance') || '0'), digits(currency));
     if (opening === null) return setError(t('openingBalanceInvalid', { digits: digits(currency) }));
-    create.mutate({ name: f.get('name'), type, currency, openingBalance: opening, openingDate: f.get('openingDate') });
+    create.mutate({
+      name: f.get('name'),
+      type,
+      currency,
+      openingBalance: opening,
+      openingDate: f.get('openingDate'),
+    });
   };
 
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-bold text-fg">{t('accountsTitle')}</h1>
-      {accounts.isPending ? <p className="text-faint">{t('loadingEllipsis')}</p> : (
+      {accounts.isPending ? (
+        <p className="text-faint">{t('loadingEllipsis')}</p>
+      ) : (
         <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
-          {(accounts.data ?? []).map((a) => <AccountRow key={a.id} a={a} onArchive={() => archive.mutate({ id: a.id, isArchived: !a.isArchived })} />)}
+          {(accounts.data ?? []).map((a) => (
+            <AccountRow
+              key={a.id}
+              a={a}
+              onArchive={() => archive.mutate({ id: a.id, isArchived: !a.isArchived })}
+            />
+          ))}
           {accounts.data?.length === 0 && <li className="p-4 text-faint">{t('noAccounts')}</li>}
         </ul>
       )}
       <form onSubmit={submit} className={`${panelClass} space-y-3`}>
         <h2 className="font-semibold text-fg">{t('addAccount')}</h2>
         <Field label={t('name')} name="name" required maxLength={100} />
-        <label className="block text-sm font-medium text-sub">{t('type')}
+        <label className="block text-sm font-medium text-sub">
+          {t('type')}
           <select value={type} onChange={(e) => setType(e.target.value)} className={inputClass}>
-            {TYPES.map((ty) => <option key={ty} value={ty}>{t(`accType_${ty}`)}</option>)}
+            {TYPES.map((ty) => (
+              <option key={ty} value={ty}>
+                {t(`accType_${ty}`)}
+              </option>
+            ))}
           </select>
         </label>
-        <label className="block text-sm font-medium text-sub">{t('currency')}
+        <label className="block text-sm font-medium text-sub">
+          {t('currency')}
           <select name="currency" defaultValue="JOD" className={inputClass}>
-            {(currencies.data ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} {c.name}</option>)}
+            {(currencies.data ?? []).map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.code} {c.name}
+              </option>
+            ))}
           </select>
         </label>
-        <Field label={t('openingBalance')} name="openingBalance" inputMode="decimal" defaultValue="0" />
-        <Field label={t('openingDate')} name="openingDate" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
-        {error && <p role="alert" className="text-sm text-crit">{error}</p>}
-        <button className={buttonClass} disabled={create.isPending}>{t('addAccount')}</button>
+        <Field
+          label={t('openingBalance')}
+          name="openingBalance"
+          inputMode="decimal"
+          defaultValue="0"
+        />
+        <Field
+          label={t('openingDate')}
+          name="openingDate"
+          type="date"
+          required
+          defaultValue={new Date().toISOString().slice(0, 10)}
+        />
+        {error && (
+          <p role="alert" className="text-sm text-crit">
+            {error}
+          </p>
+        )}
+        <button className={buttonClass} disabled={create.isPending}>
+          {t('addAccount')}
+        </button>
       </form>
     </div>
   );
 }
 
-function AccountRow({ a, onArchive }: { a: { id: string; name: string; type: string; currency: string; isArchived: boolean }; onArchive: () => void }) {
+function AccountRow({
+  a,
+  onArchive,
+}: {
+  a: { id: string; name: string; type: string; currency: string; isArchived: boolean };
+  onArchive: () => void;
+}) {
   const { t } = useTranslation();
   const digits = useDigits();
-  const bal = useQuery({ queryKey: ['balance', a.id], queryFn: () => api<{ balance: string | null }>('GET', `/accounts/${a.id}/balance`) });
+  const bal = useQuery({
+    queryKey: ['balance', a.id],
+    queryFn: () => api<{ balance: string | null }>('GET', `/accounts/${a.id}/balance`),
+  });
   return (
     <li className="flex items-center justify-between gap-3 p-4 transition hover:bg-white/[0.02]">
       <div className="flex items-center gap-3">
@@ -77,13 +146,24 @@ function AccountRow({ a, onArchive }: { a: { id: string; name: string; type: str
           {a.currency.slice(0, 1)}
         </span>
         <div>
-          <div className={a.isArchived ? 'text-faint line-through' : 'font-medium text-fg'}>{a.name}</div>
-          <div className="text-xs text-faint">{t(`accType_${a.type}`)} · {a.currency}</div>
+          <div className={a.isArchived ? 'text-faint line-through' : 'font-medium text-fg'}>
+            {a.name}
+          </div>
+          <div className="text-xs text-faint">
+            {t(`accType_${a.type}`)} · {a.currency}
+          </div>
         </div>
       </div>
       <div className="flex items-center gap-3">
-        <span className="font-mono tabular-nums text-fg">{bal.data?.balance == null ? t('na') : formatMinor(bal.data.balance, digits(a.currency))}</span>
-        <button onClick={onArchive} className="text-xs text-faint underline decoration-faint underline-offset-2 transition hover:text-fg">{a.isArchived ? t('restore') : t('archive')}</button>
+        <span className="font-mono tabular-nums text-fg">
+          {bal.data?.balance == null ? t('na') : formatMinor(bal.data.balance, digits(a.currency))}
+        </span>
+        <button
+          onClick={onArchive}
+          className="text-xs text-faint underline decoration-faint underline-offset-2 transition hover:text-fg"
+        >
+          {a.isArchived ? t('restore') : t('archive')}
+        </button>
       </div>
     </li>
   );

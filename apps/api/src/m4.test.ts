@@ -10,13 +10,29 @@ const API = '/api/v1';
 const today = todayIn('Asia/Amman');
 
 async function setup(e: TestEnv, cl: ReturnType<typeof client>, email: string) {
-  expect((await cl.req('POST', `${API}/auth/setup`, { email, password: 'correct horse battery', displayName: 'I', baseCurrency: 'JOD', timezone: 'Asia/Amman' })).statusCode).toBe(201);
+  expect(
+    (
+      await cl.req('POST', `${API}/auth/setup`, {
+        email,
+        password: 'correct horse battery',
+        displayName: 'I',
+        baseCurrency: 'JOD',
+        timezone: 'Asia/Amman',
+      })
+    ).statusCode,
+  ).toBe(201);
 }
 beforeAll(async () => {
   env = await createTestEnv();
   c = client(env.app);
   await setup(env, c, 'm4@example.com');
-  acc = await post(`${API}/accounts`, { name: 'Bank', type: 'checking', currency: 'JOD', openingBalance: '0', openingDate: '2026-01-01' });
+  acc = await post(`${API}/accounts`, {
+    name: 'Bank',
+    type: 'checking',
+    currency: 'JOD',
+    openingBalance: '0',
+    openingDate: '2026-01-01',
+  });
 });
 afterAll(async () => env.close());
 
@@ -25,26 +41,49 @@ async function post(url: string, body?: unknown, status = 201) {
   expect(r.statusCode, r.body).toBe(status);
   return r.json();
 }
-const get = async (url: string) => (await c.req('GET', `${API}${url}`, undefined, { csrf: false })).json();
+const get = async (url: string) =>
+  (await c.req('GET', `${API}${url}`, undefined, { csrf: false })).json();
 
 async function upload(file: string, fields: Record<string, string>, filename = 'statement.csv') {
   const boundary = '----t' + Math.random().toString(16).slice(2);
   const parts: string[] = [];
-  for (const [k, v] of Object.entries(fields)) parts.push(`--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`);
-  parts.push(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: text/csv\r\n\r\n${file}\r\n--${boundary}--\r\n`);
+  for (const [k, v] of Object.entries(fields))
+    parts.push(`--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`);
+  parts.push(
+    `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: text/csv\r\n\r\n${file}\r\n--${boundary}--\r\n`,
+  );
   const token = await c.csrf();
   return env.app.inject({
-    method: 'POST', url: `${API}/imports/preview`, payload: Buffer.from(parts.join(''), 'utf8'),
-    headers: { 'content-type': `multipart/form-data; boundary=${boundary}`, 'x-csrf-token': token, cookie: [...c.cookies].map(([k, v]) => `${k}=${v}`).join('; ') },
+    method: 'POST',
+    url: `${API}/imports/preview`,
+    payload: Buffer.from(parts.join(''), 'utf8'),
+    headers: {
+      'content-type': `multipart/form-data; boundary=${boundary}`,
+      'x-csrf-token': token,
+      cookie: [...c.cookies].map(([k, v]) => `${k}=${v}`).join('; '),
+    },
   });
 }
 
-const mapping = { hasHeader: true, dateColumn: 'Date', dateFormat: 'DD/MM/YYYY', descriptionColumn: 'Details', externalIdColumn: 'Ref', amountColumn: 'Amount', decimalSeparator: '.', thousandsSeparator: ',' };
+const mapping = {
+  hasHeader: true,
+  dateColumn: 'Date',
+  dateFormat: 'DD/MM/YYYY',
+  descriptionColumn: 'Details',
+  externalIdColumn: 'Ref',
+  amountColumn: 'Amount',
+  decimalSeparator: '.',
+  thousandsSeparator: ',',
+};
 const snapshot = async () => {
   const q = (sql: string) => env.database.pool.query(sql).then((r) => r.rows);
   return {
-    tx: await q('select id, amount::text, posted_date::text, description, external_id, deleted_at from transactions order by id'),
-    occ: await q('select id, status, transaction_id, paid_on::text, actual_amount::text, matched_by, needs_review from payment_occurrences order by id'),
+    tx: await q(
+      'select id, amount::text, posted_date::text, description, external_id, deleted_at from transactions order by id',
+    ),
+    occ: await q(
+      'select id, status, transaction_id, paid_on::text, actual_amount::text, matched_by, needs_review from payment_occurrences order by id',
+    ),
   };
 };
 
@@ -72,23 +111,43 @@ describe('import: parsing, dedupe, commit, revert', () => {
     expect(j.summary).toEqual({ rowsTotal: 6, willImport: 3, duplicates: 0, errors: 3 });
     expect(j.rows[0]).toMatchObject({ postedDate: '2026-02-03', amount: '-12500', status: 'ok' });
     expect(j.rows[1].amount).toBe('1000000');
-    expect(j.rows.filter((r: { status: string }) => r.status === 'error').map((r: { line: number }) => r.line)).toEqual([4, 5, 6]);
+    expect(
+      j.rows
+        .filter((r: { status: string }) => r.status === 'error')
+        .map((r: { line: number }) => r.line),
+    ).toEqual([4, 5, 6]);
     expect(await snapshot()).toEqual(before);
   });
 
   it('commit imports once, rejects a second commit and a re-upload; revert restores the DB exactly', async () => {
-    const rule = await post(`${API}/scheduled-payments`, { name: 'Groceries', direction: 'expense', amount: '20250', currency: 'JOD', frequency: 'once', startDate: '2026-02-06', accountId: acc.id });
+    const rule = await post(`${API}/scheduled-payments`, {
+      name: 'Groceries',
+      direction: 'expense',
+      amount: '20250',
+      currency: 'JOD',
+      frequency: 'once',
+      startDate: '2026-02-06',
+      accountId: acc.id,
+    });
     const occ = (await get(`/occurrences?scheduledPaymentId=${rule.id}`))[0];
     expect(occ).toBeTruthy();
     const before = await snapshot();
     const prev = (await upload(FILE1, { accountId: acc.id, profileId: profile.id })).json();
     const done = await post(`${API}/imports/${prev.batch.id}/commit`, undefined, 200);
-    expect(done).toMatchObject({ imported: 3, autoMatched: 1, batch: { status: 'committed', rowsImported: 3 } });
-    expect((await get(`/accounts/${acc.id}/balance`)).balance).toBe(String(-12500 + 1000000 - 20250));
+    expect(done).toMatchObject({
+      imported: 3,
+      autoMatched: 1,
+      batch: { status: 'committed', rowsImported: 3 },
+    });
+    expect((await get(`/accounts/${acc.id}/balance`)).balance).toBe(
+      String(-12500 + 1000000 - 20250),
+    );
     const linked = await get(`/occurrences/${occ.id}`);
     expect(linked).toMatchObject({ status: 'paid', matchedBy: 'auto', needsReview: true });
     await post(`${API}/imports/${prev.batch.id}/commit`, undefined, 409);
-    expect((await upload(FILE1, { accountId: acc.id, profileId: profile.id })).statusCode).toBe(409);
+    expect((await upload(FILE1, { accountId: acc.id, profileId: profile.id })).statusCode).toBe(
+      409,
+    );
 
     const rev = await post(`${API}/imports/${prev.batch.id}/revert`, undefined, 200);
     expect(rev.removed).toBe(3);
@@ -103,7 +162,12 @@ describe('import: parsing, dedupe, commit, revert', () => {
 
   it('flags duplicates by external id and by hash, keeps real repeats', async () => {
     // external id R1 already imported (previous test); a manual tx matches by hash
-    await post(`${API}/transactions`, { accountId: acc.id, amount: '-3000', postedDate: '2026-03-01', description: 'Taxi' });
+    await post(`${API}/transactions`, {
+      accountId: acc.id,
+      amount: '-3000',
+      postedDate: '2026-03-01',
+      description: 'Taxi',
+    });
     const f = [
       'Date,Details,Ref,Amount',
       '01/03/2026,Different text,R1,-5.000', // external id duplicate
@@ -112,34 +176,85 @@ describe('import: parsing, dedupe, commit, revert', () => {
       '02/03/2026,Coffee,,-1.000',
     ].join('\n');
     const res = (await upload(f, { accountId: acc.id, profileId: profile.id })).json();
-    expect(res.rows.map((r: { status: string }) => r.status)).toEqual(['duplicate', 'duplicate', 'ok', 'ok']);
+    expect(res.rows.map((r: { status: string }) => r.status)).toEqual([
+      'duplicate',
+      'duplicate',
+      'ok',
+      'ok',
+    ]);
     await post(`${API}/imports/${res.batch.id}/commit`, undefined, 200);
     // a later file with three identical coffees: two already exist, so only one is new
-    const f2 = ['Date,Details,Ref,Amount', '02/03/2026,Coffee,,-1.000', '02/03/2026,Coffee,,-1.000', '02/03/2026,Coffee,,-1.000'].join('\n');
+    const f2 = [
+      'Date,Details,Ref,Amount',
+      '02/03/2026,Coffee,,-1.000',
+      '02/03/2026,Coffee,,-1.000',
+      '02/03/2026,Coffee,,-1.000',
+    ].join('\n');
     const r2 = (await upload(f2, { accountId: acc.id, profileId: profile.id })).json();
-    expect(r2.rows.map((r: { status: string }) => r.status)).toEqual(['duplicate', 'duplicate', 'ok']);
+    expect(r2.rows.map((r: { status: string }) => r.status)).toEqual([
+      'duplicate',
+      'duplicate',
+      'ok',
+    ]);
   });
 
   it('supports debit/credit columns, inverted signs, skipped preamble rows and semicolons', async () => {
-    const m = { delimiter: ';', skipRows: 2, hasHeader: true, dateColumn: 'D', dateFormat: 'YYYY-MM-DD', descriptionColumn: 'T', debitColumn: 'Out', creditColumn: 'In', decimalSeparator: ',', thousandsSeparator: '.' };
-    const f = ['Bank statement;;;', 'Account 123;;;', 'D;T;Out;In', '2026-04-01;Rent;1.500,000;', '2026-04-02;Refund;;12,500'].join('\n');
+    const m = {
+      delimiter: ';',
+      skipRows: 2,
+      hasHeader: true,
+      dateColumn: 'D',
+      dateFormat: 'YYYY-MM-DD',
+      descriptionColumn: 'T',
+      debitColumn: 'Out',
+      creditColumn: 'In',
+      decimalSeparator: ',',
+      thousandsSeparator: '.',
+    };
+    const f = [
+      'Bank statement;;;',
+      'Account 123;;;',
+      'D;T;Out;In',
+      '2026-04-01;Rent;1.500,000;',
+      '2026-04-02;Refund;;12,500',
+    ].join('\n');
     const res = (await upload(f, { accountId: acc.id, mapping: JSON.stringify(m) })).json();
     expect(res.rows.map((r: { amount: string }) => r.amount)).toEqual(['-1500000', '12500']);
     const inv = { ...mapping, amountColumn: 'Amount', signRule: 'inverted' };
-    const r2 = (await upload('Date,Details,Ref,Amount\n01/04/2026,Card purchase,,5.000', { accountId: acc.id, mapping: JSON.stringify(inv) })).json();
+    const r2 = (
+      await upload('Date,Details,Ref,Amount\n01/04/2026,Card purchase,,5.000', {
+        accountId: acc.id,
+        mapping: JSON.stringify(inv),
+      })
+    ).json();
     expect(r2.rows[0].amount).toBe('-5000');
   });
 
   it('reads a baseline OFX file', async () => {
-    const ofx = '<OFX><CURDEF>JOD<BANKTRANLIST><STMTTRN><DTPOSTED>20260501<TRNAMT>-7.500<FITID>OFX1<NAME>Pharmacy</STMTTRN></BANKTRANLIST></OFX>';
+    const ofx =
+      '<OFX><CURDEF>JOD<BANKTRANLIST><STMTTRN><DTPOSTED>20260501<TRNAMT>-7.500<FITID>OFX1<NAME>Pharmacy</STMTTRN></BANKTRANLIST></OFX>';
     const prof = await post(`${API}/import-profiles`, { name: 'OFX', format: 'ofx', mapping: {} });
     const res = (await upload(ofx, { accountId: acc.id, profileId: prof.id }, 'a.ofx')).json();
-    expect(res.rows).toEqual([expect.objectContaining({ postedDate: '2026-05-01', amount: '-7500', externalId: 'OFX1', status: 'ok' })]);
+    expect(res.rows).toEqual([
+      expect.objectContaining({
+        postedDate: '2026-05-01',
+        amount: '-7500',
+        externalId: 'OFX1',
+        status: 'ok',
+      }),
+    ]);
   });
 
   it('rejects bad input', async () => {
     expect((await upload('', { accountId: acc.id, profileId: profile.id })).statusCode).toBe(422);
-    expect((await upload('a,b\n1,2', { accountId: acc.id, mapping: JSON.stringify({ dateColumn: 'Nope', amountColumn: 'x' }) })).statusCode).toBe(422);
+    expect(
+      (
+        await upload('a,b\n1,2', {
+          accountId: acc.id,
+          mapping: JSON.stringify({ dateColumn: 'Nope', amountColumn: 'x' }),
+        })
+      ).statusCode,
+    ).toBe(422);
     expect((await upload('a,b\n1,2', { profileId: profile.id })).statusCode).toBe(422);
     const r = await c.req('POST', `${API}/imports/preview`, {});
     expect(r.statusCode).toBe(415);
@@ -149,17 +264,60 @@ describe('import: parsing, dedupe, commit, revert', () => {
 describe('export', () => {
   it('JSON export round-trips into a fresh database with no diff', async () => {
     // some variety: transfer, split, tag, valuation, manual fx rate
-    const usd = await post(`${API}/accounts`, { name: 'USD', type: 'savings', currency: 'USD', openingBalance: '0', openingDate: '2026-01-01' });
-    await post(`${API}/transfers`, { fromAccountId: acc.id, toAccountId: usd.id, postedDate: '2026-06-01', outAmount: '10000', inAmount: '141', fxRate: '0.141', feeAmount: '100' });
+    const usd = await post(`${API}/accounts`, {
+      name: 'USD',
+      type: 'savings',
+      currency: 'USD',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    });
+    await post(`${API}/transfers`, {
+      fromAccountId: acc.id,
+      toAccountId: usd.id,
+      postedDate: '2026-06-01',
+      outAmount: '10000',
+      inAmount: '141',
+      fxRate: '0.141',
+      feeAmount: '100',
+    });
     const cats = (await get('/categories')).filter((x: { kind: string }) => x.kind === 'expense');
     const tag = await post(`${API}/tags`, { name: 'trip' });
-    await post(`${API}/transactions`, { accountId: acc.id, amount: '-1000', postedDate: '2026-06-02', tagIds: [tag.id], splits: [{ categoryId: cats[0].id, amount: '-400' }, { categoryId: cats[1].id, amount: '-600' }] });
-    const house = await post(`${API}/accounts`, { name: 'House', type: 'property', currency: 'JOD', openingBalance: '0', openingDate: '2026-01-01' });
-    await post(`${API}/accounts/${house.id}/valuations`, { valuedOn: '2026-06-01', value: '90000000' });
+    await post(`${API}/transactions`, {
+      accountId: acc.id,
+      amount: '-1000',
+      postedDate: '2026-06-02',
+      tagIds: [tag.id],
+      splits: [
+        { categoryId: cats[0].id, amount: '-400' },
+        { categoryId: cats[1].id, amount: '-600' },
+      ],
+    });
+    const house = await post(`${API}/accounts`, {
+      name: 'House',
+      type: 'property',
+      currency: 'JOD',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    });
+    await post(`${API}/accounts/${house.id}/valuations`, {
+      valuedOn: '2026-06-01',
+      value: '90000000',
+    });
     await c.req('PUT', `${API}/fx/rates`, { currency: 'ILS', date: '2026-06-01', perUsd: '3.6' });
-    await post(`${API}/scheduled-payments`, { name: 'Rent', direction: 'expense', amount: '50000', currency: 'JOD', frequency: 'monthly', startDate: addDays(today, 3), accountId: acc.id });
+    await post(`${API}/scheduled-payments`, {
+      name: 'Rent',
+      direction: 'expense',
+      amount: '50000',
+      currency: 'JOD',
+      frequency: 'monthly',
+      startDate: addDays(today, 3),
+      accountId: acc.id,
+    });
 
-    const docA = await exportJson(env.database.db, (await env.database.pool.query('select id from users')).rows[0].id);
+    const docA = await exportJson(
+      env.database.db,
+      (await env.database.pool.query('select id from users')).rows[0].id,
+    );
     expect(docA.version).toBe(1);
     expect(docA.tables.transactions!.length).toBeGreaterThan(5);
     expect(JSON.stringify(docA)).not.toContain('password');
@@ -176,7 +334,11 @@ describe('export', () => {
       await restoreJson(b.database.db, userB, JSON.parse(JSON.stringify(docB)));
       expect(await exportJson(b.database.db, userB)).toEqual(docA);
       // the restored data is usable: balances match
-      expect((await cb.req('GET', `${API}/accounts/${acc.id}/balance`, undefined, { csrf: false })).json().balance).toBe((await get(`/accounts/${acc.id}/balance`)).balance);
+      expect(
+        (
+          await cb.req('GET', `${API}/accounts/${acc.id}/balance`, undefined, { csrf: false })
+        ).json().balance,
+      ).toBe((await get(`/accounts/${acc.id}/balance`)).balance);
     } finally {
       await b.close();
     }
@@ -186,20 +348,41 @@ describe('export', () => {
     const j = await c.req('GET', `${API}/export/json`, undefined, { csrf: false });
     expect(j.statusCode).toBe(200);
     expect(j.json().version).toBe(1);
-    await post(`${API}/transactions`, { accountId: acc.id, amount: '-100', postedDate: '2026-07-01', description: '=HYPERLINK("http://evil")' });
-    const csv = await c.req('GET', `${API}/export/csv?resource=transactions`, undefined, { csrf: false });
+    await post(`${API}/transactions`, {
+      accountId: acc.id,
+      amount: '-100',
+      postedDate: '2026-07-01',
+      description: '=HYPERLINK("http://evil")',
+    });
+    const csv = await c.req('GET', `${API}/export/csv?resource=transactions`, undefined, {
+      csrf: false,
+    });
     expect(csv.statusCode).toBe(200);
     expect(csv.headers['content-type']).toContain('text/csv');
     expect(csv.body.split('\r\n')[0]).toContain('posted_date');
     expect(csv.body).toContain(`"'=HYPERLINK(""http://evil"")"`);
-    for (const resource of ['accounts', 'scheduled_payments', 'investment_events', 'net_worth_snapshots']) {
-      expect((await c.req('GET', `${API}/export/csv?resource=${resource}`, undefined, { csrf: false })).statusCode, resource).toBe(200);
+    for (const resource of [
+      'accounts',
+      'scheduled_payments',
+      'investment_events',
+      'net_worth_snapshots',
+    ]) {
+      expect(
+        (await c.req('GET', `${API}/export/csv?resource=${resource}`, undefined, { csrf: false }))
+          .statusCode,
+        resource,
+      ).toBe(200);
     }
-    expect((await c.req('GET', `${API}/export/csv?resource=users`, undefined, { csrf: false })).statusCode).toBe(400);
+    expect(
+      (await c.req('GET', `${API}/export/csv?resource=users`, undefined, { csrf: false }))
+        .statusCode,
+    ).toBe(400);
   });
 
   it('requires authentication', async () => {
     const anon = client(env.app);
-    expect((await anon.req('GET', `${API}/export/json`, undefined, { csrf: false })).statusCode).toBe(401);
+    expect(
+      (await anon.req('GET', `${API}/export/json`, undefined, { csrf: false })).statusCode,
+    ).toBe(401);
   });
 });

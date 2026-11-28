@@ -1053,13 +1053,24 @@ export const jobState = pgTable(
     name: text().notNull(),
     userId: uuid('user_id').notNull(),
     lastRunAt: timestamp('last_run_at', { withTimezone: true, mode: 'string' }).notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
-    foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: 'job_state_user_id_fkey' }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'job_state_user_id_fkey',
+    }).onDelete('cascade'),
     primaryKey({ columns: [table.name, table.userId], name: 'job_state_pkey' }),
-    check('job_state_name_check', sql`name = ANY (ARRAY['fx_refresh'::text, 'price_refresh'::text])`),
+    check(
+      'job_state_name_check',
+      sql`name = ANY (ARRAY['fx_refresh'::text, 'price_refresh'::text])`,
+    ),
   ],
 );
 
@@ -1070,11 +1081,19 @@ export const reminderLog = pgTable(
     occurrenceId: uuid('occurrence_id').notNull(),
     kind: text().notNull(),
     sentAt: timestamp('sent_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
-    foreignKey({ columns: [table.occurrenceId], foreignColumns: [paymentOccurrences.id], name: 'reminder_log_occurrence_id_fkey' }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.occurrenceId],
+      foreignColumns: [paymentOccurrences.id],
+      name: 'reminder_log_occurrence_id_fkey',
+    }).onDelete('cascade'),
     primaryKey({ columns: [table.occurrenceId, table.kind], name: 'reminder_log_pkey' }),
     check('reminder_log_kind_check', sql`kind = ANY (ARRAY['before'::text, 'due'::text])`),
   ],
@@ -1084,15 +1103,105 @@ export const reminderLog = pgTable(
 export const savedReports = pgTable(
   'saved_reports',
   {
-    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
     id: uuid().primaryKey().notNull(),
     userId: uuid('user_id').notNull(),
     name: text().notNull(),
     definition: jsonb().notNull(),
   },
   (table) => [
-    foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: 'saved_reports_user_id_fkey' }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'saved_reports_user_id_fkey',
+    }).onDelete('cascade'),
     unique('saved_reports_user_id_name_key').on(table.userId, table.name),
+  ],
+);
+
+/** People ledger: someone the user lends to, borrows from or gifts (family, friends). */
+export const counterparties = pgTable(
+  'counterparties',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    name: text().notNull(),
+    notes: text(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'counterparties_user_id_fkey',
+    }).onDelete('cascade'),
+    unique('counterparties_user_id_name_key').on(table.userId, table.name),
+  ],
+);
+
+/**
+ * One IOU event with a person. Kinds: lend / borrow open a debt; repay_sent / repay_received settle one;
+ * gift_sent / gift_received are record-keeping only and never move the balance.
+ */
+export const peopleEntries = pgTable(
+  'people_entries',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    counterpartyId: uuid('counterparty_id').notNull(),
+    kind: text().notNull(),
+    amount: bigint({ mode: 'bigint' }).notNull(),
+    currency: text().notNull(),
+    date: date().notNull(),
+    notes: text(),
+    transactionId: uuid('transaction_id'),
+  },
+  (table) => [
+    index('people_entries_counterparty_date').using(
+      'btree',
+      table.counterpartyId.asc().nullsLast(),
+      table.date.asc().nullsLast(),
+    ),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'people_entries_user_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.counterpartyId],
+      foreignColumns: [counterparties.id],
+      name: 'people_entries_counterparty_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.currency],
+      foreignColumns: [currencies.code],
+      name: 'people_entries_currency_fkey',
+    }),
+    foreignKey({
+      columns: [table.transactionId],
+      foreignColumns: [transactions.id],
+      name: 'people_entries_transaction_id_fkey',
+    }),
+    check(
+      'people_entries_kind_check',
+      sql`kind = ANY (ARRAY['lend'::text, 'borrow'::text, 'repay_sent'::text, 'repay_received'::text, 'gift_sent'::text, 'gift_received'::text])`,
+    ),
+    check('people_entries_amount_check', sql`amount > 0`),
   ],
 );

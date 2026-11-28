@@ -24,7 +24,12 @@ export function parseMajor(text: string, digits: number): string | null {
  * decimals, derived from the two minor-unit amounts. Rounded half away from zero; the API accepts the
  * pair when received = sent x rate within one minor unit, which this rounding always satisfies.
  */
-export function effectiveRate(outMinor: string, fromDigits: number, inMinor: string, toDigits: number): string {
+export function effectiveRate(
+  outMinor: string,
+  fromDigits: number,
+  inMinor: string,
+  toDigits: number,
+): string {
   const SCALE = 10n ** 10n;
   const num = BigInt(inMinor) * 10n ** BigInt(fromDigits) * SCALE;
   const den = BigInt(outMinor) * 10n ** BigInt(toDigits);

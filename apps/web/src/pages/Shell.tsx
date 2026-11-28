@@ -11,7 +11,16 @@ type WithVT = Document & { startViewTransition?: (cb: () => void) => void };
 
 function Icon({ d }: { d: string }) {
   return (
-    <svg viewBox="0 0 24 24" className="size-4.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg
+      viewBox="0 0 24 24"
+      className="size-4.5 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
       <path d={d} />
     </svg>
   );
@@ -21,10 +30,13 @@ const ICONS = {
   dashboard: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
   accounts: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h4',
   transactions: 'M7 10l-4 4 4 4M3 14h14M17 6l4 4-4 4M21 10H7',
-  scheduled: 'M8 2v4M16 2v4M3 8h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 12v4l2 2',
+  scheduled:
+    'M8 2v4M16 2v4M3 8h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 12v4l2 2',
   investments: 'M3 17l6-6 4 4 8-8M15 7h6v6',
   reports: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
-  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
+  people: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 14a7 7 0 0 0-7 7h14a7 7 0 0 0-7-7z',
+  settings:
+    'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
   import: 'M12 3v12M7 10l5 5 5-5M4 21h16',
 };
 
@@ -32,7 +44,15 @@ function Logo() {
   return (
     <Link to="/" className="flex items-center gap-3 px-2">
       <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand to-brand-deep shadow-lg shadow-brand/30">
-        <svg viewBox="0 0 24 24" className="size-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+        <svg
+          viewBox="0 0 24 24"
+          className="size-5 text-white"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          aria-hidden
+        >
           <path d="M5 19V9M10 19V5M15 19v-7M20 19H4" />
         </svg>
       </span>
@@ -65,7 +85,10 @@ export function Shell({ email }: { email: string }) {
   const [drawer, setDrawer] = useState(false);
   const [q, setQ] = useState('');
   const online = useOnline();
-  const dash = useQuery({ queryKey: ['dashboard'], queryFn: () => api<Dashboard>('GET', '/dashboard') });
+  const dash = useQuery({
+    queryKey: ['dashboard'],
+    queryFn: () => api<Dashboard>('GET', '/dashboard'),
+  });
   const attention = (dash.data?.needsReviewCount ?? 0) + (dash.data?.overdueCount ?? 0);
   const logout = useMutation({
     mutationFn: () => api<void>('POST', '/auth/logout'),
@@ -103,6 +126,7 @@ export function Shell({ email }: { email: string }) {
     { to: '/scheduled', label: t('navScheduled'), icon: ICONS.scheduled, badge: attention },
     { to: '/investments', label: t('navInvestments'), icon: ICONS.investments },
     { to: '/reports', label: t('navReports'), icon: ICONS.reports },
+    { to: '/people', label: t('navPeople'), icon: ICONS.people },
     { to: '/settings', label: t('navSettings'), icon: ICONS.settings },
     { to: '/import', label: t('navImport'), icon: ICONS.import },
   ];
@@ -139,7 +163,9 @@ export function Shell({ email }: { email: string }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-fg">{email}</p>
-          <p className="font-mono text-[10px] uppercase tracking-wider text-faint">{t('ownerRole')}</p>
+          <p className="font-mono text-[10px] uppercase tracking-wider text-faint">
+            {t('ownerRole')}
+          </p>
         </div>
         <button
           onClick={() => logout.mutate()}
@@ -147,7 +173,16 @@ export function Shell({ email }: { email: string }) {
           title={t('signOut')}
           className="rounded-lg border border-edge/60 p-2 text-dim transition hover:border-crit/60 hover:text-crit"
         >
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <svg
+            viewBox="0 0 24 24"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
           </svg>
         </button>
@@ -169,12 +204,26 @@ export function Shell({ email }: { email: string }) {
       {/* Mobile drawer */}
       {drawer ? (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setDrawer(false)} />
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={() => setDrawer(false)}
+          />
           <aside className="vt-nav absolute inset-y-0 start-0 flex w-[280px] flex-col border-e border-edge/40 bg-panel">
             <div className="flex items-center justify-between px-4 pb-2 pt-5">
               <Logo />
-              <button onClick={() => setDrawer(false)} aria-label={t('closeMenu')} className="rounded-lg p-2 text-dim hover:text-fg">
-                <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <button
+                onClick={() => setDrawer(false)}
+                aria-label={t('closeMenu')}
+                className="rounded-lg p-2 text-dim hover:text-fg"
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  className="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden
+                >
                   <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
                 </svg>
               </button>
@@ -194,13 +243,29 @@ export function Shell({ email }: { email: string }) {
               aria-label={t('openMenu')}
               className="rounded-lg border border-edge/60 p-2 text-dim transition hover:text-fg lg:hidden"
             >
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <svg
+                viewBox="0 0 24 24"
+                className="size-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden
+              >
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
             <form onSubmit={search} role="search" className="hidden sm:block">
               <div className="relative">
-                <svg viewBox="0 0 24 24" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <svg
+                  viewBox="0 0 24 24"
+                  className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden
+                >
                   <circle cx="11" cy="11" r="7" />
                   <path d="M20 20l-3.5-3.5" />
                 </svg>
@@ -215,25 +280,51 @@ export function Shell({ email }: { email: string }) {
             </form>
             {/* Light/dark toggle; the language lives in Settings now. */}
             <button
-              onClick={() => { const next: Theme = theme === 'dark' ? 'light' : 'dark'; setTheme(next); setThemeState(next); }}
+              onClick={() => {
+                const next: Theme = theme === 'dark' ? 'light' : 'dark';
+                setTheme(next);
+                setThemeState(next);
+              }}
               aria-label={t('themeToggle')}
               aria-pressed={theme === 'light'}
               className="rounded-lg border border-edge/60 p-2 text-dim transition hover:text-fg"
             >
               {theme === 'dark' ? (
-                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-                  <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  aria-hidden
+                >
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
                 </svg>
               ) : (
-                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
                   <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
                 </svg>
               )}
             </button>
           </div>
           <div className="flex items-center gap-4">
-            <span className={`hidden items-center gap-2 font-mono text-xs tracking-wider sm:flex ${online ? 'text-ok' : 'text-crit'}`}>
-              <span className={`inline-block size-1.5 rounded-full bg-current ${online ? '' : 'status-pulse'}`} />
+            <span
+              className={`hidden items-center gap-2 font-mono text-xs tracking-wider sm:flex ${online ? 'text-ok' : 'text-crit'}`}
+            >
+              <span
+                className={`inline-block size-1.5 rounded-full bg-current ${online ? '' : 'status-pulse'}`}
+              />
               {online ? t('statusLive') : t('statusOffline')}
             </span>
             <Link
@@ -242,10 +333,21 @@ export function Shell({ email }: { email: string }) {
               aria-label={t('notifications')}
               className="relative rounded-lg border border-edge/60 p-2 text-dim transition hover:text-fg"
             >
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <svg
+                viewBox="0 0 24 24"
+                className="size-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
                 <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />
               </svg>
-              {attention > 0 ? <span className="pulse-dot absolute -end-0.5 -top-0.5 size-2 rounded-full bg-brand" /> : null}
+              {attention > 0 ? (
+                <span className="pulse-dot absolute -end-0.5 -top-0.5 size-2 rounded-full bg-brand" />
+              ) : null}
             </Link>
           </div>
         </header>

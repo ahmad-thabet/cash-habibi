@@ -13,11 +13,14 @@ export const LANGS = { en: 'English', ar: 'العربية' } as const;
 export type Lang = keyof typeof LANGS;
 const KEY = 'ledger.lang';
 const initial = (): Lang => {
-  const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('lng');
+  const q =
+    typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('lng');
   if (q === 'ar' || q === 'en') return q;
   const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY);
   if (saved === 'ar' || saved === 'en') return saved;
-  return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('ar') ? 'ar' : 'en';
+  return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('ar')
+    ? 'ar'
+    : 'en';
 };
 
 /** Keeps <html lang> and dir in step with the language so layout mirrors for right-to-left scripts. */

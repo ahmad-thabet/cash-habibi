@@ -93,7 +93,13 @@ describe('hand-computed buy, sell, split, dividend scenario', () => {
   const events: InvestmentEvent[] = [
     buy('2026-01-01', '10', 100000n, 500n),
     buy('2026-02-01', '10', 120000n),
-    { type: 'sell', tradeDate: '2026-03-01', quantity: q('5'), grossAmount: 70000n, feeAmount: 300n },
+    {
+      type: 'sell',
+      tradeDate: '2026-03-01',
+      quantity: q('5'),
+      grossAmount: 70000n,
+      feeAmount: 300n,
+    },
     { type: 'split', tradeDate: '2026-04-01', splitRatio: q('2') },
     { type: 'dividend', tradeDate: '2026-05-01', grossAmount: 3000n, feeAmount: 450n },
   ];
@@ -121,8 +127,13 @@ describe('hand-computed buy, sell, split, dividend scenario', () => {
   it('transfer out then in carries the basis to the other account', () => {
     const a = computePosition(events.slice(0, 3));
     const moved = costOfQuantity(a, q('15'));
-    const b = computePosition([{ type: 'transfer_in', tradeDate: '2026-03-02', quantity: q('15'), grossAmount: moved }]);
-    const a2 = computePosition([...events.slice(0, 3), { type: 'transfer_out', tradeDate: '2026-03-02', quantity: q('15') }]);
+    const b = computePosition([
+      { type: 'transfer_in', tradeDate: '2026-03-02', quantity: q('15'), grossAmount: moved },
+    ]);
+    const a2 = computePosition([
+      ...events.slice(0, 3),
+      { type: 'transfer_out', tradeDate: '2026-03-02', quantity: q('15') },
+    ]);
     expect(a2.quantity).toBe(0n);
     expect(a2.costBasis).toBe(0n);
     expect(b.costBasis).toBe(moved);

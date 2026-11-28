@@ -19,15 +19,25 @@ test.describe('investments: buy, sell, split, dividend', () => {
 
     const eventForm = page.locator('form', { has: page.locator('input[name="quantity"]') });
     const record = async (type: string, fields: Record<string, string>) => {
-      await eventForm.locator('select[name="accountId"]').selectOption({ label: 'Broker USD (USD)' });
+      await eventForm
+        .locator('select[name="accountId"]')
+        .selectOption({ label: 'Broker USD (USD)' });
       await eventForm.locator('select[name="instrumentId"]').selectOption({ label: 'ACME · USD' });
       await eventForm.locator('select[name="type"]').selectOption(type);
       await eventForm.locator('input[name="tradeDate"]').fill(today());
-      for (const [k, v] of Object.entries(fields)) await eventForm.locator(`input[name="${k}"]`).fill(v);
-      const saved = page.waitForResponse((r) => r.url().includes('/api/v1/investment-events') && r.request().method() === 'POST' && r.ok());
+      for (const [k, v] of Object.entries(fields))
+        await eventForm.locator(`input[name="${k}"]`).fill(v);
+      const saved = page.waitForResponse(
+        (r) =>
+          r.url().includes('/api/v1/investment-events') &&
+          r.request().method() === 'POST' &&
+          r.ok(),
+      );
       await eventForm.getByRole('button', { name: 'Save event' }).click();
       await saved;
-      await expect(page.getByRole('listitem').filter({ hasText: `ACME` }).filter({ hasText: today() }).first()).toBeVisible();
+      await expect(
+        page.getByRole('listitem').filter({ hasText: `ACME` }).filter({ hasText: today() }).first(),
+      ).toBeVisible();
     };
 
     // Buy 10 @ 100, sell 4 @ 120, split 2:1, dividend 30.
@@ -45,6 +55,8 @@ test.describe('investments: buy, sell, split, dividend', () => {
 
     // Cash legs reconcile: 10000 - 1000 + 480 + 30 = 9,510.00 USD.
     await page.goto('/accounts');
-    await expect(page.getByRole('listitem').filter({ hasText: 'Broker USD' })).toContainText('9,510.00');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Broker USD' })).toContainText(
+      '9,510.00',
+    );
   });
 });

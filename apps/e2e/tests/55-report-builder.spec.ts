@@ -8,11 +8,23 @@ test.describe('report builder', () => {
   });
 
   test('build, run, save, reopen and delete a report', async ({ page }) => {
-    const cat = (await apiWrite(page, 'POST', '/categories', { name: 'RB Groceries', kind: 'expense' })) as { id: string };
-    const acc = (await apiWrite(page, 'POST', '/accounts', {
-      name: 'RB Bank', type: 'checking', currency: 'JOD', openingBalance: '0', openingDate: today(),
+    const cat = (await apiWrite(page, 'POST', '/categories', {
+      name: 'RB Groceries',
+      kind: 'expense',
     })) as { id: string };
-    await apiWrite(page, 'POST', '/transactions', { accountId: acc.id, amount: '-15000', postedDate: today(), categoryId: cat.id });
+    const acc = (await apiWrite(page, 'POST', '/accounts', {
+      name: 'RB Bank',
+      type: 'checking',
+      currency: 'JOD',
+      openingBalance: '0',
+      openingDate: today(),
+    })) as { id: string };
+    await apiWrite(page, 'POST', '/transactions', {
+      accountId: acc.id,
+      amount: '-15000',
+      postedDate: today(),
+      categoryId: cat.id,
+    });
 
     await page.goto('/reports');
     // Scope to the builder section: the built-in spending report below lists the same category.
@@ -30,7 +42,9 @@ test.describe('report builder', () => {
     const picker = builder.getByLabel('Saved reports');
     await expect(picker.locator('option', { hasText: 'RB category spending' })).toHaveCount(1);
     await picker.selectOption({ label: 'RB category spending' });
-    await expect(builder.getByRole('row').filter({ hasText: 'RB Groceries' })).toContainText('15.000');
+    await expect(builder.getByRole('row').filter({ hasText: 'RB Groceries' })).toContainText(
+      '15.000',
+    );
 
     // Export link is wired; deleting removes it from the saved list.
     await expect(builder.getByRole('link', { name: 'Export CSV' })).toBeVisible();

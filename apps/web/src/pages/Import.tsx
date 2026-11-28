@@ -7,14 +7,51 @@ import { buttonClass, Field, inputClass } from './Field';
 import { useAccounts, useDigits } from './data';
 import { useToast } from '../toast';
 
-interface Profile { id: string; name: string; format: string }
-interface Row { line: number; postedDate: string | null; amount: string | null; description: string | null; status: string; reason?: string; accountName?: string | null; currency?: string | null; category?: string | null; payee?: string | null }
-interface Creates { categories: { name: string; kind: string }[]; payees: string[]; tags: string[] }
-interface Preview { batch: { id: string; accountId: string | null }; summary: { rowsTotal: number; willImport: number; duplicates: number; errors: number; creates?: Creates }; rows: Row[] }
-interface Batch { id: string; filename: string; status: string; rowsImported: number; rowsDuplicate: number; createdAt: string }
+interface Profile {
+  id: string;
+  name: string;
+  format: string;
+}
+interface Row {
+  line: number;
+  postedDate: string | null;
+  amount: string | null;
+  description: string | null;
+  status: string;
+  reason?: string;
+  accountName?: string | null;
+  currency?: string | null;
+  category?: string | null;
+  payee?: string | null;
+}
+interface Creates {
+  categories: { name: string; kind: string }[];
+  payees: string[];
+  tags: string[];
+}
+interface Preview {
+  batch: { id: string; accountId: string | null };
+  summary: {
+    rowsTotal: number;
+    willImport: number;
+    duplicates: number;
+    errors: number;
+    creates?: Creates;
+  };
+  rows: Row[];
+}
+interface Batch {
+  id: string;
+  filename: string;
+  status: string;
+  rowsImported: number;
+  rowsDuplicate: number;
+  createdAt: string;
+}
 
 const sel = inputClass;
-const btn = 'rounded-lg border border-edge/60 px-2.5 py-1 text-xs text-sub transition hover:border-edge hover:text-fg';
+const btn =
+  'rounded-lg border border-edge/60 px-2.5 py-1 text-xs text-sub transition hover:border-edge hover:text-fg';
 
 export function ImportPage() {
   const { t } = useTranslation();
@@ -25,23 +62,64 @@ export function ImportPage() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [source, setSource] = useState('template');
   const toast = useToast();
-  const profiles = useQuery({ queryKey: ['profiles'], queryFn: () => api<Profile[]>('GET', '/import-profiles') });
-  const batches = useQuery({ queryKey: ['imports'], queryFn: () => api<Batch[]>('GET', '/imports') });
+  const profiles = useQuery({
+    queryKey: ['profiles'],
+    queryFn: () => api<Profile[]>('GET', '/import-profiles'),
+  });
+  const batches = useQuery({
+    queryKey: ['imports'],
+    queryFn: () => api<Batch[]>('GET', '/imports'),
+  });
   const onError = (e: unknown) => setError(e instanceof ApiError ? e.message : t('failed'));
-  const refresh = async () => { for (const k of ['imports', 'transactions', 'accounts', 'balance', 'dashboard', 'upcoming', 'overdue', 'needs-review']) await qc.invalidateQueries({ queryKey: [k] }); };
+  const refresh = async () => {
+    for (const k of [
+      'imports',
+      'transactions',
+      'accounts',
+      'balance',
+      'dashboard',
+      'upcoming',
+      'overdue',
+      'needs-review',
+    ])
+      await qc.invalidateQueries({ queryKey: [k] });
+  };
 
   const createProfile = useMutation({
     mutationFn: (b: unknown) => api('POST', '/import-profiles', b),
-    onSuccess: async () => { setError(null); await qc.invalidateQueries({ queryKey: ['profiles'] }); },
+    onSuccess: async () => {
+      setError(null);
+      await qc.invalidateQueries({ queryKey: ['profiles'] });
+    },
     onError,
   });
-  const doPreview = useMutation({ mutationFn: (f: FormData) => upload<Preview>('/imports/preview', f), onSuccess: (p) => { setError(null); setPreview(p); }, onError });
+  const doPreview = useMutation({
+    mutationFn: (f: FormData) => upload<Preview>('/imports/preview', f),
+    onSuccess: (p) => {
+      setError(null);
+      setPreview(p);
+    },
+    onError,
+  });
   const commit = useMutation({
-    mutationFn: (id: string) => api<{ imported: number; autoMatched: number }>('POST', `/imports/${id}/commit`, {}),
-    onSuccess: async (r) => { setError(null); setPreview(null); toast('success', t('importedMsg', { imported: r.imported, matched: r.autoMatched })); await refresh(); },
+    mutationFn: (id: string) =>
+      api<{ imported: number; autoMatched: number }>('POST', `/imports/${id}/commit`, {}),
+    onSuccess: async (r) => {
+      setError(null);
+      setPreview(null);
+      toast('success', t('importedMsg', { imported: r.imported, matched: r.autoMatched }));
+      await refresh();
+    },
     onError,
   });
-  const revert = useMutation({ mutationFn: (id: string) => api('POST', `/imports/${id}/revert`, {}), onSuccess: async () => { setError(null); await refresh(); }, onError });
+  const revert = useMutation({
+    mutationFn: (id: string) => api('POST', `/imports/${id}/revert`, {}),
+    onSuccess: async () => {
+      setError(null);
+      await refresh();
+    },
+    onError,
+  });
 
   const submitPreview = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -58,56 +136,174 @@ export function ImportPage() {
     const f = new FormData(e.currentTarget);
     const g = (k: string) => String(f.get(k) ?? '').trim();
     createProfile.mutate({
-      name: g('name'), format: 'csv',
+      name: g('name'),
+      format: 'csv',
       mapping: {
-        hasHeader: true, dateColumn: g('dateColumn'), dateFormat: g('dateFormat'), descriptionColumn: g('descriptionColumn') || undefined,
-        ...(g('amountColumn') ? { amountColumn: g('amountColumn') } : { debitColumn: g('debitColumn') || undefined, creditColumn: g('creditColumn') || undefined }),
-        signRule: g('signRule'), decimalSeparator: g('decimalSeparator'), thousandsSeparator: g('thousandsSeparator'),
+        hasHeader: true,
+        dateColumn: g('dateColumn'),
+        dateFormat: g('dateFormat'),
+        descriptionColumn: g('descriptionColumn') || undefined,
+        ...(g('amountColumn')
+          ? { amountColumn: g('amountColumn') }
+          : {
+              debitColumn: g('debitColumn') || undefined,
+              creditColumn: g('creditColumn') || undefined,
+            }),
+        signRule: g('signRule'),
+        decimalSeparator: g('decimalSeparator'),
+        thousandsSeparator: g('thousandsSeparator'),
       },
     });
   };
-  const cur = (accId: string | null) => (accounts.data ?? []).find((a) => a.id === accId)?.currency ?? 'JOD';
-  const badge = (s: string) => (s === 'ok' ? 'text-ok' : s === 'duplicate' ? 'text-warn' : 'text-crit');
+  const cur = (accId: string | null) =>
+    (accounts.data ?? []).find((a) => a.id === accId)?.currency ?? 'JOD';
+  const badge = (s: string) =>
+    s === 'ok' ? 'text-ok' : s === 'duplicate' ? 'text-warn' : 'text-crit';
   const isTemplate = preview !== null && preview.batch.accountId === null;
-  const createsNames = preview?.summary.creates ? [...preview.summary.creates.categories.map((cat) => cat.name), ...preview.summary.creates.payees, ...preview.summary.creates.tags] : [];
+  const createsNames = preview?.summary.creates
+    ? [
+        ...preview.summary.creates.categories.map((cat) => cat.name),
+        ...preview.summary.creates.payees,
+        ...preview.summary.creates.tags,
+      ]
+    : [];
 
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-bold text-fg">{t('importTitle')}</h1>
-      {error && <p role="alert" className="text-sm text-crit">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-crit">
+          {error}
+        </p>
+      )}
 
       {!preview && (
         <form onSubmit={submitPreview} className="space-y-3 glass-panel rounded-2xl p-4 sm:p-5">
           <h2 className="font-semibold text-fg">{t('uploadStatement')}</h2>
-          <p className="text-sm text-dim">{t('downloadTemplate')} <a className="underline" href="/api/v1/import-template.csv">{t('templateCsvLink')}</a> &middot; <a className="underline" href="/templates/ledger-import-template.xlsx">{t('templateXlsxLink')}</a></p>
-          <label className="block text-sm font-medium">{t('source')}<select name="profileId" required className={sel} value={source} onChange={(e) => setSource(e.target.value)}>
-            <option value="template">{t('sourceTemplate')}</option>
-            {(profiles.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name} ({p.format})</option>)}
-          </select></label>
+          <p className="text-sm text-dim">
+            {t('downloadTemplate')}{' '}
+            <a className="underline" href="/api/v1/import-template.csv">
+              {t('templateCsvLink')}
+            </a>{' '}
+            &middot;{' '}
+            <a className="underline" href="/templates/ledger-import-template.xlsx">
+              {t('templateXlsxLink')}
+            </a>
+          </p>
+          <label className="block text-sm font-medium">
+            {t('source')}
+            <select
+              name="profileId"
+              required
+              className={sel}
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+            >
+              <option value="template">{t('sourceTemplate')}</option>
+              {(profiles.data ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.format})
+                </option>
+              ))}
+            </select>
+          </label>
           {source !== 'template' && (
-            <label className="block text-sm font-medium">{t('account')}<select name="accountId" required className={sel}>{(accounts.data ?? []).filter((a) => a.valuationMode === 'transactions' && !a.isArchived).map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select></label>
+            <label className="block text-sm font-medium">
+              {t('account')}
+              <select name="accountId" required className={sel}>
+                {(accounts.data ?? [])
+                  .filter((a) => a.valuationMode === 'transactions' && !a.isArchived)
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} ({a.currency})
+                    </option>
+                  ))}
+              </select>
+            </label>
           )}
-          <label className="block text-sm font-medium">{t('fileCsvOfx')}<input name="file" type="file" required accept=".csv,.ofx,.txt" className="mt-1 block w-full text-sm" /></label>
-          <button className={buttonClass} disabled={doPreview.isPending}>{t('preview')}</button>
-          {source !== 'template' && profiles.data?.length === 0 && <p className="text-sm text-faint">{t('createProfileFirst')}</p>}
+          <label className="block text-sm font-medium">
+            {t('fileCsvOfx')}
+            <input
+              name="file"
+              type="file"
+              required
+              accept=".csv,.ofx,.txt"
+              className="mt-1 block w-full text-sm"
+            />
+          </label>
+          <button className={buttonClass} disabled={doPreview.isPending}>
+            {t('preview')}
+          </button>
+          {source !== 'template' && profiles.data?.length === 0 && (
+            <p className="text-sm text-faint">{t('createProfileFirst')}</p>
+          )}
         </form>
       )}
 
       {preview && (
         <section className="space-y-3">
           <h2 className="font-semibold text-fg">{t('review')}</h2>
-          <p className="text-sm">{t('previewSummary', { ok: preview.summary.willImport, dup: preview.summary.duplicates, err: preview.summary.errors })}</p>
-          {createsNames.length > 0 && <p className="text-sm text-warn">{t('createsLine', { names: createsNames.join(', ') })}</p>}
-          <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-start text-xs text-faint"><th>{t('line')}</th><th>{t('date')}</th>{isTemplate && <th>{t('account')}</th>}<th>{t('description')}</th>{isTemplate && <th>{t('category')}</th>}<th className="text-end">{t('amount')}</th><th>{t('status')}</th></tr></thead>
-            <tbody>{preview.rows.map((r) => (
-              <tr key={r.line} className="border-t border-edge/30">
-                <td>{r.line}</td><td>{r.postedDate ?? ''}</td>{isTemplate && <td>{r.accountName}</td>}<td>{r.description}</td>{isTemplate && <td>{r.category}</td>}
-                <td className="text-end font-mono tabular-nums">{r.amount === null ? '' : formatMinor(r.amount, digits(r.currency ?? cur(preview.batch.accountId)))}</td>
-                <td className={badge(r.status)}>{t(`st_${r.status}`)}{r.reason ? `: ${r.reason}` : ''}</td>
-              </tr>))}</tbody></table></div>
+          <p className="text-sm">
+            {t('previewSummary', {
+              ok: preview.summary.willImport,
+              dup: preview.summary.duplicates,
+              err: preview.summary.errors,
+            })}
+          </p>
+          {createsNames.length > 0 && (
+            <p className="text-sm text-warn">
+              {t('createsLine', { names: createsNames.join(', ') })}
+            </p>
+          )}
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-start text-xs text-faint">
+                  <th>{t('line')}</th>
+                  <th>{t('date')}</th>
+                  {isTemplate && <th>{t('account')}</th>}
+                  <th>{t('description')}</th>
+                  {isTemplate && <th>{t('category')}</th>}
+                  <th className="text-end">{t('amount')}</th>
+                  <th>{t('status')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.rows.map((r) => (
+                  <tr key={r.line} className="border-t border-edge/30">
+                    <td>{r.line}</td>
+                    <td>{r.postedDate ?? ''}</td>
+                    {isTemplate && <td>{r.accountName}</td>}
+                    <td>{r.description}</td>
+                    {isTemplate && <td>{r.category}</td>}
+                    <td className="text-end font-mono tabular-nums">
+                      {r.amount === null
+                        ? ''
+                        : formatMinor(r.amount, digits(r.currency ?? cur(preview.batch.accountId)))}
+                    </td>
+                    <td className={badge(r.status)}>
+                      {t(`st_${r.status}`)}
+                      {r.reason ? `: ${r.reason}` : ''}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="flex gap-2">
-            <button className={buttonClass + ' max-w-xs'} disabled={commit.isPending || preview.summary.willImport === 0} onClick={() => commit.mutate(preview.batch.id)}>{t('importN', { count: preview.summary.willImport })}</button>
-            <button className="rounded-lg border border-edge/60 px-4 py-2 text-sub transition hover:border-edge hover:text-fg" onClick={() => setPreview(null)}>{t('cancel')}</button>
+            <button
+              className={buttonClass + ' max-w-xs'}
+              disabled={commit.isPending || preview.summary.willImport === 0}
+              onClick={() => commit.mutate(preview.batch.id)}
+            >
+              {t('importN', { count: preview.summary.willImport })}
+            </button>
+            <button
+              className="rounded-lg border border-edge/60 px-4 py-2 text-sub transition hover:border-edge hover:text-fg"
+              onClick={() => setPreview(null)}
+            >
+              {t('cancel')}
+            </button>
           </div>
         </section>
       )}
@@ -117,27 +313,90 @@ export function ImportPage() {
         <ul className="divide-y divide-edge/30">
           {(batches.data ?? []).map((b) => (
             <li key={b.id} className="flex items-center justify-between py-2 text-sm">
-              <span>{b.filename} <span className="text-xs text-faint">{t('batchLine', { status: b.status, imported: b.rowsImported, dups: b.rowsDuplicate })}</span></span>
-              {b.status === 'committed' && <button className={btn} onClick={() => { if (window.confirm(t('revertConfirm'))) revert.mutate(b.id); }}>{t('revert')}</button>}
-            </li>))}
+              <span>
+                {b.filename}{' '}
+                <span className="text-xs text-faint">
+                  {t('batchLine', {
+                    status: b.status,
+                    imported: b.rowsImported,
+                    dups: b.rowsDuplicate,
+                  })}
+                </span>
+              </span>
+              {b.status === 'committed' && (
+                <button
+                  className={btn}
+                  onClick={() => {
+                    if (window.confirm(t('revertConfirm'))) revert.mutate(b.id);
+                  }}
+                >
+                  {t('revert')}
+                </button>
+              )}
+            </li>
+          ))}
           {batches.data?.length === 0 && <li className="py-2 text-faint">{t('noImports')}</li>}
         </ul>
-        <p className="mt-2 text-sm"><a className="underline" href="/api/v1/export/json">{t('downloadJson')}</a> · <a className="underline" href="/api/v1/export/csv?resource=transactions">{t('transactionsCsv')}</a></p>
+        <p className="mt-2 text-sm">
+          <a className="underline" href="/api/v1/export/json">
+            {t('downloadJson')}
+          </a>{' '}
+          ·{' '}
+          <a className="underline" href="/api/v1/export/csv?resource=transactions">
+            {t('transactionsCsv')}
+          </a>
+        </p>
       </section>
 
       <form onSubmit={submitProfile} className="space-y-3 glass-panel rounded-2xl p-4 sm:p-5">
         <h2 className="font-semibold text-fg">{t('newCsvProfile')}</h2>
         <Field label={t('profileName')} name="name" required placeholder="Arab Bank CSV" />
         <Field label={t('dateColumn')} name="dateColumn" required />
-        <label className="block text-sm font-medium">{t('dateFormat')}<select name="dateFormat" className={sel}>{['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY', 'DD-MM-YYYY', 'DD.MM.YYYY', 'YYYY/MM/DD', 'DD/MM/YY', 'YYYYMMDD'].map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label className="block text-sm font-medium">
+          {t('dateFormat')}
+          <select name="dateFormat" className={sel}>
+            {[
+              'YYYY-MM-DD',
+              'DD/MM/YYYY',
+              'MM/DD/YYYY',
+              'DD-MM-YYYY',
+              'DD.MM.YYYY',
+              'YYYY/MM/DD',
+              'DD/MM/YY',
+              'YYYYMMDD',
+            ].map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+        </label>
         <Field label={t('descColumn')} name="descriptionColumn" />
         <Field label={t('amountColumn')} name="amountColumn" />
         <p className="text-xs text-faint">{t('orSeparate')}</p>
         <Field label={t('debitColumn')} name="debitColumn" />
         <Field label={t('creditColumn')} name="creditColumn" />
-        <label className="block text-sm font-medium">{t('positiveMeans')}<select name="signRule" className={sel}><option value="signed">{t('moneyIn')}</option><option value="inverted">{t('moneyOut')}</option></select></label>
-        <label className="block text-sm font-medium">{t('decimalSep')}<select name="decimalSeparator" className={sel}><option value=".">. (1,234.50)</option><option value=",">, (1.234,50)</option></select></label>
-        <label className="block text-sm font-medium">{t('thousandsSep')}<select name="thousandsSeparator" className={sel}><option value=",">,</option><option value=".">.</option><option value=" ">{t('space')}</option><option value="">{t('none')}</option></select></label>
+        <label className="block text-sm font-medium">
+          {t('positiveMeans')}
+          <select name="signRule" className={sel}>
+            <option value="signed">{t('moneyIn')}</option>
+            <option value="inverted">{t('moneyOut')}</option>
+          </select>
+        </label>
+        <label className="block text-sm font-medium">
+          {t('decimalSep')}
+          <select name="decimalSeparator" className={sel}>
+            <option value=".">. (1,234.50)</option>
+            <option value=",">, (1.234,50)</option>
+          </select>
+        </label>
+        <label className="block text-sm font-medium">
+          {t('thousandsSep')}
+          <select name="thousandsSeparator" className={sel}>
+            <option value=",">,</option>
+            <option value=".">.</option>
+            <option value=" ">{t('space')}</option>
+            <option value="">{t('none')}</option>
+          </select>
+        </label>
         <button className={buttonClass}>{t('saveProfile')}</button>
       </form>
     </div>

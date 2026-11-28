@@ -31,13 +31,26 @@ test.describe('import: duplicates, commit, revert', () => {
     await profileForm.getByRole('button', { name: 'Save profile' }).click();
     await expect(page.locator('select[name="profileId"]')).toContainText('Revert CSV');
 
-    const csv = ['date,desc,amount', `${today()},Coffee,-2.500`, `${today()},Coffee,-2.500`, `${today()},Books,-12.000`].join('\n');
+    const csv = [
+      'date,desc,amount',
+      `${today()},Coffee,-2.500`,
+      `${today()},Coffee,-2.500`,
+      `${today()},Books,-12.000`,
+    ].join('\n');
     const uploadForm = page.locator('form', { has: page.locator('input[name="file"]') });
-    await uploadForm.locator('select[name="profileId"]').selectOption({ label: 'Revert CSV (csv)' });
-    await uploadForm.locator('select[name="accountId"]').selectOption({ label: 'Import Bank (JOD)' });
-    await uploadForm.locator('input[name="file"]').setInputFiles({ name: 'revert.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await uploadForm
+      .locator('select[name="profileId"]')
+      .selectOption({ label: 'Revert CSV (csv)' });
+    await uploadForm
+      .locator('select[name="accountId"]')
+      .selectOption({ label: 'Import Bank (JOD)' });
+    await uploadForm
+      .locator('input[name="file"]')
+      .setInputFiles({ name: 'revert.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await uploadForm.getByRole('button', { name: 'Preview' }).click();
-    await expect(page.getByText(/2 will import, 1 duplicates skipped, 0 rows with errors/)).toBeVisible();
+    await expect(
+      page.getByText(/2 will import, 1 duplicates skipped, 0 rows with errors/),
+    ).toBeVisible();
 
     await page.getByRole('button', { name: 'Import 2 transactions' }).click();
     await expect(page.getByText(/Imported 2 transactions/)).toBeVisible();
@@ -48,7 +61,9 @@ test.describe('import: duplicates, commit, revert', () => {
     await expect(page.getByRole('listitem').filter({ hasText: 'Coffee' })).toHaveCount(2);
     await expect(page.getByRole('listitem').filter({ hasText: 'Books' })).toHaveCount(1);
     await page.goto('/accounts');
-    await expect(page.getByRole('listitem').filter({ hasText: 'Import Bank' })).toContainText('-17.000');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Import Bank' })).toContainText(
+      '-17.000',
+    );
 
     // Revert restores the pre-import state exactly.
     await page.goto('/import');
@@ -61,7 +76,9 @@ test.describe('import: duplicates, commit, revert', () => {
     await expect(page.getByRole('listitem').filter({ hasText: 'Coffee' })).toHaveCount(1);
     await expect(page.getByRole('listitem').filter({ hasText: 'Books' })).toHaveCount(0);
     await page.goto('/accounts');
-    await expect(page.getByRole('listitem').filter({ hasText: 'Import Bank' })).toContainText('-2.500');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Import Bank' })).toContainText(
+      '-2.500',
+    );
   });
 });
 
@@ -72,8 +89,14 @@ test.describe('import: ledger template', () => {
     await addAccount(page, 'Template Bank', 'checking', 'JOD', '0', today());
 
     await page.goto('/import');
-    await expect(page.getByRole('link', { name: 'CSV', exact: true })).toHaveAttribute('href', '/api/v1/import-template.csv');
-    await expect(page.getByRole('link', { name: /Excel/ })).toHaveAttribute('href', '/templates/ledger-import-template.xlsx');
+    await expect(page.getByRole('link', { name: 'CSV', exact: true })).toHaveAttribute(
+      'href',
+      '/api/v1/import-template.csv',
+    );
+    await expect(page.getByRole('link', { name: /Excel/ })).toHaveAttribute(
+      'href',
+      '/templates/ledger-import-template.xlsx',
+    );
 
     const csv = [
       'date,amount,direction,account,currency,category,payee,notes,tags',
@@ -82,10 +105,16 @@ test.describe('import: ledger template', () => {
     ].join('\n');
     const uploadForm = page.locator('form', { has: page.locator('input[name="file"]') });
     await expect(uploadForm.locator('select[name="profileId"]')).toHaveValue('template');
-    await uploadForm.locator('input[name="file"]').setInputFiles({ name: 'template.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await uploadForm
+      .locator('input[name="file"]')
+      .setInputFiles({ name: 'template.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await uploadForm.getByRole('button', { name: 'Preview' }).click();
-    await expect(page.getByText(/2 will import, 0 duplicates skipped, 0 rows with errors/)).toBeVisible();
-    await expect(page.getByText(/Will create: Coffee, Corner Bakery, Acme Corp, beans/)).toBeVisible();
+    await expect(
+      page.getByText(/2 will import, 0 duplicates skipped, 0 rows with errors/),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Will create: Coffee, Corner Bakery, Acme Corp, beans/),
+    ).toBeVisible();
 
     await page.getByRole('button', { name: 'Import 2 transactions' }).click();
     await expect(page.getByText(/Imported 2 transactions/)).toBeVisible();

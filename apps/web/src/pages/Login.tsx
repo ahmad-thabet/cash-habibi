@@ -14,8 +14,11 @@ export function LoginPage() {
   const [totp, setTotp] = useState('');
   const [needCode, setNeedCode] = useState(false);
   const login = useMutation({
-    mutationFn: () => api<User>('POST', '/auth/login', { email, password, ...(totp ? { totpCode: totp } : {}) }),
-    onError: (e) => { if (e instanceof ApiError && e.message === 'Two-factor code required') setNeedCode(true); },
+    mutationFn: () =>
+      api<User>('POST', '/auth/login', { email, password, ...(totp ? { totpCode: totp } : {}) }),
+    onError: (e) => {
+      if (e instanceof ApiError && e.message === 'Two-factor code required') setNeedCode(true);
+    },
     onSuccess: async (user) => {
       resetCsrf();
       qc.setQueryData(['me'], user);
@@ -31,7 +34,15 @@ export function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3">
           <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-brand to-brand-deep shadow-lg shadow-brand/30">
-            <svg viewBox="0 0 24 24" className="size-6 text-white" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+            <svg
+              viewBox="0 0 24 24"
+              className="size-6 text-white"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              aria-hidden
+            >
               <path d="M5 19V9M10 19V5M15 19v-7M20 19H4" />
             </svg>
           </span>
@@ -55,15 +66,24 @@ export function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
           {needCode ? (
-            <Field label={t('twoFactorCode')} autoComplete="one-time-code" required value={totp} onChange={(e) => setTotp(e.target.value)} />
+            <Field
+              label={t('twoFactorCode')}
+              autoComplete="one-time-code"
+              required
+              value={totp}
+              onChange={(e) => setTotp(e.target.value)}
+            />
           ) : null}
-          {login.error && !(login.error instanceof ApiError && login.error.message === 'Two-factor code required') ? (
+          {login.error &&
+          !(
+            login.error instanceof ApiError && login.error.message === 'Two-factor code required'
+          ) ? (
             <p role="alert" className="text-sm text-crit">
               {login.error instanceof ApiError && login.error.message === 'Invalid two-factor code'
                 ? t('errorTotp')
                 : login.error instanceof ApiError && login.error.status === 401
-                ? t('errorLogin')
-                : t('errorGeneric')}
+                  ? t('errorLogin')
+                  : t('errorGeneric')}
             </p>
           ) : null}
           <button className={buttonClass} disabled={login.isPending}>
@@ -71,7 +91,10 @@ export function LoginPage() {
           </button>
         </form>
         <p className="mt-4 text-center text-sm">
-          <Link to="/setup" className="text-brand underline decoration-brand/40 underline-offset-4 transition hover:text-fg">
+          <Link
+            to="/setup"
+            className="text-brand underline decoration-brand/40 underline-offset-4 transition hover:text-fg"
+          >
             {t('firstTime')}
           </Link>
         </p>

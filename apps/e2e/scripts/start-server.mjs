@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const adminUrl = process.env.E2E_DATABASE_URL ?? process.env.TEST_DATABASE_URL ?? 'postgres://ledger:ledger@127.0.0.1:5432/postgres';
+const adminUrl =
+  process.env.E2E_DATABASE_URL ??
+  process.env.TEST_DATABASE_URL ??
+  'postgres://ledger:ledger@127.0.0.1:5432/postgres';
 const name = `e2e_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
 const admin = new pg.Client({ connectionString: adminUrl });
