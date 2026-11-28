@@ -25,7 +25,8 @@ describe('screens use only known keys', () => {
       const src = readFileSync(join(dir, f), 'utf8');
       for (const m of src.matchAll(/\bt\('(\w+)'/g)) {
         const k = m[1]!;
-        if (!(k in resources.en.translation) || !(k in resources.ar.translation)) missing.push(`${f}: ${k}`);
+        if (!(k in resources.en.translation) || !(k in resources.ar.translation))
+          missing.push(`${f}: ${k}`);
       }
     }
     expect(missing).toEqual([]);

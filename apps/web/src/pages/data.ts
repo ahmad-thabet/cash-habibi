@@ -1,21 +1,66 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api';
 
-export interface Account { id: string; name: string; type: string; currency: string; valuationMode: string; openingBalance: string; openingDate: string; isArchived: boolean; includeInNetWorth: boolean }
-export interface Currency { code: string; name: string; symbol: string | null; minorUnit: number }
-export interface Category { id: string; name: string; kind: string; parentId: string | null }
-export interface Tx { id: string; accountId: string; currency: string; amount: string; postedDate: string; kind: string; status: string; categoryId: string | null; description: string | null; transferId: string | null; transferRole: string | null; splits: unknown[] }
+export interface Account {
+  id: string;
+  name: string;
+  type: string;
+  currency: string;
+  valuationMode: string;
+  openingBalance: string;
+  openingDate: string;
+  isArchived: boolean;
+  includeInNetWorth: boolean;
+}
+export interface Currency {
+  code: string;
+  name: string;
+  symbol: string | null;
+  minorUnit: number;
+}
+export interface Category {
+  id: string;
+  name: string;
+  kind: string;
+  parentId: string | null;
+}
+export interface Tx {
+  id: string;
+  accountId: string;
+  currency: string;
+  amount: string;
+  postedDate: string;
+  kind: string;
+  status: string;
+  categoryId: string | null;
+  description: string | null;
+  transferId: string | null;
+  transferRole: string | null;
+  splits: unknown[];
+}
 export interface Dashboard {
-  asOf: string; baseCurrency: string; netWorth: string | null; missingRates: string[];
+  asOf: string;
+  baseCurrency: string;
+  netWorth: string | null;
+  missingRates: string[];
   balancesByCurrency: { currency: string; balance: string }[];
   accounts: { accountId: string; name: string; currency: string; balance: string | null }[];
   month: { start: string; income: string | null; expense: string | null };
-  upcomingCount: number; overdueCount: number; needsReviewCount: number;
+  upcomingCount: number;
+  overdueCount: number;
+  needsReviewCount: number;
 }
 
-export const useAccounts = () => useQuery({ queryKey: ['accounts'], queryFn: () => api<Account[]>('GET', '/accounts') });
-export const useCurrencies = () => useQuery({ queryKey: ['currencies'], queryFn: () => api<Currency[]>('GET', '/currencies'), staleTime: Infinity });
-export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('GET', '/categories') });
+export const useAccounts = () =>
+  useQuery({ queryKey: ['accounts'], queryFn: () => api<Account[]>('GET', '/accounts') });
+export const useCurrencies = () =>
+  useQuery({
+    queryKey: ['currencies'],
+    queryFn: () => api<Currency[]>('GET', '/currencies'),
+    staleTime: Infinity,
+  });
+export const useCategories = () =>
+  useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('GET', '/categories') });
 
 export function useDigits(): (code: string) => number {
   const cur = useCurrencies();

@@ -16,11 +16,24 @@ export async function start(): Promise<void> {
   const app = await buildApp({ config, database, logger: true });
   // Occurrence generation is idempotent, so it runs at boot and then hourly; the date that matters is
   // "today in the user's timezone", which a once-a-day UTC schedule would get wrong near midnight.
-  const generate = () => runGeneration(database.db).catch((err: unknown) => app.log.error({ err }, 'occurrence generation failed'));
-  const snapshot = () => runSnapshots(database.db).catch((err: unknown) => app.log.error({ err }, 'net worth snapshot failed'));
-  const remind = () => runReminders(database.db).catch((err: unknown) => app.log.error({ err }, 'reminders failed'));
-  const fx = () => runFxRefreshJob(database.db, config).catch((err: unknown) => app.log.error({ err }, 'scheduled FX refresh failed'));
-  const price = () => runPriceRefreshJob(database.db, config).catch((err: unknown) => app.log.error({ err }, 'scheduled price refresh failed'));
+  const generate = () =>
+    runGeneration(database.db).catch((err: unknown) =>
+      app.log.error({ err }, 'occurrence generation failed'),
+    );
+  const snapshot = () =>
+    runSnapshots(database.db).catch((err: unknown) =>
+      app.log.error({ err }, 'net worth snapshot failed'),
+    );
+  const remind = () =>
+    runReminders(database.db).catch((err: unknown) => app.log.error({ err }, 'reminders failed'));
+  const fx = () =>
+    runFxRefreshJob(database.db, config).catch((err: unknown) =>
+      app.log.error({ err }, 'scheduled FX refresh failed'),
+    );
+  const price = () =>
+    runPriceRefreshJob(database.db, config).catch((err: unknown) =>
+      app.log.error({ err }, 'scheduled price refresh failed'),
+    );
   const tick = () => void generate().then(snapshot).then(remind).then(fx).then(price);
   tick();
   const timer = setInterval(tick, 60 * 60 * 1000);

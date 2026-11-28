@@ -16,7 +16,12 @@ describe('crypto', () => {
   it('fails loudly with the wrong key or tampered data', () => {
     const stored = createCrypto(k(1)).encrypt({ a: 1 });
     expect(() => createCrypto(k(2)).decrypt(stored)).toThrow(/wrong ENCRYPTION_KEY/);
-    const bad = { v: 1 as const, enc: Buffer.from(Buffer.from(stored.enc, 'base64').map((b, i) => (i === 30 ? b ^ 1 : b))).toString('base64') };
+    const bad = {
+      v: 1 as const,
+      enc: Buffer.from(
+        Buffer.from(stored.enc, 'base64').map((b, i) => (i === 30 ? b ^ 1 : b)),
+      ).toString('base64'),
+    };
     expect(() => createCrypto(k(1)).decrypt(bad)).toThrow();
   });
   it('reads legacy plaintext values', () => {

@@ -64,15 +64,30 @@ test.describe('settings, transfers and reports', () => {
   });
   test('reports: spending-by-month grid with drill-down and CSV link', async ({ page }) => {
     await addAccount(page, 'Grid Bank', 'checking', 'JOD', '0', today());
-    const cats = (await page.request.get('/api/v1/categories').then((r) => r.json())) as { id: string; name: string }[];
+    const cats = (await page.request.get('/api/v1/categories').then((r) => r.json())) as {
+      id: string;
+      name: string;
+    }[];
     const groceries = cats.find((c) => c.name === 'Groceries')!;
-    const accs = (await page.request.get('/api/v1/accounts').then((r) => r.json())) as { id: string; name: string }[];
+    const accs = (await page.request.get('/api/v1/accounts').then((r) => r.json())) as {
+      id: string;
+      name: string;
+    }[];
     const acc = accs.find((a) => a.name === 'Grid Bank')!;
-    await apiWrite(page, 'POST', '/transactions', { accountId: acc.id, amount: '-7500', postedDate: today(), categoryId: groceries.id, description: 'Grid shop' });
+    await apiWrite(page, 'POST', '/transactions', {
+      accountId: acc.id,
+      amount: '-7500',
+      postedDate: today(),
+      categoryId: groceries.id,
+      description: 'Grid shop',
+    });
 
     await page.goto('/reports');
     await expect(page.getByRole('heading', { name: 'Spending by month' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Download CSV' })).toHaveAttribute('href', /spending-matrix\.csv/);
+    await expect(page.getByRole('link', { name: 'Download CSV' })).toHaveAttribute(
+      'href',
+      /spending-matrix\.csv/,
+    );
     const cell = page.getByRole('button', { name: '7.500' });
     await expect(cell).toBeVisible();
     await cell.click();

@@ -4,11 +4,25 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError, type User } from '../api';
 import { LANGS, setLanguage, type Lang } from '../i18n';
 
-interface Flags { fxFrankfurter: boolean; fxErapi: boolean; priceYahoo: boolean; priceCoingecko: boolean; lockedOff: string[] }
-interface Channel { id: string; type: 'webhook' | 'ntfy' | 'email'; isActive: boolean; config: Record<string, string | undefined>; hasSecret: boolean }
+interface Flags {
+  fxFrankfurter: boolean;
+  fxErapi: boolean;
+  priceYahoo: boolean;
+  priceCoingecko: boolean;
+  lockedOff: string[];
+}
+interface Channel {
+  id: string;
+  type: 'webhook' | 'ntfy' | 'email';
+  isActive: boolean;
+  config: Record<string, string | undefined>;
+  hasSecret: boolean;
+}
 
-const box = 'mt-1 block w-full rounded-lg border border-edge/60 bg-panel px-2 py-1.5 text-fg outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20';
-const btn = 'rounded-lg bg-brand-deep px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand disabled:opacity-50';
+const box =
+  'mt-1 block w-full rounded-lg border border-edge/60 bg-panel px-2 py-1.5 text-fg outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20';
+const btn =
+  'rounded-lg bg-brand-deep px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand disabled:opacity-50';
 const card = 'space-y-3 glass-panel rounded-2xl p-5';
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Failed');
 
@@ -17,22 +31,50 @@ const PROVIDERS = ['fxFrankfurter', 'fxErapi', 'priceYahoo', 'priceCoingecko'] a
 function Providers() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const flags = useQuery({ queryKey: ['providers'], queryFn: () => api<Flags>('GET', '/settings/providers') });
-  const patch = useMutation({ mutationFn: (b: Partial<Flags>) => api<Flags>('PATCH', '/settings/providers', b), onSuccess: (d) => qc.setQueryData(['providers'], d) });
-  const refresh = useMutation({ mutationFn: () => api<{ updated: Record<string, string>; missing: string[] }>('POST', '/fx/refresh', {}) });
+  const flags = useQuery({
+    queryKey: ['providers'],
+    queryFn: () => api<Flags>('GET', '/settings/providers'),
+  });
+  const patch = useMutation({
+    mutationFn: (b: Partial<Flags>) => api<Flags>('PATCH', '/settings/providers', b),
+    onSuccess: (d) => qc.setQueryData(['providers'], d),
+  });
+  const refresh = useMutation({
+    mutationFn: () =>
+      api<{ updated: Record<string, string>; missing: string[] }>('POST', '/fx/refresh', {}),
+  });
   return (
     <section className={card}>
       <h2 className="text-lg font-semibold">{t('dataProviders')}</h2>
       <p className="text-sm text-faint">{t('providersHelp')}</p>
       {PROVIDERS.map((k) => (
         <label key={k} className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={flags.data?.[k] ?? false} disabled={!flags.data || flags.data.lockedOff.includes(k) || patch.isPending} onChange={(e) => patch.mutate({ [k]: e.target.checked })} />
-          {t(`p_${k}`)}{flags.data?.lockedOff.includes(k) ? t('lockedByServer') : ''}
+          <input
+            type="checkbox"
+            checked={flags.data?.[k] ?? false}
+            disabled={!flags.data || flags.data.lockedOff.includes(k) || patch.isPending}
+            onChange={(e) => patch.mutate({ [k]: e.target.checked })}
+          />
+          {t(`p_${k}`)}
+          {flags.data?.lockedOff.includes(k) ? t('lockedByServer') : ''}
         </label>
       ))}
-      <button className={btn} disabled={refresh.isPending} onClick={() => refresh.mutate()}>{t('refreshRates')}</button>
-      {refresh.data ? <p className="text-sm">{t('ratesUpdated', { count: Object.keys(refresh.data.updated).length })}{refresh.data.missing.length ? t('ratesMissing', { list: refresh.data.missing.join(', ') }) : ''}</p> : null}
-      {refresh.error ? <p role="alert" className="text-sm text-crit">{msg(refresh.error)}</p> : null}
+      <button className={btn} disabled={refresh.isPending} onClick={() => refresh.mutate()}>
+        {t('refreshRates')}
+      </button>
+      {refresh.data ? (
+        <p className="text-sm">
+          {t('ratesUpdated', { count: Object.keys(refresh.data.updated).length })}
+          {refresh.data.missing.length
+            ? t('ratesMissing', { list: refresh.data.missing.join(', ') })
+            : ''}
+        </p>
+      ) : null}
+      {refresh.error ? (
+        <p role="alert" className="text-sm text-crit">
+          {msg(refresh.error)}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -45,38 +87,107 @@ function TwoFactor({ user }: { user: User & { totpEnabled?: boolean } }) {
   const [password, setPassword] = useState('');
   const [codes, setCodes] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const done = async () => { setError(null); setCode(''); setPassword(''); await qc.invalidateQueries({ queryKey: ['me'] }); };
-  const start = useMutation({ mutationFn: () => api<{ secret: string; otpauthUrl: string }>('POST', '/auth/totp/setup', {}), onSuccess: (d) => { setSetup(d); setError(null); }, onError: (e) => setError(msg(e)) });
-  const enable = useMutation({ mutationFn: () => api<{ recoveryCodes: string[] }>('POST', '/auth/totp/enable', { code }), onSuccess: async (d) => { setCodes(d.recoveryCodes); setSetup(null); await done(); }, onError: (e) => setError(msg(e)) });
-  const disable = useMutation({ mutationFn: () => api('POST', '/auth/totp/disable', { password, code }), onSuccess: done, onError: (e) => setError(msg(e)) });
+  const done = async () => {
+    setError(null);
+    setCode('');
+    setPassword('');
+    await qc.invalidateQueries({ queryKey: ['me'] });
+  };
+  const start = useMutation({
+    mutationFn: () => api<{ secret: string; otpauthUrl: string }>('POST', '/auth/totp/setup', {}),
+    onSuccess: (d) => {
+      setSetup(d);
+      setError(null);
+    },
+    onError: (e) => setError(msg(e)),
+  });
+  const enable = useMutation({
+    mutationFn: () => api<{ recoveryCodes: string[] }>('POST', '/auth/totp/enable', { code }),
+    onSuccess: async (d) => {
+      setCodes(d.recoveryCodes);
+      setSetup(null);
+      await done();
+    },
+    onError: (e) => setError(msg(e)),
+  });
+  const disable = useMutation({
+    mutationFn: () => api('POST', '/auth/totp/disable', { password, code }),
+    onSuccess: done,
+    onError: (e) => setError(msg(e)),
+  });
   return (
     <section className={card}>
       <h2 className="text-lg font-semibold">{t('twoFactor')}</h2>
       {codes ? (
         <div>
           <p className="text-sm">{t('saveRecovery')}</p>
-          <pre className="mt-2 rounded-lg bg-panel p-3 font-mono text-sm bg-panel">{codes.join('\n')}</pre>
-          <button className={btn} onClick={() => setCodes(null)}>{t('savedThem')}</button>
+          <pre className="mt-2 rounded-lg bg-panel p-3 font-mono text-sm bg-panel">
+            {codes.join('\n')}
+          </pre>
+          <button className={btn} onClick={() => setCodes(null)}>
+            {t('savedThem')}
+          </button>
         </div>
       ) : user.totpEnabled ? (
         <div className="space-y-2">
           <p className="text-sm">{t('twoFactorOn')}</p>
-          <input className={box} type="password" placeholder={t('passwordPh')} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <input className={box} inputMode="numeric" placeholder={t('code')} value={code} onChange={(e) => setCode(e.target.value)} />
-          <button className={btn} disabled={!password || !code || disable.isPending} onClick={() => disable.mutate()}>{t('turnOff')}</button>
+          <input
+            className={box}
+            type="password"
+            placeholder={t('passwordPh')}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <input
+            className={box}
+            inputMode="numeric"
+            placeholder={t('code')}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+          <button
+            className={btn}
+            disabled={!password || !code || disable.isPending}
+            onClick={() => disable.mutate()}
+          >
+            {t('turnOff')}
+          </button>
         </div>
       ) : setup ? (
         <div className="space-y-2">
           <p className="text-sm">{t('addKeyHelp')}</p>
-          <code className="block break-all rounded-lg bg-panel p-3 font-mono text-sm bg-panel">{setup.secret}</code>
-          <a className="text-sm text-ok underline" href={setup.otpauthUrl}>{t('openAuthApp')}</a>
-          <input className={box} inputMode="numeric" placeholder={t('sixDigit')} value={code} onChange={(e) => setCode(e.target.value)} />
-          <button className={btn} disabled={!code || enable.isPending} onClick={() => enable.mutate()}>{t('turnOn')}</button>
+          <code className="block break-all rounded-lg bg-panel p-3 font-mono text-sm bg-panel">
+            {setup.secret}
+          </code>
+          <a className="text-sm text-ok underline" href={setup.otpauthUrl}>
+            {t('openAuthApp')}
+          </a>
+          <input
+            className={box}
+            inputMode="numeric"
+            placeholder={t('sixDigit')}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+          <button
+            className={btn}
+            disabled={!code || enable.isPending}
+            onClick={() => enable.mutate()}
+          >
+            {t('turnOn')}
+          </button>
         </div>
       ) : (
-        <button className={btn} disabled={start.isPending} onClick={() => start.mutate()}>{t('setUp2fa')}</button>
+        <button className={btn} disabled={start.isPending} onClick={() => start.mutate()}>
+          {t('setUp2fa')}
+        </button>
       )}
-      {error ? <p role="alert" className="text-sm text-crit">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-sm text-crit">
+          {error}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -84,17 +195,57 @@ function TwoFactor({ user }: { user: User & { totpEnabled?: boolean } }) {
 function Channels() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const list = useQuery({ queryKey: ['channels'], queryFn: () => api<Channel[]>('GET', '/notification-channels') });
+  const list = useQuery({
+    queryKey: ['channels'],
+    queryFn: () => api<Channel[]>('GET', '/notification-channels'),
+  });
   const [type, setType] = useState<Channel['type']>('ntfy');
   const [f, setF] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [tested, setTested] = useState<Record<string, string>>({});
   const refresh = () => qc.invalidateQueries({ queryKey: ['channels'] });
-  const add = useMutation({ mutationFn: () => api('POST', '/notification-channels', { type, config: Object.fromEntries(Object.entries(f).filter(([, v]) => v)) }), onSuccess: async () => { setF({}); setError(null); await refresh(); }, onError: (e) => setError(msg(e)) });
-  const del = useMutation({ mutationFn: (id: string) => api('DELETE', `/notification-channels/${id}`), onSuccess: refresh });
-  const toggle = useMutation({ mutationFn: (c: Channel) => api('PATCH', `/notification-channels/${c.id}`, { isActive: !c.isActive }), onSuccess: refresh });
-  const test = useMutation({ mutationFn: async (id: string) => ({ id, r: await api<{ ok: boolean; error: string | null }>('POST', `/notification-channels/${id}/test`, {}) }), onSuccess: ({ id, r }) => setTested((prev) => ({ ...prev, [id]: r.ok ? t('sent') : t('testFailed', { error: r.error ?? '' }) })) });
-  const fields: Record<Channel['type'], string[]> = { webhook: ['url', 'secret'], ntfy: ['server', 'topic', 'token'], email: ['to'] };
+  const add = useMutation({
+    mutationFn: () =>
+      api('POST', '/notification-channels', {
+        type,
+        config: Object.fromEntries(Object.entries(f).filter(([, v]) => v)),
+      }),
+    onSuccess: async () => {
+      setF({});
+      setError(null);
+      await refresh();
+    },
+    onError: (e) => setError(msg(e)),
+  });
+  const del = useMutation({
+    mutationFn: (id: string) => api('DELETE', `/notification-channels/${id}`),
+    onSuccess: refresh,
+  });
+  const toggle = useMutation({
+    mutationFn: (c: Channel) =>
+      api('PATCH', `/notification-channels/${c.id}`, { isActive: !c.isActive }),
+    onSuccess: refresh,
+  });
+  const test = useMutation({
+    mutationFn: async (id: string) => ({
+      id,
+      r: await api<{ ok: boolean; error: string | null }>(
+        'POST',
+        `/notification-channels/${id}/test`,
+        {},
+      ),
+    }),
+    onSuccess: ({ id, r }) =>
+      setTested((prev) => ({
+        ...prev,
+        [id]: r.ok ? t('sent') : t('testFailed', { error: r.error ?? '' }),
+      })),
+  });
+  const fields: Record<Channel['type'], string[]> = {
+    webhook: ['url', 'secret'],
+    ntfy: ['server', 'topic', 'token'],
+    email: ['to'],
+  };
   return (
     <section className={card}>
       <h2 className="text-lg font-semibold">{t('reminders')}</h2>
@@ -104,21 +255,50 @@ function Channels() {
           <li key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
             <span className="font-medium">{c.type}</span>
             <span className="text-faint">{c.config.url ?? c.config.topic ?? c.config.to}</span>
-            <button className="underline" onClick={() => toggle.mutate(c)}>{c.isActive ? t('pause') : t('resume')}</button>
-            <button className="underline" onClick={() => test.mutate(c.id)}>{t('sendTest')}</button>
-            <button className="underline text-crit" onClick={() => del.mutate(c.id)}>{t('delete')}</button>
+            <button className="underline" onClick={() => toggle.mutate(c)}>
+              {c.isActive ? t('pause') : t('resume')}
+            </button>
+            <button className="underline" onClick={() => test.mutate(c.id)}>
+              {t('sendTest')}
+            </button>
+            <button className="underline text-crit" onClick={() => del.mutate(c.id)}>
+              {t('delete')}
+            </button>
             {tested[c.id] ? <span>{tested[c.id]}</span> : null}
           </li>
         ))}
       </ul>
       <div className="space-y-2">
-        <select className={box} value={type} onChange={(e) => { setType(e.target.value as Channel['type']); setF({}); }}>
-          <option value="ntfy">{t('ch_ntfy')}</option><option value="webhook">{t('ch_webhook')}</option><option value="email">{t('ch_email')}</option>
+        <select
+          className={box}
+          value={type}
+          onChange={(e) => {
+            setType(e.target.value as Channel['type']);
+            setF({});
+          }}
+        >
+          <option value="ntfy">{t('ch_ntfy')}</option>
+          <option value="webhook">{t('ch_webhook')}</option>
+          <option value="email">{t('ch_email')}</option>
         </select>
-        {fields[type].map((k) => <input key={k} className={box} placeholder={t(`fld_${k}`)} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} />)}
-        <button className={btn} disabled={add.isPending} onClick={() => add.mutate()}>{t('addChannel')}</button>
+        {fields[type].map((k) => (
+          <input
+            key={k}
+            className={box}
+            placeholder={t(`fld_${k}`)}
+            value={f[k] ?? ''}
+            onChange={(e) => setF({ ...f, [k]: e.target.value })}
+          />
+        ))}
+        <button className={btn} disabled={add.isPending} onClick={() => add.mutate()}>
+          {t('addChannel')}
+        </button>
       </div>
-      {error ? <p role="alert" className="text-sm text-crit">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-sm text-crit">
+          {error}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -131,9 +311,18 @@ function LanguagePicker() {
   };
   return (
     <section className={card}>
-      <label className="block text-sm font-medium">{t('language')}
-        <select className={box} value={i18n.language} onChange={(e) => void pick(e.target.value as Lang)}>
-          {Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      <label className="block text-sm font-medium">
+        {t('language')}
+        <select
+          className={box}
+          value={i18n.language}
+          onChange={(e) => void pick(e.target.value as Lang)}
+        >
+          {Object.entries(LANGS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
         </select>
       </label>
       <p className="mt-1 text-xs text-faint">{t('languageSavedNote')}</p>
@@ -143,7 +332,10 @@ function LanguagePicker() {
 
 export function SettingsPage() {
   const { t } = useTranslation();
-  const me = useQuery({ queryKey: ['me'], queryFn: () => api<User & { totpEnabled?: boolean }>('GET', '/me') });
+  const me = useQuery({
+    queryKey: ['me'],
+    queryFn: () => api<User & { totpEnabled?: boolean }>('GET', '/me'),
+  });
   return (
     <div className="space-y-4 p-4">
       <h1 className="text-2xl font-bold text-fg">{t('settingsTitle')}</h1>

@@ -9,7 +9,9 @@ test.describe('language and theme', () => {
 
   test('the Settings language dropdown persists across sign-ins', async ({ page }) => {
     await page.goto('/settings');
-    const saved = page.waitForResponse((r) => r.url().includes('/api/v1/me') && r.request().method() === 'PATCH');
+    const saved = page.waitForResponse(
+      (r) => r.url().includes('/api/v1/me') && r.request().method() === 'PATCH',
+    );
     await page.getByRole('combobox', { name: 'Language' }).selectOption('ar');
     await saved; // the profile write must land before the reload below
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
@@ -18,7 +20,9 @@ test.describe('language and theme', () => {
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     // Restore English for the rest of the suite.
     await page.goto('/settings');
-    const restored = page.waitForResponse((r) => r.url().includes('/api/v1/me') && r.request().method() === 'PATCH');
+    const restored = page.waitForResponse(
+      (r) => r.url().includes('/api/v1/me') && r.request().method() === 'PATCH',
+    );
     await page.getByRole('combobox', { name: 'اللغة' }).selectOption('en');
     await restored;
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');

@@ -124,12 +124,8 @@
           "name": "accounts_user_id_fkey",
           "tableFrom": "accounts",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -137,12 +133,8 @@
           "name": "accounts_currency_fkey",
           "tableFrom": "accounts",
           "tableTo": "currencies",
-          "columnsFrom": [
-            "currency"
-          ],
-          "columnsTo": [
-            "code"
-          ],
+          "columnsFrom": ["currency"],
+          "columnsTo": ["code"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -152,18 +144,12 @@
         "accounts_id_currency_key": {
           "name": "accounts_id_currency_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "currency"
-          ]
+          "columns": ["id", "currency"]
         },
         "accounts_user_id_name_key": {
           "name": "accounts_user_id_name_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "name"
-          ]
+          "columns": ["user_id", "name"]
         }
       },
       "policies": {},
@@ -246,12 +232,8 @@
           "name": "attachments_user_id_fkey",
           "tableFrom": "attachments",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -259,12 +241,8 @@
           "name": "attachments_transaction_id_fkey",
           "tableFrom": "attachments",
           "tableTo": "transactions",
-          "columnsFrom": [
-            "transaction_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transaction_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -342,12 +320,8 @@
           "name": "audit_log_user_id_fkey",
           "tableFrom": "audit_log",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -412,12 +386,8 @@
           "name": "balance_assertions_account_id_fkey",
           "tableFrom": "balance_assertions",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -427,10 +397,7 @@
         "balance_assertions_account_id_as_of_key": {
           "name": "balance_assertions_account_id_as_of_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "account_id",
-            "as_of"
-          ]
+          "columns": ["account_id", "as_of"]
         }
       },
       "policies": {},
@@ -518,12 +485,8 @@
           "name": "budgets_user_id_fkey",
           "tableFrom": "budgets",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -531,12 +494,8 @@
           "name": "budgets_category_id_fkey",
           "tableFrom": "budgets",
           "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -544,12 +503,8 @@
           "name": "budgets_currency_fkey",
           "tableFrom": "budgets",
           "tableTo": "currencies",
-          "columnsFrom": [
-            "currency"
-          ],
-          "columnsTo": [
-            "code"
-          ],
+          "columnsFrom": ["currency"],
+          "columnsTo": ["code"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -650,12 +605,8 @@
           "name": "categories_user_id_fkey",
           "tableFrom": "categories",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -663,12 +614,8 @@
           "name": "categories_parent_id_fkey",
           "tableFrom": "categories",
           "tableTo": "categories",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -678,11 +625,7 @@
         "categories_user_id_parent_id_name_key": {
           "name": "categories_user_id_parent_id_name_key",
           "nullsNotDistinct": true,
-          "columns": [
-            "user_id",
-            "parent_id",
-            "name"
-          ]
+          "columns": ["user_id", "parent_id", "name"]
         }
       },
       "policies": {},
@@ -810,12 +753,8 @@
           "name": "fx_rates_currency_fkey",
           "tableFrom": "fx_rates",
           "tableTo": "currencies",
-          "columnsFrom": [
-            "currency"
-          ],
-          "columnsTo": [
-            "code"
-          ],
+          "columnsFrom": ["currency"],
+          "columnsTo": ["code"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -823,10 +762,7 @@
       "compositePrimaryKeys": {
         "fx_rates_pkey": {
           "name": "fx_rates_pkey",
-          "columns": [
-            "currency",
-            "rate_date"
-          ]
+          "columns": ["currency", "rate_date"]
         }
       },
       "uniqueConstraints": {},
@@ -922,12 +858,8 @@
           "name": "import_batches_user_id_fkey",
           "tableFrom": "import_batches",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -935,12 +867,8 @@
           "name": "import_batches_account_id_fkey",
           "tableFrom": "import_batches",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -950,10 +878,7 @@
         "import_batches_account_id_file_sha256_key": {
           "name": "import_batches_account_id_file_sha256_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "account_id",
-            "file_sha256"
-          ]
+          "columns": ["account_id", "file_sha256"]
         }
       },
       "policies": {},
@@ -1020,12 +945,8 @@
           "name": "import_profiles_user_id_fkey",
           "tableFrom": "import_profiles",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1035,10 +956,7 @@
         "import_profiles_user_id_name_key": {
           "name": "import_profiles_user_id_name_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "name"
-          ]
+          "columns": ["user_id", "name"]
         }
       },
       "policies": {},
@@ -1129,12 +1047,8 @@
           "name": "instruments_currency_fkey",
           "tableFrom": "instruments",
           "tableTo": "currencies",
-          "columnsFrom": [
-            "currency"
-          ],
-          "columnsTo": [
-            "code"
-          ],
+          "columnsFrom": ["currency"],
+          "columnsTo": ["code"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1142,12 +1056,8 @@
           "name": "instruments_user_id_fkey",
           "tableFrom": "instruments",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1157,11 +1067,7 @@
         "instruments_user_id_symbol_exchange_key": {
           "name": "instruments_user_id_symbol_exchange_key",
           "nullsNotDistinct": true,
-          "columns": [
-            "user_id",
-            "symbol",
-            "exchange"
-          ]
+          "columns": ["user_id", "symbol", "exchange"]
         }
       },
       "policies": {},
@@ -1287,12 +1193,8 @@
           "name": "investment_events_user_id_fkey",
           "tableFrom": "investment_events",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1300,12 +1202,8 @@
           "name": "investment_events_account_id_fkey",
           "tableFrom": "investment_events",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1313,12 +1211,8 @@
           "name": "investment_events_instrument_id_fkey",
           "tableFrom": "investment_events",
           "tableTo": "instruments",
-          "columnsFrom": [
-            "instrument_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["instrument_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1326,12 +1220,8 @@
           "name": "investment_events_cash_transaction_id_fkey",
           "tableFrom": "investment_events",
           "tableTo": "transactions",
-          "columnsFrom": [
-            "cash_transaction_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cash_transaction_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1341,9 +1231,7 @@
         "investment_events_cash_transaction_id_key": {
           "name": "investment_events_cash_transaction_id_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "cash_transaction_id"
-          ]
+          "columns": ["cash_transaction_id"]
         }
       },
       "policies": {},
@@ -1436,12 +1324,8 @@
           "name": "net_worth_snapshots_user_id_fkey",
           "tableFrom": "net_worth_snapshots",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1449,12 +1333,8 @@
           "name": "net_worth_snapshots_base_currency_fkey",
           "tableFrom": "net_worth_snapshots",
           "tableTo": "currencies",
-          "columnsFrom": [
-            "base_currency"
-          ],
-          "columnsTo": [
-            "code"
-          ],
+          "columnsFrom": ["base_currency"],
+          "columnsTo": ["code"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1464,11 +1344,7 @@
         "net_worth_snapshots_user_id_as_of_base_currency_key": {
           "name": "net_worth_snapshots_user_id_as_of_base_currency_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "as_of",
-            "base_currency"
-          ]
+          "columns": ["user_id", "as_of", "base_currency"]
         }
       },
       "policies": {},
@@ -1531,12 +1407,8 @@
           "name": "notification_channels_user_id_fkey",
           "tableFrom": "notification_channels",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1601,12 +1473,8 @@
           "name": "payees_user_id_fkey",
           "tableFrom": "payees",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1614,12 +1482,8 @@
           "name": "payees_default_category_id_fkey",
           "tableFrom": "payees",
           "tableTo": "categories",
-          "columnsFrom": [
-            "default_category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["default_category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1629,10 +1493,7 @@
         "payees_user_id_name_key": {
           "name": "payees_user_id_name_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "name"
-          ]
+          "columns": ["user_id", "name"]
         }
       },
       "policies": {},
@@ -1780,12 +1641,8 @@
           "name": "payment_occurrences_user_id_fkey",
           "tableFrom": "payment_occurrences",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1793,12 +1650,8 @@
           "name": "payment_occurrences_scheduled_payment_id_fkey",
           "tableFrom": "payment_occurrences",
           "tableTo": "scheduled_payments",
-          "columnsFrom": [
-            "scheduled_payment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["scheduled_payment_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1806,12 +1659,8 @@
           "name": "payment_occurrences_currency_fkey",
           "tableFrom": "payment_occurrences",
           "tableTo": "currencies",
-          "columnsFrom": [
-            "currency"
-          ],
-          "columnsTo": [
-            "code"
-          ],
+          "columnsFrom": ["currency"],
+          "columnsTo": ["code"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1819,12 +1668,8 @@
           "name": "payment_occurrences_transaction_id_fkey",
           "tableFrom": "payment_occurrences",
           "tableTo": "transactions",
-          "columnsFrom": [
-            "transaction_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transaction_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1834,17 +1679,12 @@
         "payment_occurrences_scheduled_payment_id_due_date_key": {
           "name": "payment_occurrences_scheduled_payment_id_due_date_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "scheduled_payment_id",
-            "due_date"
-          ]
+          "columns": ["scheduled_payment_id", "due_date"]
         },
         "payment_occurrences_transaction_id_key": {
           "name": "payment_occurrences_transaction_id_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "transaction_id"
-          ]
+          "columns": ["transaction_id"]
         }
       },
       "policies": {},
@@ -1917,12 +1757,8 @@
           "name": "prices_instrument_id_fkey",
           "tableFrom": "prices",
           "tableTo": "instruments",
-          "columnsFrom": [
-            "instrument_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["instrument_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1930,10 +1766,7 @@
       "compositePrimaryKeys": {
         "prices_pkey": {
           "name": "prices_pkey",
-          "columns": [
-            "instrument_id",
-            "price_date"
-          ]
+          "columns": ["instrument_id", "price_date"]
         }
       },
       "uniqueConstraints": {},
@@ -2124,12 +1957,8 @@
           "name": "scheduled_payments_user_id_fkey",
           "tableFrom": "scheduled_payments",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2137,12 +1966,8 @@
           "name": "scheduled_payments_currency_fkey",
           "tableFrom": "scheduled_payments",
           "tableTo": "currencies",
-          "columnsFrom": [
-            "currency"
-          ],
-          "columnsTo": [
-            "code"
-          ],
+          "columnsFrom": ["currency"],
+          "columnsTo": ["code"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2150,12 +1975,8 @@
           "name": "scheduled_payments_account_id_fkey",
           "tableFrom": "scheduled_payments",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2163,12 +1984,8 @@
           "name": "scheduled_payments_category_id_fkey",
           "tableFrom": "scheduled_payments",
           "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2176,12 +1993,8 @@
           "name": "scheduled_payments_payee_id_fkey",
           "tableFrom": "scheduled_payments",
           "tableTo": "payees",
-          "columnsFrom": [
-            "payee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payee_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2280,12 +2093,8 @@
           "name": "sessions_user_id_fkey",
           "tableFrom": "sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2339,12 +2148,8 @@
           "name": "tags_user_id_fkey",
           "tableFrom": "tags",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2354,10 +2159,7 @@
         "tags_user_id_name_key": {
           "name": "tags_user_id_name_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "name"
-          ]
+          "columns": ["user_id", "name"]
         }
       },
       "policies": {},
@@ -2419,12 +2221,8 @@
           "name": "transaction_splits_transaction_id_fkey",
           "tableFrom": "transaction_splits",
           "tableTo": "transactions",
-          "columnsFrom": [
-            "transaction_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transaction_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2432,12 +2230,8 @@
           "name": "transaction_splits_category_id_fkey",
           "tableFrom": "transaction_splits",
           "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2485,12 +2279,8 @@
           "name": "transaction_tags_transaction_id_fkey",
           "tableFrom": "transaction_tags",
           "tableTo": "transactions",
-          "columnsFrom": [
-            "transaction_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transaction_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2498,12 +2288,8 @@
           "name": "transaction_tags_tag_id_fkey",
           "tableFrom": "transaction_tags",
           "tableTo": "tags",
-          "columnsFrom": [
-            "tag_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tag_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2511,10 +2297,7 @@
       "compositePrimaryKeys": {
         "transaction_tags_pkey": {
           "name": "transaction_tags_pkey",
-          "columns": [
-            "transaction_id",
-            "tag_id"
-          ]
+          "columns": ["transaction_id", "tag_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2773,12 +2556,8 @@
           "name": "transactions_user_id_fkey",
           "tableFrom": "transactions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2786,12 +2565,8 @@
           "name": "transactions_payee_id_fkey",
           "tableFrom": "transactions",
           "tableTo": "payees",
-          "columnsFrom": [
-            "payee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payee_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2799,12 +2574,8 @@
           "name": "transactions_category_id_fkey",
           "tableFrom": "transactions",
           "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2812,12 +2583,8 @@
           "name": "transactions_transfer_id_fkey",
           "tableFrom": "transactions",
           "tableTo": "transfers",
-          "columnsFrom": [
-            "transfer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transfer_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2825,12 +2592,8 @@
           "name": "transactions_foreign_currency_fkey",
           "tableFrom": "transactions",
           "tableTo": "currencies",
-          "columnsFrom": [
-            "foreign_currency"
-          ],
-          "columnsTo": [
-            "code"
-          ],
+          "columnsFrom": ["foreign_currency"],
+          "columnsTo": ["code"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2838,12 +2601,8 @@
           "name": "transactions_import_batch_id_fkey",
           "tableFrom": "transactions",
           "tableTo": "import_batches",
-          "columnsFrom": [
-            "import_batch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["import_batch_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2851,14 +2610,8 @@
           "name": "transactions_account_id_currency_fkey",
           "tableFrom": "transactions",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id",
-            "currency"
-          ],
-          "columnsTo": [
-            "id",
-            "currency"
-          ],
+          "columnsFrom": ["account_id", "currency"],
+          "columnsTo": ["id", "currency"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2958,12 +2711,8 @@
           "name": "transfers_user_id_fkey",
           "tableFrom": "transfers",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3066,12 +2815,8 @@
           "name": "users_base_currency_fkey",
           "tableFrom": "users",
           "tableTo": "currencies",
-          "columnsFrom": [
-            "base_currency"
-          ],
-          "columnsTo": [
-            "code"
-          ],
+          "columnsFrom": ["base_currency"],
+          "columnsTo": ["code"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3081,9 +2826,7 @@
         "users_email_key": {
           "name": "users_email_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -3151,12 +2894,8 @@
           "name": "valuations_user_id_fkey",
           "tableFrom": "valuations",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3164,12 +2903,8 @@
           "name": "valuations_account_id_fkey",
           "tableFrom": "valuations",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3179,10 +2914,7 @@
         "valuations_account_id_valued_on_key": {
           "name": "valuations_account_id_valued_on_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "account_id",
-            "valued_on"
-          ]
+          "columns": ["account_id", "valued_on"]
         }
       },
       "policies": {},

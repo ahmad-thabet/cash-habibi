@@ -5,7 +5,10 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
  * A stored value is `{ "v": 1, "enc": "<base64 iv|tag|ciphertext>" }`, so psql shows only ciphertext.
  * Plaintext values written before M7 (no "enc" marker) still read back and are encrypted on their next write.
  */
-export interface Crypto { encrypt(value: unknown): { v: 1; enc: string }; decrypt<T = unknown>(stored: unknown): T }
+export interface Crypto {
+  encrypt(value: unknown): { v: 1; enc: string };
+  decrypt<T = unknown>(stored: unknown): T;
+}
 
 export function createCrypto(keyBase64: string): Crypto {
   const key = Buffer.from(keyBase64, 'base64');
@@ -24,7 +27,9 @@ export function createCrypto(keyBase64: string): Crypto {
       const d = createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12));
       d.setAuthTag(raw.subarray(12, 28));
       try {
-        return JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8')) as T;
+        return JSON.parse(
+          Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8'),
+        ) as T;
       } catch {
         throw new Error('Cannot decrypt a stored value: wrong ENCRYPTION_KEY or corrupted data');
       }
@@ -34,7 +39,9 @@ export function createCrypto(keyBase64: string): Crypto {
 
 let current: Crypto | undefined;
 /** Set once at boot (buildApp) from ENCRYPTION_KEY. */
-export const configureCrypto = (keyBase64: string): void => { current = createCrypto(keyBase64); };
+export const configureCrypto = (keyBase64: string): void => {
+  current = createCrypto(keyBase64);
+};
 export function appCrypto(): Crypto {
   if (!current) throw new Error('Encryption is not configured');
   return current;

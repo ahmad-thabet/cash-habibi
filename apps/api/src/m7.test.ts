@@ -10,7 +10,12 @@ let c: ReturnType<typeof client>;
 const API = '/api/v1';
 const PASSWORD = 'correct horse battery';
 
-async function send(method: string, url: string, body?: unknown, status = method === 'POST' ? 201 : 200) {
+async function send(
+  method: string,
+  url: string,
+  body?: unknown,
+  status = method === 'POST' ? 201 : 200,
+) {
   const r = await c.req(method, url, body);
   expect(r.statusCode, r.body).toBe(status);
   return r.statusCode === 204 ? null : r.json();
@@ -20,18 +25,32 @@ const stepNow = () => Math.floor(Date.now() / 30000);
 beforeAll(async () => {
   env = await createTestEnv();
   c = client(env.app);
-  await send('POST', `${API}/auth/setup`, { email: 'm7@example.com', password: PASSWORD, displayName: 'M', baseCurrency: 'USD', timezone: 'Asia/Amman' });
+  await send('POST', `${API}/auth/setup`, {
+    email: 'm7@example.com',
+    password: PASSWORD,
+    displayName: 'M',
+    baseCurrency: 'USD',
+    timezone: 'Asia/Amman',
+  });
 });
 afterAll(async () => env.close());
 
 describe('encryption at rest', () => {
   it('stores import profile mappings and channel settings only as ciphertext', async () => {
-    const p = await send('POST', `${API}/import-profiles`, { name: 'Bank', mapping: { dateColumn: 'SecretColumnName' } });
+    const p = await send('POST', `${API}/import-profiles`, {
+      name: 'Bank',
+      mapping: { dateColumn: 'SecretColumnName' },
+    });
     expect(p.mapping.dateColumn).toBe('SecretColumnName');
-    const ch = await send('POST', `${API}/notification-channels`, { type: 'webhook', config: { url: 'https://hooks.example.test/abc-very-private', secret: 'topsecret' } });
+    const ch = await send('POST', `${API}/notification-channels`, {
+      type: 'webhook',
+      config: { url: 'https://hooks.example.test/abc-very-private', secret: 'topsecret' },
+    });
     expect(ch).toMatchObject({ type: 'webhook', hasSecret: true });
     expect(JSON.stringify(ch)).not.toContain('topsecret');
-    const raw = await env.database.pool.query('SELECT mapping::text AS m FROM import_profiles UNION ALL SELECT config::text FROM notification_channels');
+    const raw = await env.database.pool.query(
+      'SELECT mapping::text AS m FROM import_profiles UNION ALL SELECT config::text FROM notification_channels',
+    );
     for (const row of raw.rows) {
       expect(row.m).not.toContain('SecretColumnName');
       expect(row.m).not.toContain('hooks.example.test');
@@ -50,14 +69,25 @@ describe('two-factor sign-in', () => {
     const s = await send('POST', `${API}/auth/totp/setup`, {}, 200);
     secret = s.secret;
     expect(s.otpauthUrl).toContain('otpauth://totp/');
-    expect((await c.req('POST', `${API}/auth/totp/enable`, { code: '000000' })).statusCode).toBe(422);
-    recovery = (await send('POST', `${API}/auth/totp/enable`, { code: totpCode(secret, stepNow()) }, 200)).recoveryCodes;
+    expect((await c.req('POST', `${API}/auth/totp/enable`, { code: '000000' })).statusCode).toBe(
+      422,
+    );
+    recovery = (
+      await send('POST', `${API}/auth/totp/enable`, { code: totpCode(secret, stepNow()) }, 200)
+    ).recoveryCodes;
     expect(recovery.length).toBeGreaterThanOrEqual(8);
-    expect((await c.req('GET', `${API}/me`, undefined, { csrf: false })).json().totpEnabled).toBe(true);
+    expect((await c.req('GET', `${API}/me`, undefined, { csrf: false })).json().totpEnabled).toBe(
+      true,
+    );
   });
   it('requires a code at login, refuses a replayed code, and accepts each recovery code once', async () => {
     await send('POST', `${API}/auth/logout`, undefined, 204);
-    const login = (code?: string) => c.req('POST', `${API}/auth/login`, { email: 'm7@example.com', password: PASSWORD, ...(code ? { totpCode: code } : {}) });
+    const login = (code?: string) =>
+      c.req('POST', `${API}/auth/login`, {
+        email: 'm7@example.com',
+        password: PASSWORD,
+        ...(code ? { totpCode: code } : {}),
+      });
     expect((await login()).statusCode).toBe(401);
     expect((await login('123456')).statusCode).toBe(401);
     const good = totpCode(secret, stepNow() + 1);
@@ -69,28 +99,71 @@ describe('two-factor sign-in', () => {
     expect((await login(recovery[0]!)).statusCode, 'recovery reuse').toBe(401);
   });
   it('disables with the password and a recovery code', async () => {
-    await c.req('POST', `${API}/auth/login`, { email: 'm7@example.com', password: PASSWORD, totpCode: recovery[1]! });
-    expect((await c.req('POST', `${API}/auth/totp/disable`, { password: 'wrong password!', code: recovery[2]! })).statusCode).toBe(401);
+    await c.req('POST', `${API}/auth/login`, {
+      email: 'm7@example.com',
+      password: PASSWORD,
+      totpCode: recovery[1]!,
+    });
+    expect(
+      (
+        await c.req('POST', `${API}/auth/totp/disable`, {
+          password: 'wrong password!',
+          code: recovery[2]!,
+        })
+      ).statusCode,
+    ).toBe(401);
     await send('POST', `${API}/auth/totp/disable`, { password: PASSWORD, code: recovery[2]! }, 204);
-    expect((await c.req('GET', `${API}/me`, undefined, { csrf: false })).json().totpEnabled).toBe(false);
+    expect((await c.req('GET', `${API}/me`, undefined, { csrf: false })).json().totpEnabled).toBe(
+      false,
+    );
   });
 });
 
 describe('attachments', () => {
-  const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('rest-of-image')]);
+  const PNG = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.from('rest-of-image'),
+  ]);
   let txId: string;
   const multipart = (filename: string, mime: string, data: Buffer) => {
     const b = '----ledgertest';
-    const payload = Buffer.concat([Buffer.from(`--${b}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: ${mime}\r\n\r\n`), data, Buffer.from(`\r\n--${b}--\r\n`)]);
+    const payload = Buffer.concat([
+      Buffer.from(
+        `--${b}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: ${mime}\r\n\r\n`,
+      ),
+      data,
+      Buffer.from(`\r\n--${b}--\r\n`),
+    ]);
     return { payload, contentType: `multipart/form-data; boundary=${b}` };
   };
   const upload = async (filename: string, mime: string, data: Buffer) => {
     const { payload, contentType } = multipart(filename, mime, data);
-    return env.app.inject({ method: 'POST', url: `${API}/transactions/${txId}/attachments`, payload, headers: { 'content-type': contentType, cookie: [...c.cookies].map(([k, v]) => `${k}=${v}`).join('; '), 'x-csrf-token': await c.csrf() } });
+    return env.app.inject({
+      method: 'POST',
+      url: `${API}/transactions/${txId}/attachments`,
+      payload,
+      headers: {
+        'content-type': contentType,
+        cookie: [...c.cookies].map(([k, v]) => `${k}=${v}`).join('; '),
+        'x-csrf-token': await c.csrf(),
+      },
+    });
   };
   beforeAll(async () => {
-    const acc = await send('POST', `${API}/accounts`, { name: 'A', type: 'checking', currency: 'USD', openingBalance: '0', openingDate: '2026-01-01' });
-    txId = (await send('POST', `${API}/transactions`, { accountId: acc.id, amount: '-100', postedDate: '2026-02-01' })).id;
+    const acc = await send('POST', `${API}/accounts`, {
+      name: 'A',
+      type: 'checking',
+      currency: 'USD',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    });
+    txId = (
+      await send('POST', `${API}/transactions`, {
+        accountId: acc.id,
+        amount: '-100',
+        postedDate: '2026-02-01',
+      })
+    ).id;
   });
   it('round-trips a file with safe download headers', async () => {
     const up = await upload('../../evil name.png', 'image/png', PNG);
@@ -102,9 +175,15 @@ describe('attachments', () => {
     expect(Buffer.from(dl.rawPayload).equals(PNG)).toBe(true);
     expect(dl.headers['content-disposition']).toMatch(/^attachment;/);
     expect(dl.headers['x-content-type-options']).toBe('nosniff');
-    expect((await c.req('GET', `${API}/transactions/${txId}/attachments`, undefined, { csrf: false })).json()).toHaveLength(1);
+    expect(
+      (
+        await c.req('GET', `${API}/transactions/${txId}/attachments`, undefined, { csrf: false })
+      ).json(),
+    ).toHaveLength(1);
     await send('DELETE', `${API}/attachments/${a.id}`, undefined, 204);
-    expect((await c.req('GET', `${API}/attachments/${a.id}`, undefined, { csrf: false })).statusCode).toBe(404);
+    expect(
+      (await c.req('GET', `${API}/attachments/${a.id}`, undefined, { csrf: false })).statusCode,
+    ).toBe(404);
   });
   it('refuses disallowed types and content that does not match its type', async () => {
     expect((await upload('a.html', 'text/html', Buffer.from('<script>'))).statusCode).toBe(415);
@@ -114,14 +193,32 @@ describe('attachments', () => {
 
 describe('reminders', () => {
   it('fires at remind_days_before and on the due date, once each, and retries after a failed delivery', async () => {
-    const acc = await send('POST', `${API}/accounts`, { name: 'R', type: 'checking', currency: 'USD', openingBalance: '0', openingDate: '2026-01-01' });
+    const acc = await send('POST', `${API}/accounts`, {
+      name: 'R',
+      type: 'checking',
+      currency: 'USD',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    });
     const today = todayIn('Asia/Amman');
     const due = addDays(today, 3);
-    await send('POST', `${API}/scheduled-payments`, { name: 'Rent', direction: 'expense', amount: '50000', currency: 'USD', frequency: 'once', startDate: due, accountId: acc.id, remindDaysBefore: 3 });
+    await send('POST', `${API}/scheduled-payments`, {
+      name: 'Rent',
+      direction: 'expense',
+      amount: '50000',
+      currency: 'USD',
+      frequency: 'once',
+      startDate: due,
+      accountId: acc.id,
+      remindDaysBefore: 3,
+    });
     const got: Message[] = [];
     let fail = true;
     const old = senders.webhook;
-    senders.webhook = async (_c, m) => { if (fail) throw new Error('down'); got.push(m); };
+    senders.webhook = async (_c, m) => {
+      if (fail) throw new Error('down');
+      got.push(m);
+    };
     try {
       expect((await runReminders(env.database.db)).sent, 'delivery failed, nothing logged').toBe(0);
       fail = false;
@@ -132,18 +229,41 @@ describe('reminders', () => {
       expect((await runReminders(env.database.db, onDue)).sent).toBe(1);
       expect(got[1]!.title).toContain('Due today');
       expect((await runReminders(env.database.db, onDue)).sent).toBe(0);
-    } finally { senders.webhook = old; }
+    } finally {
+      senders.webhook = old;
+    }
   });
 });
 
 describe('providers and FX refresh', () => {
   const realFetch = providers.fetch;
-  afterAll(() => { providers.fetch = realFetch; });
-  const reply = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
+  afterAll(() => {
+    providers.fetch = realFetch;
+  });
+  const reply = (body: unknown, status = 200) =>
+    Promise.resolve(new Response(JSON.stringify(body), { status }));
   it('falls back from Frankfurter to open.er-api, leaves pegs and manual rates alone, and reports what no provider covers', async () => {
-    await send('POST', `${API}/accounts`, { name: 'Euro', type: 'savings', currency: 'EUR', openingBalance: '0', openingDate: '2026-01-01' });
-    await send('POST', `${API}/accounts`, { name: 'Yen', type: 'savings', currency: 'JPY', openingBalance: '0', openingDate: '2026-01-01' });
-    await send('POST', `${API}/accounts`, { name: 'Dinar', type: 'savings', currency: 'JOD', openingBalance: '0', openingDate: '2026-01-01' });
+    await send('POST', `${API}/accounts`, {
+      name: 'Euro',
+      type: 'savings',
+      currency: 'EUR',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    });
+    await send('POST', `${API}/accounts`, {
+      name: 'Yen',
+      type: 'savings',
+      currency: 'JPY',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    });
+    await send('POST', `${API}/accounts`, {
+      name: 'Dinar',
+      type: 'savings',
+      currency: 'JOD',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    });
     const urls: string[] = [];
     providers.fetch = (async (u: string) => {
       urls.push(String(u));
@@ -154,22 +274,52 @@ describe('providers and FX refresh', () => {
     expect(r.updated).toMatchObject({ EUR: '0.9200000000', JPY: '150.0000000000' });
     expect(r.missing).toEqual([]);
     expect(urls.some((u) => u.includes('JOD'))).toBe(false);
-    const src = await env.database.pool.query("SELECT currency, source FROM fx_rates WHERE currency IN ('EUR','JPY') ORDER BY currency");
-    expect(src.rows).toEqual([{ currency: 'EUR', source: 'frankfurter' }, { currency: 'JPY', source: 'erapi' }]);
+    const src = await env.database.pool.query(
+      "SELECT currency, source FROM fx_rates WHERE currency IN ('EUR','JPY') ORDER BY currency",
+    );
+    expect(src.rows).toEqual([
+      { currency: 'EUR', source: 'frankfurter' },
+      { currency: 'JPY', source: 'erapi' },
+    ]);
     // a manual rate for today survives a refresh
     await send('PUT', `${API}/fx/rates`, { currency: 'EUR', date: r.date, perUsd: '0.5' }, 200);
     await send('POST', `${API}/fx/refresh`, {}, 200);
-    expect((await env.database.pool.query("SELECT per_usd::text AS p, source FROM fx_rates WHERE currency='EUR' AND rate_date=$1", [r.date])).rows[0]).toEqual({ p: '0.5000000000', source: 'manual' });
+    expect(
+      (
+        await env.database.pool.query(
+          "SELECT per_usd::text AS p, source FROM fx_rates WHERE currency='EUR' AND rate_date=$1",
+          [r.date],
+        )
+      ).rows[0],
+    ).toEqual({ p: '0.5000000000', source: 'manual' });
   });
   it('honours the settings toggles, and reports a currency nobody covers instead of guessing', async () => {
-    expect(await send('PATCH', `${API}/settings/providers`, { fxFrankfurter: false, fxErapi: false }, 200)).toMatchObject({ fxFrankfurter: false, fxErapi: false, priceYahoo: true });
+    expect(
+      await send(
+        'PATCH',
+        `${API}/settings/providers`,
+        { fxFrankfurter: false, fxErapi: false },
+        200,
+      ),
+    ).toMatchObject({ fxFrankfurter: false, fxErapi: false, priceYahoo: true });
     let called = 0;
-    providers.fetch = (async () => { called++; return reply({}, 500); }) as typeof fetch;
-    await send('POST', `${API}/accounts`, { name: 'Franc', type: 'savings', currency: 'CHF', openingBalance: '0', openingDate: '2026-01-01' });
+    providers.fetch = (async () => {
+      called++;
+      return reply({}, 500);
+    }) as typeof fetch;
+    await send('POST', `${API}/accounts`, {
+      name: 'Franc',
+      type: 'savings',
+      currency: 'CHF',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    });
     const r = await send('POST', `${API}/fx/refresh`, {}, 200);
     expect(called).toBe(0);
     expect(r.missing).toContain('CHF');
-    expect((await c.req('GET', `${API}/settings/providers`, undefined, { csrf: false })).json()).toMatchObject({ fxFrankfurter: false });
+    expect(
+      (await c.req('GET', `${API}/settings/providers`, undefined, { csrf: false })).json(),
+    ).toMatchObject({ fxFrankfurter: false });
   });
   it('answers 503 on a manual refresh when every provider is unreachable', async () => {
     await send('PATCH', `${API}/settings/providers`, { fxFrankfurter: true, fxErapi: true });
@@ -178,17 +328,26 @@ describe('providers and FX refresh', () => {
     expect(r.statusCode, r.body).toBe(503);
     expect(r.json().detail).toContain('CHF');
   });
-  it('backfills history from a currency\'s oldest activity so past-date conversions work', async () => {
+  it("backfills history from a currency's oldest activity so past-date conversions work", async () => {
     await send('PATCH', `${API}/settings/providers`, { fxFrankfurter: true, fxErapi: true });
-    const acc = await send('POST', `${API}/accounts`, { name: 'Krona', type: 'savings', currency: 'SEK', openingBalance: '0', openingDate: '2026-01-05' });
-    const me = (await c.req('GET', `${API}/me`, undefined, { csrf: false })).json() as { id: string };
+    const acc = await send('POST', `${API}/accounts`, {
+      name: 'Krona',
+      type: 'savings',
+      currency: 'SEK',
+      openingBalance: '0',
+      openingDate: '2026-01-05',
+    });
+    const me = (await c.req('GET', `${API}/me`, undefined, { csrf: false })).json() as {
+      id: string;
+    };
     await env.database.pool.query(
       "INSERT INTO transactions (id, user_id, account_id, currency, amount, posted_date, kind) VALUES (gen_random_uuid(), $1, $2, 'SEK', -5000, '2026-01-06', 'standard')",
       [me.id, acc.id],
     );
     providers.fetch = (async (u: string) => {
       const url = String(u);
-      if (url.includes('/v1/2026-01-05..')) return reply({ rates: { '2026-01-05': { SEK: 10.1 }, '2026-01-06': { SEK: 10.2 } } });
+      if (url.includes('/v1/2026-01-05..'))
+        return reply({ rates: { '2026-01-05': { SEK: 10.1 }, '2026-01-06': { SEK: 10.2 } } });
       if (url.includes('/latest')) return reply({ rates: { SEK: 10.5 } });
       return reply({}, 500);
     }) as typeof fetch;
@@ -196,7 +355,9 @@ describe('providers and FX refresh', () => {
     expect(r.updated.SEK).toBe('10.5000000000');
     expect(r.backfilled.SEK).toBe(2);
     // a conversion at the old date now resolves instead of reporting a missing rate
-    const q = await c.req('GET', `${API}/fx/rate?from=SEK&to=USD&date=2026-01-06`, undefined, { csrf: false });
+    const q = await c.req('GET', `${API}/fx/rate?from=SEK&to=USD&date=2026-01-06`, undefined, {
+      csrf: false,
+    });
     expect(q.statusCode, q.body).toBe(200);
     // history now reaches back far enough: a later refresh makes no SEK range call
     let rangeCalls = 0;

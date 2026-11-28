@@ -4,17 +4,17 @@
 
 The template is the built-in format that needs no profile or mapping. Download it from the Import page as CSV or Excel (.xlsx, with a "How to fill" sheet), fill one row per transaction, and upload the CSV.
 
-| Column | Rules |
-| --- | --- |
-| `date` | Strict ISO: `YYYY-MM-DD`. |
-| `amount` | Always positive, dot decimals (`12.50`). Never signed: direction carries the sign. |
-| `direction` | `expense` (money out) or `income` (money in). |
-| `account` | The exact name of the ledger account. Rows in one file may name different accounts; an unknown name is an error row. |
-| `currency` | The account's 3-letter code. Checked against the account. |
-| `category` | Optional. Matched by name (case-insensitive); unknown ones are created after the preview confirms, with the kind the direction implies. An existing category of the other kind is an error row. |
-| `payee` | Optional. Matched or created like categories. |
-| `notes` | Optional free text. |
-| `tags` | Optional, separated by semicolons (`food;work`). Matched or created like categories. |
+| Column      | Rules                                                                                                                                                                                           |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `date`      | Strict ISO: `YYYY-MM-DD`.                                                                                                                                                                       |
+| `amount`    | Always positive, dot decimals (`12.50`). Never signed: direction carries the sign.                                                                                                              |
+| `direction` | `expense` (money out) or `income` (money in).                                                                                                                                                   |
+| `account`   | The exact name of the ledger account. Rows in one file may name different accounts; an unknown name is an error row.                                                                            |
+| `currency`  | The account's 3-letter code. Checked against the account.                                                                                                                                       |
+| `category`  | Optional. Matched by name (case-insensitive); unknown ones are created after the preview confirms, with the kind the direction implies. An existing category of the other kind is an error row. |
+| `payee`     | Optional. Matched or created like categories.                                                                                                                                                   |
+| `notes`     | Optional free text.                                                                                                                                                                             |
+| `tags`      | Optional, separated by semicolons (`food;work`). Matched or created like categories.                                                                                                            |
 
 Header names are matched case-insensitively and in any order; extra columns are ignored. Dates before an account's opening date, zero or negative amounts, and unknown accounts are error rows with a reason each. Duplicates (same account, date, amount and payee) are skipped, exactly as with bank files.
 
@@ -24,15 +24,15 @@ Profiles tell ledger how to read a bank's file. This folder holds one guide per 
 
 ## What a profile holds
 
-| Setting | Meaning |
-| --- | --- |
-| `delimiter` | `,` `;` tab or `|` |
-| `skipRows` / `hasHeader` | Preamble lines to drop, then whether the next row is a header |
-| `dateColumn`, `dateFormat` | Column (header name or 0-based index) and an explicit format such as `DD/MM/YYYY`. Dates are never guessed. |
-| `descriptionColumn`, `payeeColumn`, `externalIdColumn` | Text columns. A bank reference column as `externalIdColumn` gives the strongest duplicate detection. |
-| `amountColumn` or `debitColumn` + `creditColumn` | One signed column, or separate money-out and money-in columns |
-| `signRule` | `signed`, or `inverted` when a positive number means money out (card statements) |
-| `decimalSeparator`, `thousandsSeparator` | `.` and `,` or the European reverse. Arabic-Indic digits and separators are converted automatically. |
+| Setting                                                | Meaning                                                                                                     |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `delimiter`                                            | `,` `;` tab or `                                                                                            | `   |
+| `skipRows` / `hasHeader`                               | Preamble lines to drop, then whether the next row is a header                                               |
+| `dateColumn`, `dateFormat`                             | Column (header name or 0-based index) and an explicit format such as `DD/MM/YYYY`. Dates are never guessed. |
+| `descriptionColumn`, `payeeColumn`, `externalIdColumn` | Text columns. A bank reference column as `externalIdColumn` gives the strongest duplicate detection.        |
+| `amountColumn` or `debitColumn` + `creditColumn`       | One signed column, or separate money-out and money-in columns                                               |
+| `signRule`                                             | `signed`, or `inverted` when a positive number means money out (card statements)                            |
+| `decimalSeparator`, `thousandsSeparator`               | `.` and `,` or the European reverse. Arabic-Indic digits and separators are converted automatically.        |
 
 OFX files (baseline reader) need no mapping: dates, amounts, FITID (used as the external id), name and memo are read directly.
 

@@ -13,9 +13,31 @@ const HEADER = 'date,amount,direction,account,currency,category,payee,notes,tags
 beforeAll(async () => {
   env = await createTestEnv();
   c = client(env.app);
-  expect((await c.req('POST', `${API}/auth/setup`, { email: 'template@example.com', password: 'correct horse battery', displayName: 'T', baseCurrency: 'JOD', timezone: 'Asia/Amman' })).statusCode).toBe(201);
-  jod = await post(`${API}/accounts`, { name: 'Everyday Bank', type: 'checking', currency: 'JOD', openingBalance: '0', openingDate: '2026-01-01' });
-  usd = await post(`${API}/accounts`, { name: 'USD Wallet', type: 'savings', currency: 'USD', openingBalance: '0', openingDate: '2026-01-01' });
+  expect(
+    (
+      await c.req('POST', `${API}/auth/setup`, {
+        email: 'template@example.com',
+        password: 'correct horse battery',
+        displayName: 'T',
+        baseCurrency: 'JOD',
+        timezone: 'Asia/Amman',
+      })
+    ).statusCode,
+  ).toBe(201);
+  jod = await post(`${API}/accounts`, {
+    name: 'Everyday Bank',
+    type: 'checking',
+    currency: 'JOD',
+    openingBalance: '0',
+    openingDate: '2026-01-01',
+  });
+  usd = await post(`${API}/accounts`, {
+    name: 'USD Wallet',
+    type: 'savings',
+    currency: 'USD',
+    openingBalance: '0',
+    openingDate: '2026-01-01',
+  });
 });
 afterAll(async () => env.close());
 
@@ -24,17 +46,27 @@ async function post(url: string, body?: unknown, status = 201) {
   expect(r.statusCode, r.body).toBe(status);
   return r.json();
 }
-const get = async (url: string) => (await c.req('GET', `${API}${url}`, undefined, { csrf: false })).json();
+const get = async (url: string) =>
+  (await c.req('GET', `${API}${url}`, undefined, { csrf: false })).json();
 
 async function upload(file: string, fields: Record<string, string>, filename = 'book.csv') {
   const boundary = '----t' + Math.random().toString(16).slice(2);
   const parts: string[] = [];
-  for (const [k, v] of Object.entries(fields)) parts.push(`--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`);
-  parts.push(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: text/csv\r\n\r\n${file}\r\n--${boundary}--\r\n`);
+  for (const [k, v] of Object.entries(fields))
+    parts.push(`--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`);
+  parts.push(
+    `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: text/csv\r\n\r\n${file}\r\n--${boundary}--\r\n`,
+  );
   const token = await c.csrf();
   return env.app.inject({
-    method: 'POST', url: `${API}/imports/preview`, payload: Buffer.from(parts.join(''), 'utf8'),
-    headers: { 'content-type': `multipart/form-data; boundary=${boundary}`, 'x-csrf-token': token, cookie: [...c.cookies].map(([k, v]) => `${k}=${v}`).join('; ') },
+    method: 'POST',
+    url: `${API}/imports/preview`,
+    payload: Buffer.from(parts.join(''), 'utf8'),
+    headers: {
+      'content-type': `multipart/form-data; boundary=${boundary}`,
+      'x-csrf-token': token,
+      cookie: [...c.cookies].map(([k, v]) => `${k}=${v}`).join('; '),
+    },
   });
 }
 
@@ -78,8 +110,21 @@ describe('ledger template import', () => {
 
     const cats = (await get('/categories')) as { id: string; name: string; kind: string }[];
     expect(cats.some((x) => x.name === 'Coffee' && x.kind === 'expense')).toBe(true);
-    expect((await get('/payees')) as { name: string }[]).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'Corner Bakery' })]));
-    const tx = ((await get('/transactions?limit=100')) as { items: { description: string; amount: string; categoryId: string | null; notes: string | null; currency: string; tagIds: string[] }[] }).items;
+    expect((await get('/payees')) as { name: string }[]).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'Corner Bakery' })]),
+    );
+    const tx = (
+      (await get('/transactions?limit=100')) as {
+        items: {
+          description: string;
+          amount: string;
+          categoryId: string | null;
+          notes: string | null;
+          currency: string;
+          tagIds: string[];
+        }[];
+      }
+    ).items;
     const lunch = tx.find((x) => x.description === 'Corner Bakery')!;
     expect(lunch).toMatchObject({ amount: '-12500', notes: 'Team lunch', currency: 'JOD' });
     expect(lunch.categoryId).toBe(cats.find((x) => x.name === 'Coffee')!.id);
@@ -96,7 +141,12 @@ describe('ledger template import', () => {
     const changed = GOOD.replace('Team lunch', 'Team lunch!!');
     const r = await upload(changed, { format: 'ledger-template' }, 'book3.csv');
     expect(r.statusCode, r.body).toBe(200);
-    expect(r.json().summary).toMatchObject({ rowsTotal: 3, willImport: 0, duplicates: 3, errors: 0 });
+    expect(r.json().summary).toMatchObject({
+      rowsTotal: 3,
+      willImport: 0,
+      duplicates: 3,
+      errors: 0,
+    });
   });
 
   it('reports row-level problems and creates nothing on preview', async () => {
@@ -113,7 +163,9 @@ describe('ledger template import', () => {
     expect(r.statusCode, r.body).toBe(200);
     const body = r.json();
     expect(body.summary).toMatchObject({ rowsTotal: 6, willImport: 1, errors: 5 });
-    const reasons = (body.rows as { status: string; reason?: string }[]).filter((x) => x.status === 'error').map((x) => x.reason!);
+    const reasons = (body.rows as { status: string; reason?: string }[])
+      .filter((x) => x.status === 'error')
+      .map((x) => x.reason!);
     expect(reasons).toEqual([
       expect.stringContaining('Unknown account'),
       expect.stringContaining('does not match account'),
@@ -128,9 +180,11 @@ describe('ledger template import', () => {
 
   it('rejects an empty file and a header missing a required column', async () => {
     expect((await upload('', { format: 'ledger-template' })).statusCode).toBe(422);
-    const bad = await upload('date,amount,direction,account\n2026-01-01,1,expense,Bank', { format: 'ledger-template' });
+    const bad = await upload('date,amount,direction,account\n2026-01-01,1,expense,Bank', {
+      format: 'ledger-template',
+    });
     expect(bad.statusCode).toBe(422);
-    expect(bad.body).toContain("missing required column");
+    expect(bad.body).toContain('missing required column');
   });
 
   it('reverts a committed template batch across accounts', async () => {

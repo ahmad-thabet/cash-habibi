@@ -10,11 +10,14 @@ describe('totp', () => {
     expect(totpCode(secret, Math.floor(20000000000 / 30), 8)).toBe('65353130');
   });
   it('base32 round-trips', () => {
-    expect(base32Decode(base32Encode(Buffer.from('hello world')))).toEqual(Buffer.from('hello world'));
+    expect(base32Decode(base32Encode(Buffer.from('hello world')))).toEqual(
+      Buffer.from('hello world'),
+    );
     expect(() => base32Decode('1!')).toThrow();
   });
   it('accepts one step of drift, refuses far codes and malformed input', () => {
-    const t = 1_700_000_000_000, step = Math.floor(t / 30000);
+    const t = 1_700_000_000_000,
+      step = Math.floor(t / 30000);
     const code = (s: number) => totpCode(secret, s);
     expect(verifyTotp(secret, code(step), t, null)).toBe(step);
     expect(verifyTotp(secret, code(step - 1), t, null)).toBe(step - 1);
@@ -24,7 +27,8 @@ describe('totp', () => {
     expect(verifyTotp(secret, 'abcdef', t, null)).toBeNull();
   });
   it('refuses a replayed step', () => {
-    const t = 1_700_000_000_000, step = Math.floor(t / 30000);
+    const t = 1_700_000_000_000,
+      step = Math.floor(t / 30000);
     expect(verifyTotp(secret, totpCode(secret, step), t, step)).toBeNull();
     expect(verifyTotp(secret, totpCode(secret, step), t, step - 1)).toBe(step);
   });

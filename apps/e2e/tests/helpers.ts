@@ -32,15 +32,31 @@ export async function login(page: Page): Promise<void> {
 }
 
 /** Authenticated write against the API, for arranging fixtures (CSRF + session cookie from the page). */
-export async function apiWrite(page: Page, method: 'POST' | 'PUT' | 'PATCH', path: string, body: unknown): Promise<unknown> {
+export async function apiWrite(
+  page: Page,
+  method: 'POST' | 'PUT' | 'PATCH',
+  path: string,
+  body: unknown,
+): Promise<unknown> {
   const csrfRes = await page.request.get('/api/v1/auth/csrf');
   const { csrfToken } = (await csrfRes.json()) as { csrfToken: string };
-  const res = await page.request.fetch(`/api/v1${path}`, { method, data: body, headers: { 'x-csrf-token': csrfToken } });
+  const res = await page.request.fetch(`/api/v1${path}`, {
+    method,
+    data: body,
+    headers: { 'x-csrf-token': csrfToken },
+  });
   expect(res.ok(), `${method} ${path}: ${res.status()} ${await res.text()}`).toBeTruthy();
   return res.status() === 204 ? null : res.json();
 }
 
-export async function addAccount(page: Page, name: string, type: string, currency: string, opening: string, openingDate = today()): Promise<void> {
+export async function addAccount(
+  page: Page,
+  name: string,
+  type: string,
+  currency: string,
+  opening: string,
+  openingDate = today(),
+): Promise<void> {
   await page.goto('/accounts');
   await page.getByLabel('Name').fill(name);
   await page.getByLabel('Type').selectOption(type);

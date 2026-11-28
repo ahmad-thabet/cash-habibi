@@ -40,7 +40,15 @@ export function SetupPage() {
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3">
           <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-brand to-brand-deep shadow-lg shadow-brand/30">
-            <svg viewBox="0 0 24 24" className="size-6 text-fg" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+            <svg
+              viewBox="0 0 24 24"
+              className="size-6 text-fg"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              aria-hidden
+            >
               <path d="M5 19V9M10 19V5M15 19v-7M20 19H4" />
             </svg>
           </span>
@@ -99,7 +107,10 @@ export function SetupPage() {
           </button>
         </form>
         <p className="mt-4 text-center text-sm">
-          <Link to="/login" className="text-brand underline decoration-brand/40 underline-offset-4 transition hover:text-fg">
+          <Link
+            to="/login"
+            className="text-brand underline decoration-brand/40 underline-offset-4 transition hover:text-fg"
+          >
             {t('haveAccount')}
           </Link>
         </p>

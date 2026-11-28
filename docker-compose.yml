@@ -9,7 +9,7 @@ services:
     volumes:
       - ledger-db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      test: ['CMD-SHELL', 'pg_isready -U ledger -d ledger']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -44,7 +44,7 @@ services:
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
       TZ_DEFAULT: ${TZ_DEFAULT:-Asia/Amman}
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - '${APP_PORT:-3000}:3000'
     volumes:
       - ledger-attachments:/data/attachments
   backup:
@@ -60,13 +60,13 @@ services:
     volumes:
       - ./docker/backup.sh:/backup.sh:ro
       - ${BACKUP_DIR:-./backups}:/backups
-    command: ["sh", "/backup.sh"]
+    command: ['sh', '/backup.sh']
   # Optional S3-compatible object storage for attachments (STORAGE_DRIVER=s3).
   # Boots a single-node Garage and creates the bucket and key from the env values on first start.
   # Swap in MinIO, Cloudflare R2 or Backblaze B2 by changing S3_* env only; see docs/operations/storage.md.
   garage:
     image: dxflrs/garage:v2.6.0
-    profiles: ["s3"]
+    profiles: ['s3']
     restart: unless-stopped
     environment:
       # Required when the s3 profile is enabled (openssl rand -hex 32); garage refuses to start without it.
@@ -79,14 +79,14 @@ services:
       - ./docker/garage.toml:/etc/garage.toml:ro
       - garage-meta:/meta
       - garage-data:/data
-    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    command: ['/garage', 'server', '--single-node', '--default-bucket']
     healthcheck:
-      test: ["CMD", "/garage", "status"]
+      test: ['CMD', '/garage', 'status']
       interval: 10s
       timeout: 5s
       retries: 6
     ports:
-      - "${S3_PORT:-3900}:3900"
+      - '${S3_PORT:-3900}:3900'
 volumes:
   ledger-db:
   ledger-attachments:

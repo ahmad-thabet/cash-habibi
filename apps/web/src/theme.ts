@@ -7,7 +7,9 @@ export const getTheme = (): Theme => {
     const saved = localStorage.getItem(KEY);
     if (saved === 'light' || saved === 'dark') return saved;
   }
-  return typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  return typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: light)').matches
+    ? 'light'
+    : 'dark';
 };
 
 /** Flips <html data-theme>, which swaps the token values in index.css. */

@@ -117,5 +117,9 @@ export const unrealizedPnl = (value: Money, costBasis: bigint): Money =>
 /** Weighted-average cost of removing `q` units from a position (what transfer_out/sell take out of the basis). */
 export function costOfQuantity(p: Pick<Position, 'quantity' | 'costBasis'>, q: bigint): bigint {
   if (q > p.quantity) throw new Error('Cannot remove more than held');
-  return p.quantity === 0n ? 0n : q === p.quantity ? p.costBasis : divRoundHalfAwayFromZero(p.costBasis * q, p.quantity);
+  return p.quantity === 0n
+    ? 0n
+    : q === p.quantity
+      ? p.costBasis
+      : divRoundHalfAwayFromZero(p.costBasis * q, p.quantity);
 }

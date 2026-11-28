@@ -109,7 +109,11 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
       },
       schema: {
         tags: ['auth'],
-        body: z.object({ email: z.string().max(254), password: z.string().max(256), totpCode: z.string().max(20).optional() }),
+        body: z.object({
+          email: z.string().max(254),
+          password: z.string().max(256),
+          totpCode: z.string().max(20).optional(),
+        }),
         response: { 200: userSchema },
       },
     },
@@ -118,7 +122,8 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
       if (!user) throw new HttpError(401, 'Invalid email or password');
       if (user.totpEnabledAt) {
         if (!req.body.totpCode) throw new HttpError(401, 'Two-factor code required');
-        if (!(await checkSecondFactor(db, user, req.body.totpCode))) throw new HttpError(401, 'Invalid two-factor code');
+        if (!(await checkSecondFactor(db, user, req.body.totpCode)))
+          throw new HttpError(401, 'Invalid two-factor code');
       }
       if (req.sessionToken) await deleteSession(db, req.sessionToken);
       await startSession(req, reply, user.id);
@@ -128,31 +133,95 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
 
   // ---- optional TOTP (M7). Setup stores an encrypted pending secret; enabling proves the user can generate codes.
   const sec = [{ session: [] }];
-  r.post('/auth/totp/setup', { schema: { tags: ['auth'], security: sec, response: { 200: z.object({ secret: z.string(), otpauthUrl: z.string() }) } } }, async (req) => {
-    const me = requireUser(req);
-    if (me.totpEnabledAt) throw new HttpError(409, 'Two-factor authentication is already enabled');
-    const secret = newTotpSecret();
-    await db.update(users).set({ totpSecret: appCrypto().encrypt(secret), updatedAt: new Date().toISOString() }).where(eq(users.id, me.id));
-    return { secret, otpauthUrl: otpauthUrl(secret, me.email) };
-  });
-  r.post('/auth/totp/enable', { schema: { tags: ['auth'], security: sec, body: z.object({ code: z.string().max(20) }), response: { 200: z.object({ recoveryCodes: z.array(z.string()) }) } } }, async (req) => {
-    const me = requireUser(req);
-    if (me.totpEnabledAt) throw new HttpError(409, 'Two-factor authentication is already enabled');
-    if (!me.totpSecret) throw new HttpError(409, 'Start setup first');
-    const step = verifyTotp(appCrypto().decrypt<string>(me.totpSecret), req.body.code, Date.now(), null);
-    if (step === null) throw new HttpError(422, 'That code is not valid');
-    const rec = newRecoveryCodes();
-    await db.update(users).set({ totpEnabledAt: new Date().toISOString(), totpLastStep: step, totpRecovery: rec.hashes, updatedAt: new Date().toISOString() }).where(eq(users.id, me.id));
-    return { recoveryCodes: rec.codes };
-  });
-  r.post('/auth/totp/disable', { config: { rateLimit: { max: config.LOGIN_RATE_LIMIT_MAX, timeWindow: config.LOGIN_RATE_LIMIT_WINDOW } }, schema: { tags: ['auth'], security: sec, body: z.object({ password: z.string().max(256), code: z.string().max(20) }), response: { 204: z.null() } } }, async (req, reply) => {
-    const me = requireUser(req);
-    if (!me.totpEnabledAt) throw new HttpError(409, 'Two-factor authentication is not enabled');
-    if (!(await verifyPassword(me.passwordHash, req.body.password))) throw new HttpError(401, 'Wrong password');
-    if (!(await checkSecondFactor(db, me, req.body.code))) throw new HttpError(401, 'Invalid two-factor code');
-    await db.update(users).set({ totpSecret: null, totpEnabledAt: null, totpLastStep: null, totpRecovery: null, updatedAt: new Date().toISOString() }).where(eq(users.id, me.id));
-    return reply.code(204).send(null);
-  });
+  r.post(
+    '/auth/totp/setup',
+    {
+      schema: {
+        tags: ['auth'],
+        security: sec,
+        response: { 200: z.object({ secret: z.string(), otpauthUrl: z.string() }) },
+      },
+    },
+    async (req) => {
+      const me = requireUser(req);
+      if (me.totpEnabledAt)
+        throw new HttpError(409, 'Two-factor authentication is already enabled');
+      const secret = newTotpSecret();
+      await db
+        .update(users)
+        .set({ totpSecret: appCrypto().encrypt(secret), updatedAt: new Date().toISOString() })
+        .where(eq(users.id, me.id));
+      return { secret, otpauthUrl: otpauthUrl(secret, me.email) };
+    },
+  );
+  r.post(
+    '/auth/totp/enable',
+    {
+      schema: {
+        tags: ['auth'],
+        security: sec,
+        body: z.object({ code: z.string().max(20) }),
+        response: { 200: z.object({ recoveryCodes: z.array(z.string()) }) },
+      },
+    },
+    async (req) => {
+      const me = requireUser(req);
+      if (me.totpEnabledAt)
+        throw new HttpError(409, 'Two-factor authentication is already enabled');
+      if (!me.totpSecret) throw new HttpError(409, 'Start setup first');
+      const step = verifyTotp(
+        appCrypto().decrypt<string>(me.totpSecret),
+        req.body.code,
+        Date.now(),
+        null,
+      );
+      if (step === null) throw new HttpError(422, 'That code is not valid');
+      const rec = newRecoveryCodes();
+      await db
+        .update(users)
+        .set({
+          totpEnabledAt: new Date().toISOString(),
+          totpLastStep: step,
+          totpRecovery: rec.hashes,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(users.id, me.id));
+      return { recoveryCodes: rec.codes };
+    },
+  );
+  r.post(
+    '/auth/totp/disable',
+    {
+      config: {
+        rateLimit: { max: config.LOGIN_RATE_LIMIT_MAX, timeWindow: config.LOGIN_RATE_LIMIT_WINDOW },
+      },
+      schema: {
+        tags: ['auth'],
+        security: sec,
+        body: z.object({ password: z.string().max(256), code: z.string().max(20) }),
+        response: { 204: z.null() },
+      },
+    },
+    async (req, reply) => {
+      const me = requireUser(req);
+      if (!me.totpEnabledAt) throw new HttpError(409, 'Two-factor authentication is not enabled');
+      if (!(await verifyPassword(me.passwordHash, req.body.password)))
+        throw new HttpError(401, 'Wrong password');
+      if (!(await checkSecondFactor(db, me, req.body.code)))
+        throw new HttpError(401, 'Invalid two-factor code');
+      await db
+        .update(users)
+        .set({
+          totpSecret: null,
+          totpEnabledAt: null,
+          totpLastStep: null,
+          totpRecovery: null,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(users.id, me.id));
+      return reply.code(204).send(null);
+    },
+  );
 
   r.post(
     '/auth/logout',

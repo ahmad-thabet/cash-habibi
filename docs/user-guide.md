@@ -42,6 +42,10 @@ Net worth over time, cash flow, spending by category, month, tag or payee, budge
 
 Build your own report at the top of the Reports page: pick a measure (spending, income or net), a grouping (category, month, payee, tag or account), a date range (presets like the last 6 months, or a custom from/to), and optional filters for specific accounts, categories, payees or tags. Run shows the result as a table or a bar chart, in your base currency, with the same missing-rate flagging as the built-in reports. "Export CSV" downloads the current result. Give the report a name and Save to keep it; saved reports can be reopened (which re-runs them with fresh data), updated, or deleted.
 
+## People ledger
+
+The People page tracks money between you and the people in your life, separate from your accounts. Add a person, then record entries: "You lent" and "You borrowed" open a debt, "You repaid" and "They repaid" settle one, and gifts are kept for the record without moving any balance. Each person shows a running balance per currency: green means they owe you, red means you owe them. Entries can optionally be linked to a transaction via the API. Deleting a person removes their history.
+
 ## Settings
 
 - Language: English or Arabic, saved to your profile and applied on every sign-in. Arabic switches the whole layout to right-to-left; numbers always keep their correct sign and direction.

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ledgerTemplateCsv, normalizeDescription, normalizeDigits, parseAmountMinor, parseCsv, parseDateWithFormat, parseLedgerTemplate, parseOfx } from './importing.js';
+import {
+  ledgerTemplateCsv,
+  normalizeDescription,
+  normalizeDigits,
+  parseAmountMinor,
+  parseCsv,
+  parseDateWithFormat,
+  parseLedgerTemplate,
+  parseOfx,
+} from './importing.js';
 
 const dot = { decimalSeparator: '.', thousandsSeparator: ',' } as const;
 const comma = { decimalSeparator: ',', thousandsSeparator: '.' } as const;
@@ -25,7 +34,9 @@ describe('parseAmountMinor', () => {
     expect(parseAmountMinor('(12.50)', 2, dot)).toBe(-1250n);
     expect(parseAmountMinor('12.50-', 2, dot)).toBe(-1250n);
     expect(parseAmountMinor('JOD 12.500', 3, dot)).toBe(12500n);
-    expect(parseAmountMinor('$ 1 234.00', 2, { decimalSeparator: '.', thousandsSeparator: ' ' })).toBe(123400n);
+    expect(
+      parseAmountMinor('$ 1 234.00', 2, { decimalSeparator: '.', thousandsSeparator: ' ' }),
+    ).toBe(123400n);
     expect(parseAmountMinor('-0.00', 2, dot)).toBe(0n);
   });
   it('rejects garbage, wrong separators and lost precision', () => {
@@ -54,19 +65,30 @@ describe('dates', () => {
 describe('csv and ofx', () => {
   it('handles quotes, embedded delimiters, newlines, CRLF and BOM', () => {
     const rows = parseCsv('\ufeffa,b,c\r\n"x, y","say ""hi""","l1\nl2"\r\n\r\n1,2,3');
-    expect(rows).toEqual([['a', 'b', 'c'], ['x, y', 'say "hi"', 'l1\nl2'], ['1', '2', '3']]);
-    expect(parseCsv('a;b\n1;2', ';')).toEqual([['a', 'b'], ['1', '2']]);
+    expect(rows).toEqual([
+      ['a', 'b', 'c'],
+      ['x, y', 'say "hi"', 'l1\nl2'],
+      ['1', '2', '3'],
+    ]);
+    expect(parseCsv('a;b\n1;2', ';')).toEqual([
+      ['a', 'b'],
+      ['1', '2'],
+    ]);
     expect(parseCsv('a,,c')).toEqual([['a', '', 'c']]);
   });
   it('reads OFX 1.x and XML STMTTRN blocks', () => {
-    const sgml = 'CURDEF=JOD\n<CURDEF>JOD\n<BANKTRANLIST>\n<STMTTRN>\n<TRNTYPE>DEBIT\n<DTPOSTED>20261203120000\n<TRNAMT>-12.500\n<FITID>A1\n<NAME>Coffee\n</STMTTRN>\n<STMTTRN>\n<DTPOSTED>20261204\n<TRNAMT>100.000\n<FITID>A2\n<MEMO>Salary\n</STMTTRN>\n</BANKTRANLIST>';
+    const sgml =
+      'CURDEF=JOD\n<CURDEF>JOD\n<BANKTRANLIST>\n<STMTTRN>\n<TRNTYPE>DEBIT\n<DTPOSTED>20261203120000\n<TRNAMT>-12.500\n<FITID>A1\n<NAME>Coffee\n</STMTTRN>\n<STMTTRN>\n<DTPOSTED>20261204\n<TRNAMT>100.000\n<FITID>A2\n<MEMO>Salary\n</STMTTRN>\n</BANKTRANLIST>';
     const r = parseOfx(sgml);
     expect(r.currency).toBe('JOD');
     expect(r.transactions).toEqual([
       { fitId: 'A1', date: '2026-12-03', amount: '-12.500', name: 'Coffee', memo: null },
       { fitId: 'A2', date: '2026-12-04', amount: '100.000', name: null, memo: 'Salary' },
     ]);
-    expect(parseOfx('<STMTTRN><DTPOSTED>20261201</DTPOSTED><TRNAMT>-1.00</TRNAMT></STMTTRN>').transactions).toHaveLength(1);
+    expect(
+      parseOfx('<STMTTRN><DTPOSTED>20261201</DTPOSTED><TRNAMT>-1.00</TRNAMT></STMTTRN>')
+        .transactions,
+    ).toHaveLength(1);
   });
   it('normalizes descriptions for dedupe', () => {
     expect(normalizeDescription('  CAFÉ   ١٢٣ ')).toBe('café 123');
@@ -78,37 +100,73 @@ describe('parseLedgerTemplate', () => {
   const header = 'date,amount,direction,account,currency,category,payee,notes,tags';
 
   it('parses a full row set with direction deciding the sign', () => {
-    const rows = parseLedgerTemplate([
-      header,
-      '2026-01-05,12.500,expense,Everyday Bank,JOD,Food,Corner Bakery,Lunch,food;work',
-      '2026-01-31,"1,000.00",income,Everyday Bank,JOD,Salary,Acme Corp,,',
-    ].join('\n'));
+    const rows = parseLedgerTemplate(
+      [
+        header,
+        '2026-01-05,12.500,expense,Everyday Bank,JOD,Food,Corner Bakery,Lunch,food;work',
+        '2026-01-31,"1,000.00",income,Everyday Bank,JOD,Salary,Acme Corp,,',
+      ].join('\n'),
+    );
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({ line: 2, date: '2026-01-05', amount: '-12500', direction: 'expense', account: 'Everyday Bank', currency: 'JOD', category: 'Food', payee: 'Corner Bakery', notes: 'Lunch', tags: ['food', 'work'], error: null });
-    expect(rows[1]).toMatchObject({ line: 3, amount: '1000000', direction: 'income', notes: null, tags: [], error: null });
+    expect(rows[0]).toMatchObject({
+      line: 2,
+      date: '2026-01-05',
+      amount: '-12500',
+      direction: 'expense',
+      account: 'Everyday Bank',
+      currency: 'JOD',
+      category: 'Food',
+      payee: 'Corner Bakery',
+      notes: 'Lunch',
+      tags: ['food', 'work'],
+      error: null,
+    });
+    expect(rows[1]).toMatchObject({
+      line: 3,
+      amount: '1000000',
+      direction: 'income',
+      notes: null,
+      tags: [],
+      error: null,
+    });
   });
 
   it('matches header columns case-insensitively and in any order, ignoring extras', () => {
-    const rows = parseLedgerTemplate(['Account,CURRENCY,Amount,Direction,Date,Ignore me', 'Bank,USD,5.00,Expense,2026-02-01,x'].join('\n'));
-    expect(rows[0]).toMatchObject({ date: '2026-02-01', amount: '-500', account: 'Bank', currency: 'USD', error: null });
+    const rows = parseLedgerTemplate(
+      [
+        'Account,CURRENCY,Amount,Direction,Date,Ignore me',
+        'Bank,USD,5.00,Expense,2026-02-01,x',
+      ].join('\n'),
+    );
+    expect(rows[0]).toMatchObject({
+      date: '2026-02-01',
+      amount: '-500',
+      account: 'Bank',
+      currency: 'USD',
+      error: null,
+    });
   });
 
   it('throws naming the missing required column', () => {
-    expect(() => parseLedgerTemplate('date,amount,direction,account\n2026-01-01,1,expense,B')).toThrow(/missing required column "currency"/);
+    expect(() =>
+      parseLedgerTemplate('date,amount,direction,account\n2026-01-01,1,expense,B'),
+    ).toThrow(/missing required column "currency"/);
     expect(() => parseLedgerTemplate('')).toThrow(/empty/);
   });
 
   it('flags bad rows with reasons and keeps going', () => {
-    const rows = parseLedgerTemplate([
-      header,
-      '31/01/2026,5,expense,Bank,JOD,,,,', // wrong date format
-      '2026-02-30,5,expense,Bank,JOD,,,,', // impossible date
-      '2026-01-05,abc,expense,Bank,JOD,,,,',
-      '2026-01-05,-5,expense,Bank,JOD,,,,', // negative not allowed
-      '2026-01-05,5,sideways,Bank,JOD,,,,',
-      '2026-01-05,5,expense,Bank,XX,,,,,', // bad code shape
-      '2026-01-05,5,expense,Bank,XXX,,,,,', // unknown code
-    ].join('\n'));
+    const rows = parseLedgerTemplate(
+      [
+        header,
+        '31/01/2026,5,expense,Bank,JOD,,,,', // wrong date format
+        '2026-02-30,5,expense,Bank,JOD,,,,', // impossible date
+        '2026-01-05,abc,expense,Bank,JOD,,,,',
+        '2026-01-05,-5,expense,Bank,JOD,,,,', // negative not allowed
+        '2026-01-05,5,sideways,Bank,JOD,,,,',
+        '2026-01-05,5,expense,Bank,XX,,,,,', // bad code shape
+        '2026-01-05,5,expense,Bank,XXX,,,,,', // unknown code
+      ].join('\n'),
+    );
     expect(rows.map((r) => r.error)).toEqual([
       expect.stringContaining('Invalid date "31/01/2026"'),
       expect.stringContaining('Invalid date "2026-02-30"'),
