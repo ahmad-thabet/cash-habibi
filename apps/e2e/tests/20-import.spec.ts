@@ -72,7 +72,7 @@ test.describe('import: ledger template', () => {
     await addAccount(page, 'Template Bank', 'checking', 'JOD', '0', today());
 
     await page.goto('/import');
-    await expect(page.getByRole('link', { name: 'CSV' })).toHaveAttribute('href', '/api/v1/import-template.csv');
+    await expect(page.getByRole('link', { name: 'CSV', exact: true })).toHaveAttribute('href', '/api/v1/import-template.csv');
     await expect(page.getByRole('link', { name: /Excel/ })).toHaveAttribute('href', '/templates/ledger-import-template.xlsx');
 
     const csv = [
