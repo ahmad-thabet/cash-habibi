@@ -297,7 +297,12 @@ export function PeoplePage() {
   return (
     <section className="space-y-4">
       <h1 className="text-xl font-semibold text-fg">{t('peopleTitle')}</h1>
-      <p className="text-sm text-sub">{t('peopleHelp')}</p>
+      <p className="text-sm text-sub">
+        {t('peopleHelp')}{' '}
+        <a className="underline" href="/api/v1/people-import-template.csv">
+          {t('peopleImportTemplate')}
+        </a>
+      </p>
       {error ? (
         <p
           role="alert"

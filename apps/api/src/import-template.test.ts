@@ -85,6 +85,13 @@ describe('ledger template import', () => {
     expect(r.body).toContain(HEADER);
   });
 
+  it('serves the downloadable people-entries CSV template', async () => {
+    const r = await c.req('GET', `${API}/people-import-template.csv`, undefined, { csrf: false });
+    expect(r.statusCode).toBe(200);
+    expect(r.headers['content-disposition']).toContain('people-import-template.csv');
+    expect(r.body).toContain('person,kind,amount,currency,date,notes');
+  });
+
   it('previews rows across accounts and says what it will create', async () => {
     const r = await upload(GOOD, { format: 'ledger-template' });
     expect(r.statusCode, r.body).toBe(200);

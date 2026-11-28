@@ -65,6 +65,7 @@ const ar = {
   payoffBy: 'على المسار لتسوية رصيد {{currency}} بحلول {{date}} (تبقّى {{count}} دفعات).',
   payoffNoSchedule: 'لا يوجد جدول سداد يغطي رصيد {{currency}} بعد.',
   peopleHelp: 'تتبّع من أقرضت ومن اقترضت منه والهدايا، وأين تقف مع كل شخص.',
+  peopleImportTemplate: 'حمّل قالب استيراد الأشخاص (CSV)',
   addPerson: 'إضافة شخص',
   noPeople: 'لا يوجد أشخاص بعد. أضف شخصًا تقرضه أو تقترض منه.',
   noEntries: 'لا توجد قيود بعد.',
