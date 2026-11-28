@@ -65,7 +65,7 @@ test.describe('settings, transfers and reports', () => {
     await expect(page.getByText('Net worth', { exact: false }).first()).toBeVisible();
   });
   test('reports: spending-by-month grid with drill-down and CSV link', async ({ page }) => {
-    await addAccount(page, 'Grid Bank', 'checking', 'JOD', '0', today());
+    await addAccount(page, 'Grid Bank', 'checking', 'JOD', '0', today(-1));
     const cats = (await page.request.get('/api/v1/categories').then((r) => r.json())) as {
       id: string;
       name: string;
@@ -79,7 +79,9 @@ test.describe('settings, transfers and reports', () => {
     await apiWrite(page, 'POST', '/transactions', {
       accountId: acc.id,
       amount: '-7500',
-      postedDate: today(),
+      // Yesterday: the page's default range ends at the UTC date, which can lag the Amman date
+      // this helper uses; posting "today" would fall outside the range near Amman midnight.
+      postedDate: today(-1),
       categoryId: groceries.id,
       description: 'Grid shop',
     });

@@ -1,12 +1,13 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lte } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
-import { idParam, sessionSecurity } from '../common.js';
+import { dateStr, idParam, sessionSecurity } from '../common.js';
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
-import { categories, importRules } from '../db/schema.js';
+import { categories, importRules, payees, transactions } from '../db/schema.js';
+import { ruleMatches } from '../services/importRules.js';
 import { requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
 
@@ -144,6 +145,89 @@ export const importRuleRoutes: FastifyPluginAsync<{ database: Database; config: 
         .where(eq(importRules.id, rule.id))
         .returning();
       return dto(row!);
+    },
+  );
+
+  // #93: dry-run a (possibly unsaved) rule draft against existing transactions. Strictly read-only.
+  r.post(
+    '/import-rules/test',
+    {
+      schema: {
+        tags: ['imports'],
+        security: sessionSecurity,
+        body: z
+          .object({
+            matchField: z.enum(['description', 'payee']),
+            matchType: z.enum(['contains', 'starts_with', 'equals']),
+            pattern: z.string().trim().min(1).max(500),
+            categoryId: z.string().uuid().optional(),
+            from: dateStr.optional(),
+            to: dateStr.optional(),
+          })
+          .strict(),
+        response: {
+          200: z.object({
+            total: z.number(),
+            matches: z.array(
+              z.object({
+                id: z.string(),
+                postedDate: z.string(),
+                payee: z.string().nullable(),
+                description: z.string().nullable(),
+                amount: z.string(),
+                currency: z.string(),
+                category: z.string().nullable(),
+              }),
+            ),
+            proposedCategory: z.object({ id: z.string(), name: z.string() }).nullable(),
+          }),
+        },
+      },
+    },
+    async (req) => {
+      const me = requireUser(req);
+      const { matchField, matchType, pattern, categoryId, from, to } = req.body;
+      let proposedCategory: { id: string; name: string } | null = null;
+      if (categoryId) {
+        const [cat] = await db
+          .select({ id: categories.id, name: categories.name })
+          .from(categories)
+          .where(and(eq(categories.id, categoryId), eq(categories.userId, me.id)));
+        if (!cat) throw new HttpError(422, 'Category not found');
+        proposedCategory = cat;
+      }
+      const toDate = to ?? new Date().toISOString().slice(0, 10);
+      const fromDate = from ?? `${Number(toDate.slice(0, 4)) - 1}${toDate.slice(4)}`;
+      const rows = await db
+        .select({
+          id: transactions.id,
+          postedDate: transactions.postedDate,
+          description: transactions.description,
+          payee: payees.name,
+          amount: transactions.amount,
+          currency: transactions.currency,
+          category: categories.name,
+        })
+        .from(transactions)
+        .leftJoin(payees, eq(payees.id, transactions.payeeId))
+        .leftJoin(categories, eq(categories.id, transactions.categoryId))
+        .where(
+          and(
+            eq(transactions.userId, me.id),
+            isNull(transactions.deletedAt),
+            gte(transactions.postedDate, fromDate),
+            lte(transactions.postedDate, toDate),
+          ),
+        )
+        .orderBy(desc(transactions.postedDate), desc(transactions.id));
+      const hits = rows.filter((row) => ruleMatches({ matchField, matchType, pattern }, row));
+      return {
+        total: hits.length,
+        matches: hits
+          .slice(0, 50)
+          .map((h) => ({ ...h, amount: h.amount.toString() })),
+        proposedCategory,
+      };
     },
   );
 
