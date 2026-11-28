@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { cashForecast } from '../services/forecast.js';
 import { z } from 'zod';
 import { addMonths, defaultCurrencies, monthStart, todayIn } from '@ledger/core';
 import {
@@ -19,6 +20,7 @@ import {
   budgetDto,
   budgetReport,
   budgetVsActual,
+  budgetYearly,
   cashflow,
   createBudget,
   deleteAssertion,
@@ -161,6 +163,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
         querystring: z.object({
           categoryId: z.string().max(64).default(''),
           month: z.string().regex(/^\d{4}-\d{2}$/),
+          tree: z.enum(['0', '1']).default('0'),
         }),
       },
     },
@@ -170,6 +173,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
         requireUser(req).id,
         req.query.categoryId || null,
         req.query.month,
+        req.query.tree === '1',
       ),
   );
   r.get(
@@ -214,6 +218,83 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
       const q = range(me, req.query);
       bad(q.from, q.to);
       return budgetReport(db, me.id, q.from, q.to);
+    },
+  );
+  r.get(
+    '/reports/forecast',
+    {
+      schema: {
+        tags: ['reports'],
+        security: sessionSecurity,
+        querystring: z.object({
+          months: z.coerce
+            .number()
+            .int()
+            .refine((m) => m === 3 || m === 6 || m === 12, 'months must be 3, 6 or 12')
+            .default(6),
+        }),
+      },
+    },
+    async (req) => cashForecast(db, requireUser(req).id, req.query.months as 3 | 6 | 12),
+  );
+  const yearQ = z.object({ year: z.coerce.number().int().min(1900).max(2200) });
+  r.get(
+    '/reports/budgets/yearly',
+    { schema: { tags: ['reports'], security: sessionSecurity, querystring: yearQ } },
+    async (req) => budgetYearly(db, requireUser(req).id, req.query.year),
+  );
+  r.get(
+    '/reports/budgets/yearly.csv',
+    { schema: { tags: ['reports'], security: sessionSecurity, querystring: yearQ } },
+    async (req, reply) => {
+      const g = await budgetYearly(db, requireUser(req).id, req.query.year);
+      const major = (v: string, cur: string) => {
+        const d = defaultCurrencies.digits(cur);
+        const neg = v.startsWith('-');
+        const raw = (neg ? v.slice(1) : v).padStart(d + 1, '0');
+        return d === 0
+          ? `${neg ? '-' : ''}${raw}`
+          : `${neg ? '-' : ''}${raw.slice(0, -d)}.${raw.slice(-d)}`;
+      };
+      const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
+      const lines = [
+        ['category', 'currency', 'month', 'budget', 'actual', 'variance', 'rates_missing'].join(
+          ',',
+        ),
+      ];
+      for (const b of g.budgets) {
+        const miss = b.incomplete ? 'yes' : 'no';
+        b.cells.forEach((c, i) => {
+          if (!c) return;
+          const month = `${g.year}-${String(i + 1).padStart(2, '0')}`;
+          lines.push(
+            [
+              esc(b.categoryName),
+              b.currency,
+              month,
+              major(c.amount, b.currency),
+              major(c.spent, b.currency),
+              major(c.remaining, b.currency),
+              miss,
+            ].join(','),
+          );
+        });
+        lines.push(
+          [
+            esc(b.categoryName),
+            b.currency,
+            'total',
+            major(b.total.amount, b.currency),
+            major(b.total.spent, b.currency),
+            major(b.total.variance, b.currency),
+            miss,
+          ].join(','),
+        );
+      }
+      return reply
+        .header('content-disposition', `attachment; filename="budgets-${g.year}.csv"`)
+        .type('text/csv; charset=utf-8')
+        .send(lines.join('\n') + '\n');
     },
   );
   r.get(

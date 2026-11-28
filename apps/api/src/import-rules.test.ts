@@ -105,12 +105,21 @@ describe('import rules (#76)', () => {
         pattern: 'x',
         categoryId: groceries.id,
       };
-      expect((await c.req('POST', `${API}/import-rules`, { ...base, matchType: 'regex' })).statusCode).toBe(400);
-      expect((await c.req('POST', `${API}/import-rules`, { ...base, matchField: 'notes' })).statusCode).toBe(400);
-      expect((await c.req('POST', `${API}/import-rules`, { ...base, pattern: '   ' })).statusCode).toBe(400);
-      expect((await c.req('POST', `${API}/import-rules`, { ...base, priority: -1 })).statusCode).toBe(400);
       expect(
-        (await c.req('POST', `${API}/import-rules`, { ...base, categoryId: crypto.randomUUID() })).statusCode,
+        (await c.req('POST', `${API}/import-rules`, { ...base, matchType: 'regex' })).statusCode,
+      ).toBe(400);
+      expect(
+        (await c.req('POST', `${API}/import-rules`, { ...base, matchField: 'notes' })).statusCode,
+      ).toBe(400);
+      expect(
+        (await c.req('POST', `${API}/import-rules`, { ...base, pattern: '   ' })).statusCode,
+      ).toBe(400);
+      expect(
+        (await c.req('POST', `${API}/import-rules`, { ...base, priority: -1 })).statusCode,
+      ).toBe(400);
+      expect(
+        (await c.req('POST', `${API}/import-rules`, { ...base, categoryId: crypto.randomUUID() }))
+          .statusCode,
       ).toBe(422);
     });
 
@@ -141,7 +150,10 @@ describe('import rules (#76)', () => {
       const gone = await c.req('DELETE', `${API}/import-rules/${rule.id}`);
       expect(gone.statusCode).toBe(204);
       expect((await get('/import-rules')).length).toBe(0);
-      expect((await c.req('GET', `${API}/import-rules/${rule.id}`, undefined, { csrf: false })).statusCode).toBe(404);
+      expect(
+        (await c.req('GET', `${API}/import-rules/${rule.id}`, undefined, { csrf: false }))
+          .statusCode,
+      ).toBe(404);
     });
 
     it('rejects a rule pointing at an archived category', async () => {
@@ -233,15 +245,33 @@ describe('import rules (#76)', () => {
         expect(res.statusCode, res.body).toBe(200);
         const body = res.json();
         // Row 4 (FAKEBUCKS) first matches the wrong-kind rule (priority 1) -> skipped as a kind mismatch.
-        expect(body.summary.rules).toEqual({ matched: 2, unmatched: 1, skipped: 2 });
+        expect(body.summary.rules).toEqual({
+          matched: 2,
+          unmatched: 1,
+          skipped: 2,
+          conflicting: 2,
+        });
         const byLine = new Map(body.rows.map((r: { line: number }) => [r.line, r]));
-        const ruleOf = (n: number) => (byLine.get(n) as { rule?: { ruleStatus: string; categoryId: string | null; ruleSkipReason?: string } }).rule;
-        expect(ruleOf(2)).toMatchObject({ ruleStatus: 'matched', categoryId: groceries.id, ruleId: ruleGrocer.id });
+        const ruleOf = (n: number) =>
+          (
+            byLine.get(n) as {
+              rule?: { ruleStatus: string; categoryId: string | null; ruleSkipReason?: string };
+            }
+          ).rule;
+        expect(ruleOf(2)).toMatchObject({
+          ruleStatus: 'matched',
+          categoryId: groceries.id,
+          ruleId: ruleGrocer.id,
+        });
         expect(ruleOf(3)).toMatchObject({ ruleStatus: 'matched', categoryId: salary.id });
         expect(ruleOf(4)).toMatchObject({ ruleStatus: 'skipped', categoryId: null });
         expect(ruleOf(4)?.ruleSkipReason).toMatch(/income category/);
         expect(ruleOf(5)).toMatchObject({ ruleStatus: 'unmatched', categoryId: null });
-        expect(ruleOf(6)).toMatchObject({ ruleStatus: 'skipped', categoryId: null, ruleId: ruleVintage.id });
+        expect(ruleOf(6)).toMatchObject({
+          ruleStatus: 'skipped',
+          categoryId: null,
+          ruleId: ruleVintage.id,
+        });
         expect(ruleOf(6)?.ruleSkipReason).toMatch(/archived/);
         // Preview must not write transactions.
         const txs = await get('/transactions');
@@ -254,7 +284,9 @@ describe('import rules (#76)', () => {
         const batch = res.json().batch;
         // Disable the wrong-kind rule between preview and commit: commit re-applies the rules,
         // so the good Fakebucks rule (priority 20) now wins instead of the preview's skip.
-        const wrongKind = (await get('/import-rules')).find((r: { name: string }) => r.name === 'Fakebucks wrong kind');
+        const wrongKind = (await get('/import-rules')).find(
+          (r: { name: string }) => r.name === 'Fakebucks wrong kind',
+        );
         await patch(`/import-rules/${wrongKind.id}`, { enabled: false });
         const commit = await c.req('POST', `${API}/imports/${batch.id}/commit`, {
           overrides: { 5: groceries.id }, // explicit choice beats the rule engine (row 5 was unmatched)
@@ -263,8 +295,7 @@ describe('import rules (#76)', () => {
         const txs = await get('/transactions');
         const list = (txs.items ?? txs) as { description: string; categoryId: string | null }[];
         // Imported descriptions join the description and payee cells ("DESC Payee").
-        const catOf = (d: string) =>
-          list.find((t) => t.description.startsWith(d))?.categoryId;
+        const catOf = (d: string) => list.find((t) => t.description.startsWith(d))?.categoryId;
         expect(list.length).toBe(5);
         expect(catOf('PO GROCER MKT')).toBe(groceries.id);
         expect(catOf('MONTHLY SALARY')).toBe(salary.id);
@@ -274,18 +305,34 @@ describe('import rules (#76)', () => {
       });
 
       it('rejects an override pointing at an archived or wrong-kind category', async () => {
-        const res = await upload(env, c, accountId, [HEADER, '2026-03-01,HELLO SHOP,Shop,-3.00'].join('\n'));
+        const res = await upload(
+          env,
+          c,
+          accountId,
+          [HEADER, '2026-03-01,HELLO SHOP,Shop,-3.00'].join('\n'),
+        );
         expect(res.statusCode, res.body).toBe(200);
         const batch = res.json().batch;
         expect(
-          (await c.req('POST', `${API}/imports/${batch.id}/commit`, { overrides: { 2: vintage.id } })).statusCode,
+          (
+            await c.req('POST', `${API}/imports/${batch.id}/commit`, {
+              overrides: { 2: vintage.id },
+            })
+          ).statusCode,
         ).toBe(422);
         expect(
-          (await c.req('POST', `${API}/imports/${batch.id}/commit`, { overrides: { 2: salary.id } })).statusCode,
+          (
+            await c.req('POST', `${API}/imports/${batch.id}/commit`, {
+              overrides: { 2: salary.id },
+            })
+          ).statusCode,
         ).toBe(422);
         expect(
-          (await c.req('POST', `${API}/imports/${batch.id}/commit`, { overrides: { 2: crypto.randomUUID() } }))
-            .statusCode,
+          (
+            await c.req('POST', `${API}/imports/${batch.id}/commit`, {
+              overrides: { 2: crypto.randomUUID() },
+            })
+          ).statusCode,
         ).toBe(422);
       });
     });
@@ -297,7 +344,7 @@ describe('import rules (#76)', () => {
     let accountId: string;
 
     beforeAll(async () => {
-      env = await createTestEnv(); // IMPORT_RULES_ENABLED defaults to false
+      env = await createTestEnv({ IMPORT_RULES_ENABLED: 'false' });
       c = setupClient(env);
       expect(
         (
@@ -322,7 +369,9 @@ describe('import rules (#76)', () => {
     afterAll(async () => env.close());
 
     it('has no rule endpoints', async () => {
-      expect((await c.req('GET', `${API}/import-rules`, undefined, { csrf: false })).statusCode).toBe(404);
+      expect(
+        (await c.req('GET', `${API}/import-rules`, undefined, { csrf: false })).statusCode,
+      ).toBe(404);
       expect(
         (
           await c.req('POST', `${API}/import-rules`, {
@@ -345,5 +394,28 @@ describe('import rules (#76)', () => {
       const commit = await c.req('POST', `${API}/imports/${body.batch.id}/commit`);
       expect(commit.statusCode, commit.body).toBe(200);
     });
+  });
+
+  it('is on by default when the flag is not set (#95)', async () => {
+    const env = await createTestEnv();
+    try {
+      const c = setupClient(env);
+      expect(
+        (
+          await c.req('POST', `${API}/auth/setup`, {
+            email: 'default@example.com',
+            password: 'correct horse battery',
+            displayName: 'D',
+            baseCurrency: 'JOD',
+            timezone: 'Asia/Amman',
+          })
+        ).statusCode,
+      ).toBe(201);
+      const r = await c.req('GET', `${API}/import-rules`, undefined, { csrf: false });
+      expect(r.statusCode).toBe(200);
+      expect(r.json()).toEqual([]);
+    } finally {
+      await env.close();
+    }
   });
 });

@@ -36,8 +36,10 @@ const schema = z
     FX_ERAPI_ENABLED: bool.default(true),
     PRICE_YAHOO_ENABLED: bool.default(true),
     PRICE_COINGECKO_ENABLED: bool.default(true),
-    // v1.6.0: import categorization rules (#76). Default off; off means import behaves exactly as v1.5.0.
-    IMPORT_RULES_ENABLED: bool.default(false),
+    // v1.6.0: import categorization rules (#76). On by default since v1.7.0 (#95), existing instances included; set false to hide the feature and get v1.5.0 import behavior.
+    IMPORT_RULES_ENABLED: bool.default(true),
+    // v1.7.0: budget threshold alerts (#96). Kill-switch: on by default, but nothing fires until a user opts in.
+    BUDGET_ALERTS_ENABLED: bool.default(true),
     // M9: cadence of the scheduled refresh jobs, in hours. 0 means every hourly tick.
     FX_REFRESH_INTERVAL_HOURS: z.coerce.number().min(0).default(24),
     PRICE_REFRESH_INTERVAL_HOURS: z.coerce.number().min(0).default(24),

@@ -17,6 +17,7 @@ interface RuleResult {
   categoryId: string | null;
   ruleId: string | null;
   ruleSkipReason?: string;
+  otherMatches?: { ruleId: string; categoryId: string }[];
 }
 interface Row {
   line: number;
@@ -43,7 +44,7 @@ interface Preview {
     willImport: number;
     duplicates: number;
     errors: number;
-    rules?: { matched: number; unmatched: number; skipped: number };
+    rules?: { matched: number; unmatched: number; skipped: number; conflicting?: number };
     creates?: Creates;
   };
   rows: Row[];
@@ -108,6 +109,11 @@ function RuleCell({
       ) : null}
       {rule.ruleStatus === 'skipped' ? (
         <span className="text-xs text-warn">{rule.ruleSkipReason ?? t('ruleSkipped')}</span>
+      ) : null}
+      {rule.otherMatches?.length ? (
+        <span className="text-xs text-warn">
+          {t('ruleConflict', { names: rule.otherMatches.map((o) => ruleName(o.ruleId)).join(', ') })}
+        </span>
       ) : null}
       {rule.ruleStatus === 'unmatched' ? (
         <span className="text-xs text-faint">{t('ruleUnmatched')}</span>
@@ -340,6 +346,11 @@ export function ImportPage() {
                 unmatched: preview.summary.rules.unmatched,
                 skipped: preview.summary.rules.skipped,
               })}
+            </p>
+          ) : null}
+          {preview.summary.rules?.conflicting ? (
+            <p role="status" className="text-sm text-warn">
+              {t('rulesConflicting', { count: preview.summary.rules.conflicting })}
             </p>
           ) : null}
           <div className="overflow-x-auto">

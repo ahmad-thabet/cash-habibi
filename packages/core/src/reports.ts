@@ -99,3 +99,19 @@ export function budgetStatus(
     return { month, amount, carryIn, available, spent, remaining };
   });
 }
+
+/**
+ * Budget alert thresholds (#96) reached by a month: every percent `t` where spent >= available * t / 100,
+ * compared in integers (no float rounding). Returns them ascending. A budget with nothing available
+ * (available <= 0) reaches none, since a percentage of nothing is undefined.
+ */
+export function thresholdsReached(
+  available: bigint,
+  spent: bigint,
+  thresholds: readonly number[],
+): number[] {
+  if (available <= 0n || spent <= 0n) return [];
+  return [...new Set(thresholds)]
+    .filter((t) => Number.isInteger(t) && t > 0 && spent * 100n >= available * BigInt(t))
+    .sort((a, b) => a - b);
+}

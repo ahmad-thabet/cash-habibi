@@ -9,3 +9,4 @@ export * from './balances.js';
 export * from './positions.js';
 export * from './importing.js';
 export * from './reports.js';
+export * from './forecast.js';

@@ -3,6 +3,15 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.7.0
+
+- Import rules: dry-run a rule against transaction history from the Settings editor before saving; shows match count and a sample of matches (#93)
+- Import rules: reorder with move up/down or drag, shadowed rules flagged in Settings, and the import preview notes rows where lower-priority rules would pick a different category (#94)
+- Budget alerts: opt-in notifications when a category reaches 80% and 100% (suggested, nothing sends until you turn it on) of its monthly budget, with a test button and an in-app indicator on Reports; kill-switch `BUDGET_ALERTS_ENABLED` (#96)
+- Budgets: yearly view on Reports with budget, actual and variance by month, a year total, year selector, drill-down to transactions and CSV export; months with missing FX rates are marked (#97)
+- Reports: scheduled cash flow forecast for 3, 6 or 12 months per account in its own currency, with the lowest point and a warning when a non-credit account is projected below zero; scheduled payments only (#98)
+- Import rules are now on by default, including on existing instances; set `IMPORT_RULES_ENABLED=false` to turn the feature off. With no rules defined, import behaves exactly as before; an explicitly set value is kept (#95)
+
 ## v1.6.1
 
 - Scheduled payments: unique conflicts (duplicate occurrence due date, transaction already linked) return 409 instead of 500 (#82)

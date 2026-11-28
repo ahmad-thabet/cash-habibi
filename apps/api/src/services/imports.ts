@@ -322,11 +322,18 @@ export async function previewImport(
         : r,
     );
   rows = await markDuplicates(db, acc, rows);
-  let rulesSummary: { matched: number; unmatched: number; skipped: number } | undefined;
+  let rulesSummary:
+    | { matched: number; unmatched: number; skipped: number; conflicting: number }
+    | undefined;
   if (input.importRulesEnabled) {
     const applied = applyRules(rows, await loadEnabledRules(db, userId), await loadCategoryMap(db, userId));
     rows = applied.rows;
-    rulesSummary = { matched: applied.matched, unmatched: applied.unmatched, skipped: applied.skipped };
+    rulesSummary = {
+      matched: applied.matched,
+      unmatched: applied.unmatched,
+      skipped: applied.skipped,
+      conflicting: applied.conflicting,
+    };
   }
   const s = summarize(rows);
   const vals = {

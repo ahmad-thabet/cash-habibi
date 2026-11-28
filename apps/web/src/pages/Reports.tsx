@@ -8,6 +8,9 @@ import { formatMinor, parseMajor } from '../money';
 import { useAccounts, useCategories, useDigits } from './data';
 import { ReportBuilderSection } from './ReportBuilder';
 import { AllocationSection } from './Allocation';
+import { BudgetAlertsPanel } from './BudgetAlerts';
+import { BudgetYearlySection } from './BudgetYearly';
+import { ForecastSection } from './Forecast';
 
 interface NwPoint {
   asOf: string;
@@ -572,6 +575,7 @@ export function ReportsPage() {
 
       <section>
         <h2 className="mb-2 font-semibold text-fg">{t('budgets')}</h2>
+        <BudgetAlertsPanel catName={catName} />
         {(budgets.data?.budgets.length ?? 0) === 0 ? (
           <p className="text-faint">{t('noBudgets')}</p>
         ) : (
@@ -616,6 +620,8 @@ export function ReportsPage() {
             ))}
           </ul>
         )}
+        <BudgetYearlySection />
+        <ForecastSection />
         <form onSubmit={addBudget} className="mt-2 flex flex-wrap items-end gap-2 text-sm">
           <label>
             {t('category')}

@@ -632,6 +632,26 @@ function Categories() {
   );
 }
 
+interface RuleTestResult {
+  total: number;
+  matches: {
+    id: string;
+    postedDate: string;
+    payee: string | null;
+    description: string | null;
+    amount: string;
+    currency: string;
+    category: string | null;
+  }[];
+  proposedCategory: { id: string; name: string } | null;
+}
+
+type RuleTestState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'error'; error: string; lastBody: Record<string, string> }
+  | { status: 'done'; data: RuleTestResult };
+
 function ImportRulesSettings() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -639,6 +659,7 @@ function ImportRulesSettings() {
   const cats = useCategories();
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<ImportRule | null>(null);
+  const [test, setTest] = useState<RuleTestState>({ status: 'idle' });
   const catName = (id: string) => (cats.data ?? []).find((c) => c.id === id)?.name ?? '?';
   const activeCats = (cats.data ?? []).filter((c) => !c.isArchived);
 
@@ -653,8 +674,39 @@ function ImportRulesSettings() {
     onError: (e) => setError(msg(e)),
   });
 
+  const [dragId, setDragId] = useState<string | null>(null);
+  // #94: reorder optimistically; the server is authoritative, so a failure restores the previous list.
+  const reorder = useMutation({
+    mutationFn: (ids: string[]) => api<ImportRule[]>('POST', '/import-rules/reorder', { ids }),
+    onMutate: async (ids) => {
+      await qc.cancelQueries({ queryKey: ['import-rules'] });
+      const prev = qc.getQueryData<ImportRule[]>(['import-rules']);
+      if (prev)
+        qc.setQueryData(
+          ['import-rules'],
+          ids.map((id) => prev.find((r) => r.id === id)!),
+        );
+      return { prev };
+    },
+    onError: (_e, _ids, ctx) => {
+      if (ctx?.prev) qc.setQueryData(['import-rules'], ctx.prev);
+      setError(t('ruleReorderFailed'));
+    },
+    onSuccess: () => setError(null),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['import-rules'] }),
+  });
+
   // null = IMPORT_RULES_ENABLED off: render nothing, exactly like v1.5.0.
   if (!rules.data) return null;
+  const list = rules.data;
+  const ruleName = (id: string) => list.find((r) => r.id === id)?.name ?? '?';
+  const moveTo = (from: number, to: number) => {
+    const ids = list.map((r) => r.id);
+    if (to < 0 || to >= ids.length || from === to) return;
+    const [moved] = ids.splice(from, 1);
+    ids.splice(to, 0, moved!);
+    reorder.mutate(ids);
+  };
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -672,6 +724,27 @@ function ImportRulesSettings() {
     else mut.mutate({ method: 'POST', path: '/import-rules', body });
   };
 
+  // #93: dry-run the current draft against existing transactions (read-only).
+  const runTest = async (body: Record<string, string>) => {
+    setTest({ status: 'loading' });
+    try {
+      const data = await api<RuleTestResult>('POST', '/import-rules/test', body);
+      setTest({ status: 'done', data });
+    } catch (e) {
+      setTest({ status: 'error', error: msg(e), lastBody: body });
+    }
+  };
+  const testFromForm = (form: HTMLFormElement) => {
+    const f = new FormData(form);
+    const categoryId = String(f.get('categoryId') ?? '');
+    return runTest({
+      matchField: String(f.get('matchField')),
+      matchType: String(f.get('matchType')),
+      pattern: String(f.get('pattern') ?? '').trim(),
+      ...(categoryId ? { categoryId } : {}),
+    });
+  };
+
   return (
     <section className={card}>
       <h2 className="text-lg font-semibold">{t('rulesTitle')}</h2>
@@ -682,8 +755,21 @@ function ImportRulesSettings() {
         </p>
       ) : null}
       <ul className="divide-y divide-edge/30 text-sm">
-        {rules.data.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+        {list.map((r, i) => (
+          <li
+            key={r.id}
+            className="flex flex-wrap items-center justify-between gap-2 py-2"
+            draggable
+            onDragStart={() => setDragId(r.id)}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={() => {
+              const from = list.findIndex((x) => x.id === dragId);
+              setDragId(null);
+              if (from >= 0) moveTo(from, i);
+            }}
+            onDragEnd={() => setDragId(null)}
+            title={t('ruleDrag')}
+          >
             <span>
               <span className="font-medium text-fg">{r.name}</span>
               <span className="ms-2 text-xs text-faint">
@@ -695,8 +781,31 @@ function ImportRulesSettings() {
                   category: catName(r.categoryId),
                 })}
               </span>
+              {r.shadowedBy ? (
+                <span className="block text-xs text-warn">
+                  {t('ruleShadowed', { name: ruleName(r.shadowedBy) })}
+                </span>
+              ) : null}
             </span>
             <span className="flex items-center gap-2">
+              <button
+                type="button"
+                className={smallButtonClass}
+                disabled={i === 0 || reorder.isPending}
+                aria-label={`${t('ruleMoveUp')}: ${r.name}`}
+                onClick={() => moveTo(i, i - 1)}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className={smallButtonClass}
+                disabled={i === list.length - 1 || reorder.isPending}
+                aria-label={`${t('ruleMoveDown')}: ${r.name}`}
+                onClick={() => moveTo(i, i + 1)}
+              >
+                ↓
+              </button>
               <label className="flex items-center gap-1 text-xs text-sub">
                 <input
                   type="checkbox"
@@ -794,12 +903,74 @@ function ImportRulesSettings() {
         <button className={smallButtonClass} disabled={mut.isPending}>
           {editing ? t('save') : t('add')}
         </button>
+        <button
+          type="button"
+          className={smallButtonClass}
+          disabled={test.status === 'loading'}
+          onClick={(e) => testFromForm(e.currentTarget.form!)}
+        >
+          {t('ruleTest')}
+        </button>
         {editing ? (
           <button type="button" className={smallButtonClass} onClick={() => setEditing(null)}>
             {t('cancel')}
           </button>
         ) : null}
       </form>
+      {test.status === 'loading' ? (
+        <p className="mt-2 text-sm text-sub" role="status">
+          {t('loading')}…
+        </p>
+      ) : null}
+      {test.status === 'error' ? (
+        <p role="alert" className="mt-2 text-sm text-red-400">
+          {test.error}{' '}
+          <button className="underline" onClick={() => runTest(test.lastBody)}>
+            {t('ruleTestRetry')}
+          </button>
+        </p>
+      ) : null}
+      {test.status === 'done' && test.data.total === 0 ? (
+        <p className="mt-2 text-sm text-sub">{t('ruleTestEmpty')}</p>
+      ) : null}
+      {test.status === 'done' && test.data.total > 0 ? (
+        <div className="mt-2">
+          <p className="text-sm text-sub">
+            {test.data.proposedCategory
+              ? t('ruleTestSummary', {
+                  total: test.data.total,
+                  shown: test.data.matches.length,
+                  category: test.data.proposedCategory.name,
+                })
+              : t('ruleTestSummaryNoCat', {
+                  total: test.data.total,
+                  shown: test.data.matches.length,
+                })}
+          </p>
+          <div className="mt-1 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-start text-xs text-faint">
+                  <th className="py-1 text-start font-medium">{t('date')}</th>
+                  <th className="py-1 text-start font-medium">{t('g_payee')}</th>
+                  <th className="py-1 text-start font-medium">{t('description')}</th>
+                  <th className="py-1 text-start font-medium">{t('ruleCurrentCategory')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {test.data.matches.map((m) => (
+                  <tr key={m.id} className="border-t border-edge/30">
+                    <td className="py-1">{m.postedDate}</td>
+                    <td className="py-1">{m.payee ?? '—'}</td>
+                    <td className="py-1">{m.description ?? '—'}</td>
+                    <td className="py-1">{m.category ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -5,6 +5,7 @@ import { runMigrations } from './db/migrate.js';
 import { seedReferenceData } from './db/seed.js';
 import { runSnapshots } from './services/reports.js';
 import { runReminders } from './services/notifications.js';
+import { runBudgetAlerts } from './services/budgetAlerts.js';
 import { runFxRefreshJob, runPriceRefreshJob } from './services/jobs.js';
 import { runGeneration } from './services/scheduled.js';
 
@@ -26,6 +27,12 @@ export async function start(): Promise<void> {
     );
   const remind = () =>
     runReminders(database.db).catch((err: unknown) => app.log.error({ err }, 'reminders failed'));
+  const alerts = () =>
+    config.BUDGET_ALERTS_ENABLED
+      ? runBudgetAlerts(database.db).catch((err: unknown) =>
+          app.log.error({ err }, 'budget alerts failed'),
+        )
+      : Promise.resolve();
   const fx = () =>
     runFxRefreshJob(database.db, config).catch((err: unknown) =>
       app.log.error({ err }, 'scheduled FX refresh failed'),
@@ -34,7 +41,7 @@ export async function start(): Promise<void> {
     runPriceRefreshJob(database.db, config).catch((err: unknown) =>
       app.log.error({ err }, 'scheduled price refresh failed'),
     );
-  const tick = () => void generate().then(snapshot).then(remind).then(fx).then(price);
+  const tick = () => void generate().then(snapshot).then(remind).then(alerts).then(fx).then(price);
   tick();
   const timer = setInterval(tick, 60 * 60 * 1000);
   const stop = async () => {
