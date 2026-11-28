@@ -38,6 +38,8 @@ const child = spawn(process.execPath, [path.join(root, 'apps/api/dist/main.js')]
     FX_ERAPI_ENABLED: 'false',
     PRICE_YAHOO_ENABLED: 'false',
     PRICE_COINGECKO_ENABLED: 'false',
+    // #77: import rules UI is exercised by 64-import-rules.spec.ts.
+    IMPORT_RULES_ENABLED: 'true',
   },
 });
 

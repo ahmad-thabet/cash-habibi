@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage, type User } from '../api';
 import { denseInputClass, smallButtonClass } from './Field';
@@ -12,7 +12,7 @@ import {
   setPageTheme,
   type PageThemes as PageThemesMap,
 } from '../theme';
-import { useCategories, useCurrencies } from './data';
+import { useCategories, useCurrencies, useImportRules, type ImportRule } from './data';
 
 interface Flags {
   fxFrankfurter: boolean;
@@ -632,6 +632,178 @@ function Categories() {
   );
 }
 
+function ImportRulesSettings() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const rules = useImportRules();
+  const cats = useCategories();
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ImportRule | null>(null);
+  const catName = (id: string) => (cats.data ?? []).find((c) => c.id === id)?.name ?? '?';
+  const activeCats = (cats.data ?? []).filter((c) => !c.isArchived);
+
+  const mut = useMutation({
+    mutationFn: (v: { method: string; path: string; body?: unknown }) =>
+      api(v.method, v.path, v.body),
+    onSuccess: async () => {
+      setError(null);
+      setEditing(null);
+      await qc.invalidateQueries({ queryKey: ['import-rules'] });
+    },
+    onError: (e) => setError(msg(e)),
+  });
+
+  // null = IMPORT_RULES_ENABLED off: render nothing, exactly like v1.5.0.
+  if (!rules.data) return null;
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const body = {
+      name: String(f.get('name') ?? '').trim(),
+      priority: Number(f.get('priority') ?? 100),
+      matchField: String(f.get('matchField')),
+      matchType: String(f.get('matchType')),
+      pattern: String(f.get('pattern') ?? '').trim(),
+      categoryId: String(f.get('categoryId')),
+      enabled: f.get('enabled') === 'on',
+    };
+    if (editing) mut.mutate({ method: 'PATCH', path: `/import-rules/${editing.id}`, body });
+    else mut.mutate({ method: 'POST', path: '/import-rules', body });
+  };
+
+  return (
+    <section className={card}>
+      <h2 className="text-lg font-semibold">{t('rulesTitle')}</h2>
+      <p className="text-sm text-faint">{t('rulesHint')}</p>
+      {error ? (
+        <p role="alert" className="text-sm text-red-400">
+          {error}
+        </p>
+      ) : null}
+      <ul className="divide-y divide-edge/30 text-sm">
+        {rules.data.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <span>
+              <span className="font-medium text-fg">{r.name}</span>
+              <span className="ms-2 text-xs text-faint">
+                {t('ruleSummary', {
+                  field: t(`ruleField_${r.matchField}`),
+                  type: t(`ruleType_${r.matchType}`),
+                  pattern: r.pattern,
+                  priority: r.priority,
+                  category: catName(r.categoryId),
+                })}
+              </span>
+            </span>
+            <span className="flex items-center gap-2">
+              <label className="flex items-center gap-1 text-xs text-sub">
+                <input
+                  type="checkbox"
+                  checked={r.enabled}
+                  onChange={(e) =>
+                    mut.mutate({
+                      method: 'PATCH',
+                      path: `/import-rules/${r.id}`,
+                      body: { enabled: e.target.checked },
+                    })
+                  }
+                />
+                {t('ruleEnabled')}
+              </label>
+              <button className={smallButtonClass} onClick={() => setEditing(r)}>
+                {t('ruleEdit')}
+              </button>
+              <button
+                className={smallButtonClass}
+                onClick={() => mut.mutate({ method: 'DELETE', path: `/import-rules/${r.id}` })}
+              >
+                {t('delete')}
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <form className="flex flex-wrap items-end gap-2" onSubmit={submit} key={editing?.id ?? 'new'}>
+        <input
+          name="name"
+          required
+          maxLength={100}
+          defaultValue={editing?.name ?? ''}
+          placeholder={t('name')}
+          className={denseInputClass}
+          aria-label={t('name')}
+        />
+        <select
+          name="matchField"
+          defaultValue={editing?.matchField ?? 'description'}
+          className={denseInputClass}
+          aria-label={t('ruleMatchField')}
+        >
+          <option value="description">{t('ruleField_description')}</option>
+          <option value="payee">{t('ruleField_payee')}</option>
+        </select>
+        <select
+          name="matchType"
+          defaultValue={editing?.matchType ?? 'contains'}
+          className={denseInputClass}
+          aria-label={t('ruleMatchType')}
+        >
+          <option value="contains">{t('ruleType_contains')}</option>
+          <option value="starts_with">{t('ruleType_starts_with')}</option>
+          <option value="equals">{t('ruleType_equals')}</option>
+        </select>
+        <input
+          name="pattern"
+          required
+          maxLength={500}
+          defaultValue={editing?.pattern ?? ''}
+          placeholder={t('rulePattern')}
+          className={denseInputClass}
+          aria-label={t('rulePattern')}
+        />
+        <input
+          name="priority"
+          type="number"
+          min={0}
+          max={1000000}
+          defaultValue={editing?.priority ?? 100}
+          className={denseInputClass + ' w-24'}
+          aria-label={t('rulePriority')}
+        />
+        <select
+          name="categoryId"
+          required
+          defaultValue={editing?.categoryId ?? ''}
+          className={denseInputClass}
+          aria-label={t('category')}
+        >
+          <option value="" disabled>
+            {t('category')}
+          </option>
+          {activeCats.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <label className="flex items-center gap-1 text-xs text-sub">
+          <input name="enabled" type="checkbox" defaultChecked={editing?.enabled ?? true} />
+          {t('ruleEnabled')}
+        </label>
+        <button className={smallButtonClass} disabled={mut.isPending}>
+          {editing ? t('save') : t('add')}
+        </button>
+        {editing ? (
+          <button type="button" className={smallButtonClass} onClick={() => setEditing(null)}>
+            {t('cancel')}
+          </button>
+        ) : null}
+      </form>
+    </section>
+  );
+}
+
 export function SettingsPage() {
   const { t } = useTranslation();
   const me = useQuery({
@@ -645,6 +817,7 @@ export function SettingsPage() {
       <PageThemes />
       <Categories />
       <CurrencySettings />
+      <ImportRulesSettings />
       {me.data ? <TwoFactor user={me.data} /> : null}
       <Channels />
       <Providers />
