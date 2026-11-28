@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeDescription, normalizeDigits, parseAmountMinor, parseCsv, parseDateWithFormat, parseOfx } from './importing.js';
+import { ledgerTemplateCsv, normalizeDescription, normalizeDigits, parseAmountMinor, parseCsv, parseDateWithFormat, parseLedgerTemplate, parseOfx } from './importing.js';
 
 const dot = { decimalSeparator: '.', thousandsSeparator: ',' } as const;
 const comma = { decimalSeparator: ',', thousandsSeparator: '.' } as const;
@@ -71,5 +71,68 @@ describe('csv and ofx', () => {
   it('normalizes descriptions for dedupe', () => {
     expect(normalizeDescription('  CAFÉ   ١٢٣ ')).toBe('café 123');
     expect(normalizeDescription(null)).toBe('');
+  });
+});
+
+describe('parseLedgerTemplate', () => {
+  const header = 'date,amount,direction,account,currency,category,payee,notes,tags';
+
+  it('parses a full row set with direction deciding the sign', () => {
+    const rows = parseLedgerTemplate([
+      header,
+      '2026-01-05,12.500,expense,Everyday Bank,JOD,Food,Corner Bakery,Lunch,food;work',
+      '2026-01-31,"1,000.00",income,Everyday Bank,JOD,Salary,Acme Corp,,',
+    ].join('\n'));
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ line: 2, date: '2026-01-05', amount: '-12500', direction: 'expense', account: 'Everyday Bank', currency: 'JOD', category: 'Food', payee: 'Corner Bakery', notes: 'Lunch', tags: ['food', 'work'], error: null });
+    expect(rows[1]).toMatchObject({ line: 3, amount: '1000000', direction: 'income', notes: null, tags: [], error: null });
+  });
+
+  it('matches header columns case-insensitively and in any order, ignoring extras', () => {
+    const rows = parseLedgerTemplate(['Account,CURRENCY,Amount,Direction,Date,Ignore me', 'Bank,USD,5.00,Expense,2026-02-01,x'].join('\n'));
+    expect(rows[0]).toMatchObject({ date: '2026-02-01', amount: '-500', account: 'Bank', currency: 'USD', error: null });
+  });
+
+  it('throws naming the missing required column', () => {
+    expect(() => parseLedgerTemplate('date,amount,direction,account\n2026-01-01,1,expense,B')).toThrow(/missing required column "currency"/);
+    expect(() => parseLedgerTemplate('')).toThrow(/empty/);
+  });
+
+  it('flags bad rows with reasons and keeps going', () => {
+    const rows = parseLedgerTemplate([
+      header,
+      '31/01/2026,5,expense,Bank,JOD,,,,', // wrong date format
+      '2026-02-30,5,expense,Bank,JOD,,,,', // impossible date
+      '2026-01-05,abc,expense,Bank,JOD,,,,',
+      '2026-01-05,-5,expense,Bank,JOD,,,,', // negative not allowed
+      '2026-01-05,5,sideways,Bank,JOD,,,,',
+      '2026-01-05,5,expense,Bank,XX,,,,,', // bad code shape
+      '2026-01-05,5,expense,Bank,XXX,,,,,', // unknown code
+    ].join('\n'));
+    expect(rows.map((r) => r.error)).toEqual([
+      expect.stringContaining('Invalid date "31/01/2026"'),
+      expect.stringContaining('Invalid date "2026-02-30"'),
+      expect.stringContaining('Invalid amount "abc"'),
+      expect.stringContaining('must be positive'),
+      expect.stringContaining('Invalid direction "sideways"'),
+      expect.stringContaining('Invalid currency "XX"'),
+      expect.stringContaining('Unknown currency "XXX"'),
+    ]);
+  });
+
+  it('respects each currency’s precision', () => {
+    const rows = parseLedgerTemplate([header, '2026-01-05,1.5,expense,Bank,JPY,,,,'].join('\n'));
+    expect(rows[0]!.error).toContain('Invalid amount');
+  });
+
+  it('accepts Arabic-Indic digits', () => {
+    const rows = parseLedgerTemplate([header, '٢٠٢٦-٠١-٠٥,١٢٫٥,expense,Bank,JOD,,,,'].join('\n'));
+    expect(rows[0]).toMatchObject({ date: '2026-01-05', amount: '-12500', error: null });
+  });
+
+  it('the downloadable template parses back with no errors', () => {
+    const rows = parseLedgerTemplate(ledgerTemplateCsv());
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.error === null)).toBe(true);
   });
 });

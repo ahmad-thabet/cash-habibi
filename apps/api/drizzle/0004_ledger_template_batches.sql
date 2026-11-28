@@ -1,0 +1,1 @@
+ALTER TABLE "import_batches" ALTER COLUMN "account_id" DROP NOT NULL;

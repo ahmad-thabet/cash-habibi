@@ -8,8 +8,9 @@ import { useAccounts, useDigits } from './data';
 import { useToast } from '../toast';
 
 interface Profile { id: string; name: string; format: string }
-interface Row { line: number; postedDate: string | null; amount: string | null; description: string | null; status: string; reason?: string }
-interface Preview { batch: { id: string; accountId: string }; summary: { rowsTotal: number; willImport: number; duplicates: number; errors: number }; rows: Row[] }
+interface Row { line: number; postedDate: string | null; amount: string | null; description: string | null; status: string; reason?: string; accountName?: string | null; currency?: string | null; category?: string | null; payee?: string | null }
+interface Creates { categories: { name: string; kind: string }[]; payees: string[]; tags: string[] }
+interface Preview { batch: { id: string; accountId: string | null }; summary: { rowsTotal: number; willImport: number; duplicates: number; errors: number; creates?: Creates }; rows: Row[] }
 interface Batch { id: string; filename: string; status: string; rowsImported: number; rowsDuplicate: number; createdAt: string }
 
 const sel = inputClass;
@@ -22,6 +23,7 @@ export function ImportPage() {
   const digits = useDigits();
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [source, setSource] = useState('template');
   const toast = useToast();
   const profiles = useQuery({ queryKey: ['profiles'], queryFn: () => api<Profile[]>('GET', '/import-profiles') });
   const batches = useQuery({ queryKey: ['imports'], queryFn: () => api<Batch[]>('GET', '/imports') });
@@ -43,7 +45,13 @@ export function ImportPage() {
 
   const submitPreview = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    doPreview.mutate(new FormData(e.currentTarget));
+    const f = new FormData(e.currentTarget);
+    if (source === 'template') {
+      f.delete('profileId');
+      f.delete('accountId');
+      f.set('format', 'ledger-template');
+    }
+    doPreview.mutate(f);
   };
   const submitProfile = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -58,8 +66,10 @@ export function ImportPage() {
       },
     });
   };
-  const cur = (accId: string) => (accounts.data ?? []).find((a) => a.id === accId)?.currency ?? 'JOD';
+  const cur = (accId: string | null) => (accounts.data ?? []).find((a) => a.id === accId)?.currency ?? 'JOD';
   const badge = (s: string) => (s === 'ok' ? 'text-ok' : s === 'duplicate' ? 'text-warn' : 'text-crit');
+  const isTemplate = preview !== null && preview.batch.accountId === null;
+  const createsNames = preview?.summary.creates ? [...preview.summary.creates.categories.map((cat) => cat.name), ...preview.summary.creates.payees, ...preview.summary.creates.tags] : [];
 
   return (
     <div className="space-y-6">
@@ -69,11 +79,17 @@ export function ImportPage() {
       {!preview && (
         <form onSubmit={submitPreview} className="space-y-3 glass-panel rounded-2xl p-4 sm:p-5">
           <h2 className="font-semibold text-white">{t('uploadStatement')}</h2>
-          <label className="block text-sm font-medium">{t('account')}<select name="accountId" required className={sel}>{(accounts.data ?? []).filter((a) => a.valuationMode === 'transactions' && !a.isArchived).map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select></label>
-          <label className="block text-sm font-medium">{t('profile')}<select name="profileId" required className={sel}>{(profiles.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name} ({p.format})</option>)}</select></label>
+          <p className="text-sm text-zinc-400">{t('downloadTemplate')} <a className="underline" href="/api/v1/import-template.csv">{t('templateCsvLink')}</a> &middot; <a className="underline" href="/templates/ledger-import-template.xlsx">{t('templateXlsxLink')}</a></p>
+          <label className="block text-sm font-medium">{t('source')}<select name="profileId" required className={sel} value={source} onChange={(e) => setSource(e.target.value)}>
+            <option value="template">{t('sourceTemplate')}</option>
+            {(profiles.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name} ({p.format})</option>)}
+          </select></label>
+          {source !== 'template' && (
+            <label className="block text-sm font-medium">{t('account')}<select name="accountId" required className={sel}>{(accounts.data ?? []).filter((a) => a.valuationMode === 'transactions' && !a.isArchived).map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select></label>
+          )}
           <label className="block text-sm font-medium">{t('fileCsvOfx')}<input name="file" type="file" required accept=".csv,.ofx,.txt" className="mt-1 block w-full text-sm" /></label>
-          <button className={buttonClass} disabled={doPreview.isPending || (profiles.data?.length ?? 0) === 0}>{t('preview')}</button>
-          {profiles.data?.length === 0 && <p className="text-sm text-zinc-500">{t('createProfileFirst')}</p>}
+          <button className={buttonClass} disabled={doPreview.isPending}>{t('preview')}</button>
+          {source !== 'template' && profiles.data?.length === 0 && <p className="text-sm text-zinc-500">{t('createProfileFirst')}</p>}
         </form>
       )}
 
@@ -81,11 +97,12 @@ export function ImportPage() {
         <section className="space-y-3">
           <h2 className="font-semibold text-white">{t('review')}</h2>
           <p className="text-sm">{t('previewSummary', { ok: preview.summary.willImport, dup: preview.summary.duplicates, err: preview.summary.errors })}</p>
-          <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-start text-xs text-zinc-500"><th>{t('line')}</th><th>{t('date')}</th><th>{t('description')}</th><th className="text-end">{t('amount')}</th><th>{t('status')}</th></tr></thead>
+          {createsNames.length > 0 && <p className="text-sm text-warn">{t('createsLine', { names: createsNames.join(', ') })}</p>}
+          <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-start text-xs text-zinc-500"><th>{t('line')}</th><th>{t('date')}</th>{isTemplate && <th>{t('account')}</th>}<th>{t('description')}</th>{isTemplate && <th>{t('category')}</th>}<th className="text-end">{t('amount')}</th><th>{t('status')}</th></tr></thead>
             <tbody>{preview.rows.map((r) => (
               <tr key={r.line} className="border-t border-edge/30">
-                <td>{r.line}</td><td>{r.postedDate ?? ''}</td><td>{r.description}</td>
-                <td className="text-end font-mono tabular-nums">{r.amount === null ? '' : formatMinor(r.amount, digits(cur(preview.batch.accountId)))}</td>
+                <td>{r.line}</td><td>{r.postedDate ?? ''}</td>{isTemplate && <td>{r.accountName}</td>}<td>{r.description}</td>{isTemplate && <td>{r.category}</td>}
+                <td className="text-end font-mono tabular-nums">{r.amount === null ? '' : formatMinor(r.amount, digits(r.currency ?? cur(preview.batch.accountId)))}</td>
                 <td className={badge(r.status)}>{t(`st_${r.status}`)}{r.reason ? `: ${r.reason}` : ''}</td>
               </tr>))}</tbody></table></div>
           <div className="flex gap-2">

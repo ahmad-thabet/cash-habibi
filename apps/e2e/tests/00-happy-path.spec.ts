@@ -96,8 +96,8 @@ test.describe('happy path', () => {
     const due = addDays(friday, -1);
     const csv = ['date,desc,amount', `${today()},Groceries,-15.000`, `${today()},Groceries,-15.000`, `${due},Internet bill,-30.000`].join('\n');
     const uploadForm = page.locator('form', { has: page.locator('input[name="file"]') });
-    await uploadForm.locator('select[name="accountId"]').selectOption({ label: 'Bank JOD (JOD)' });
     await uploadForm.locator('select[name="profileId"]').selectOption({ label: 'Test Bank CSV (csv)' });
+    await uploadForm.locator('select[name="accountId"]').selectOption({ label: 'Bank JOD (JOD)' });
     await uploadForm.locator('input[name="file"]').setInputFiles({ name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await uploadForm.getByRole('button', { name: 'Preview' }).click();
 

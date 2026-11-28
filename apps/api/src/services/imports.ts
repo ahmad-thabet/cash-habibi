@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { and, eq, inArray, sql } from 'drizzle-orm';
-import { DATE_FORMATS, defaultCurrencies, parseAmountMinor, parseCsv, parseDateWithFormat, parseOfx, type DateFormat } from '@ledger/core';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { DATE_FORMATS, defaultCurrencies, parseAmountMinor, parseCsv, parseDateWithFormat, parseLedgerTemplate, parseOfx, type DateFormat } from '@ledger/core';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import type { Db } from '../db/client.js';
-import { accounts, importBatches, importProfiles, paymentOccurrences, transactions } from '../db/schema.js';
+import { accounts, categories, importBatches, importProfiles, payees, paymentOccurrences, tags, transactionTags, transactions } from '../db/schema.js';
 import { appCrypto } from './crypto.js';
 import { HttpError } from '../problem.js';
 import { dedupeHash } from './hash.js';
@@ -40,6 +40,23 @@ export interface PreviewRow {
   externalId: string | null;
   status: 'ok' | 'duplicate' | 'error';
   reason?: string;
+}
+
+/** A template row carries everything needed to place it: its own account, category, payee, notes and tags. */
+export interface TemplatePreviewRow extends PreviewRow {
+  accountId: string | null;
+  accountName: string | null;
+  currency: string | null;
+  category: string | null;
+  payee: string | null;
+  notes: string | null;
+  tags: string[];
+}
+
+export interface TemplateCreates {
+  categories: { name: string; kind: 'expense' | 'income' }[];
+  payees: string[];
+  tags: string[];
 }
 
 function resolveCol(ref: string | number | undefined, header: string[] | null): number | null {
@@ -169,6 +186,154 @@ export async function previewImport(db: Db, userId: string, input: { accountId: 
   return { batch: batch!, ...s, rows };
 }
 
+// ---- ledger template: the built-in format. Each row names its account; no mapping or profile needed. ----
+
+const asError = <T extends PreviewRow>(r: T, reason: string): T => ({ ...r, status: 'error', reason });
+
+/** Merge duplicate-marking results back onto the original row objects (markDuplicates returns copies). */
+function applyMarks<T extends PreviewRow>(originals: T[], marked: PreviewRow[]): T[] {
+  const byLine = new Map(originals.map((r) => [r.line, r]));
+  for (const m of marked) {
+    const o = byLine.get(m.line);
+    if (o) { o.status = m.status; if (m.reason) o.reason = m.reason; }
+  }
+  return originals;
+}
+
+export async function previewTemplateImport(db: Db, userId: string, input: { filename: string; file: Buffer }) {
+  let parsed: ReturnType<typeof parseLedgerTemplate>;
+  try {
+    parsed = parseLedgerTemplate(new TextDecoder('utf-8').decode(input.file));
+  } catch (e) {
+    throw new HttpError(422, e instanceof Error ? e.message : 'Could not read the template file');
+  }
+  if (parsed.length === 0) throw new HttpError(422, 'The template has no rows');
+  let rows: TemplatePreviewRow[] = parsed.map((r) => ({
+    line: r.line, postedDate: r.date, amount: r.amount, description: r.payee, externalId: null,
+    status: r.error ? ('error' as const) : ('ok' as const), ...(r.error ? { reason: r.error } : {}),
+    accountId: null, accountName: r.account || null, currency: r.currency,
+    category: r.category, payee: r.payee, notes: r.notes, tags: r.tags,
+  }));
+
+  const accs = await db.select().from(accounts).where(eq(accounts.userId, userId));
+  const accByName = new Map(accs.map((a) => [a.name.trim().toLowerCase(), a]));
+  const cats = await db.select().from(categories).where(eq(categories.userId, userId));
+  const catByName = new Map(cats.filter((cat) => !cat.isArchived).map((cat) => [cat.name.trim().toLowerCase(), cat]));
+  const payeeRows = await db.select().from(payees).where(eq(payees.userId, userId));
+  const payeeByName = new Map(payeeRows.map((p) => [p.name.trim().toLowerCase(), p]));
+  const tagRows = await db.select().from(tags).where(eq(tags.userId, userId));
+  const tagByName = new Map(tagRows.map((t) => [t.name.trim().toLowerCase(), t]));
+
+  // Unknown names collect into creation lists, keeping the casing of their first occurrence.
+  const catCreates = new Map<string, { name: string; kind: 'expense' | 'income' }>();
+  const payeeCreates = new Map<string, string>();
+  const tagCreates = new Map<string, string>();
+
+  rows = rows.map((r) => {
+    if (r.status !== 'ok') return r;
+    const acc = accByName.get((r.accountName ?? '').toLowerCase());
+    if (!acc) return asError(r, `Unknown account "${r.accountName ?? ''}"`);
+    if (acc.isArchived) return asError(r, `Account "${acc.name}" is archived`);
+    if (acc.valuationMode === 'manual') return asError(r, `Account "${acc.name}" does not accept transactions`);
+    if (r.currency !== acc.currency) return asError(r, `Currency ${r.currency ?? ''} does not match account "${acc.name}" (${acc.currency})`);
+    if (r.postedDate! < acc.openingDate) return asError(r, `Before the opening date of account "${acc.name}" (${acc.openingDate})`);
+    r.accountId = acc.id;
+    const dir = BigInt(r.amount!) < 0n ? ('expense' as const) : ('income' as const);
+    if (r.category) {
+      const key = r.category.toLowerCase();
+      const found = catByName.get(key);
+      if (found) {
+        if (found.kind !== dir) return asError(r, `Category "${found.name}" is an ${found.kind} category, but this row is ${dir}`);
+      } else {
+        const pending = catCreates.get(key);
+        if (pending && pending.kind !== dir) return asError(r, `Category "${pending.name}" is already used as ${pending.kind} in this file`);
+        catCreates.set(key, { name: r.category, kind: dir });
+      }
+    }
+    if (r.payee && !payeeByName.has(r.payee.toLowerCase())) payeeCreates.set(r.payee.toLowerCase(), r.payee);
+    for (const t of r.tags) if (!tagByName.has(t.toLowerCase())) tagCreates.set(t.toLowerCase(), t);
+    return r;
+  });
+
+  const byAccount = new Map<string, TemplatePreviewRow[]>();
+  for (const r of rows) if (r.status === 'ok') byAccount.set(r.accountId!, [...(byAccount.get(r.accountId!) ?? []), r]);
+  for (const [accId, rs] of byAccount) {
+    const acc = accs.find((a) => a.id === accId)!;
+    applyMarks(rs, await markDuplicates(db, acc, rs));
+  }
+
+  const hash = sha(input.file);
+  const [existing] = await db.select().from(importBatches).where(and(eq(importBatches.userId, userId), eq(importBatches.fileSha256, hash), isNull(importBatches.accountId)));
+  if (existing?.status === 'committed') throw new HttpError(409, `This file was already imported (batch ${existing.id}). Revert that batch first to import it again.`);
+  const creates: TemplateCreates = {
+    categories: [...catCreates.values()],
+    payees: [...payeeCreates.values()],
+    tags: [...tagCreates.values()],
+  };
+  const s = summarize(rows);
+  const vals = { rowsTotal: s.rowsTotal, rowsImported: s.rowsImported, rowsDuplicate: s.rowsDuplicate, status: 'previewed', preview: { format: 'ledger-template', rows, creates }, filename: input.filename, updatedAt: new Date().toISOString() };
+  const [batch] = existing
+    ? await db.update(importBatches).set(vals).where(eq(importBatches.id, existing.id)).returning()
+    : await db.insert(importBatches).values({ id: uuidv7(), userId, accountId: null, fileSha256: hash, ...vals }).returning();
+  return { batch: batch!, ...s, rows, creates };
+}
+
+/** Commit a template preview: create the promised categories, payees and tags, then insert per account. */
+async function commitTemplateImport(db: Db, userId: string, batchId: string, stored: { rows: TemplatePreviewRow[]; creates?: TemplateCreates }) {
+  const inserted = await db.transaction(async (tx) => {
+    const d = tx as unknown as Db;
+    for (const c of stored.creates?.categories ?? []) {
+      await d.insert(categories).values({ id: uuidv7(), userId, name: c.name, kind: c.kind, sortOrder: 1000 });
+    }
+    for (const p of stored.creates?.payees ?? []) await d.insert(payees).values({ id: uuidv7(), userId, name: p });
+    for (const t of stored.creates?.tags ?? []) await d.insert(tags).values({ id: uuidv7(), userId, name: t });
+    // Resolve names against the now-current taxonomy (covers anything created between preview and commit).
+    const catIds = new Map((await d.select().from(categories).where(eq(categories.userId, userId))).map((c) => [c.name.trim().toLowerCase(), c.id] as const));
+    const payeeIds = new Map((await d.select().from(payees).where(eq(payees.userId, userId))).map((p) => [p.name.trim().toLowerCase(), p.id] as const));
+    const tagIds = new Map((await d.select().from(tags).where(eq(tags.userId, userId))).map((t) => [t.name.trim().toLowerCase(), t.id] as const));
+    const accs = await d.select().from(accounts).where(eq(accounts.userId, userId));
+
+    const live = stored.rows.filter((r) => r.status !== 'error');
+    const byAccount = new Map<string, TemplatePreviewRow[]>();
+    for (const r of live) if (r.accountId) byAccount.set(r.accountId, [...(byAccount.get(r.accountId) ?? []), r]);
+    const all: typeof transactions.$inferInsert[] = [];
+    const tagLinks: (typeof transactionTags.$inferInsert)[] = [];
+    let lastSummary = { rowsTotal: stored.rows.length, rowsImported: 0, rowsDuplicate: 0 };
+    for (const [accId, rs] of byAccount) {
+      const acc = accs.find((a) => a.id === accId);
+      if (!acc) continue;
+      const marked = applyMarks(rs, await markDuplicates(d, acc, rs.map((r) => (r.status === 'duplicate' ? { ...r, status: 'ok' as const } : r))));
+      const ok = marked.filter((r) => r.status === 'ok');
+      for (const r of ok) {
+        const id = uuidv7();
+        all.push({
+          id, userId, accountId: acc.id, currency: acc.currency, amount: BigInt(r.amount!), postedDate: r.postedDate!,
+          kind: 'standard', status: 'cleared', payeeId: r.payee ? (payeeIds.get(r.payee.toLowerCase()) ?? null) : null,
+          categoryId: r.category ? (catIds.get(r.category.toLowerCase()) ?? null) : null,
+          description: r.description, notes: r.notes, externalId: null,
+          dedupeHash: dedupeHash(acc.id, r.postedDate!, BigInt(r.amount!), r.description), importBatchId: batchId,
+        });
+        for (const t of r.tags) {
+          const tagId = tagIds.get(t.toLowerCase());
+          if (tagId) tagLinks.push({ transactionId: id, tagId });
+        }
+      }
+      const s = summarize(marked);
+      lastSummary = { rowsTotal: lastSummary.rowsTotal, rowsImported: lastSummary.rowsImported + ok.length, rowsDuplicate: lastSummary.rowsDuplicate + s.rowsDuplicate };
+    }
+    for (let i = 0; i < all.length; i += 500) await d.insert(transactions).values(all.slice(i, i + 500));
+    if (tagLinks.length) for (let i = 0; i < tagLinks.length; i += 500) await d.insert(transactionTags).values(tagLinks.slice(i, i + 500));
+    await d.update(importBatches).set({ status: 'committed', rowsTotal: stored.rows.length, rowsImported: all.length, rowsDuplicate: lastSummary.rowsDuplicate, preview: null, updatedAt: new Date().toISOString() }).where(eq(importBatches.id, batchId));
+    return all;
+  });
+  let matched = 0;
+  for (const t of inserted) {
+    const m = await autoMatchTransaction(db, userId, { ...t, amount: BigInt(t.amount), description: t.description ?? null, kind: t.kind ?? 'standard', transferId: t.transferId ?? null, payeeId: t.payeeId ?? null });
+    if (m) matched++;
+  }
+  return { batch: await getBatch(db, userId, batchId), imported: inserted.length, autoMatched: matched };
+}
+
 export const batchDto = (b: typeof importBatches.$inferSelect) => ({
   id: b.id, accountId: b.accountId, filename: b.filename, fileSha256: b.fileSha256, rowsTotal: b.rowsTotal, rowsImported: b.rowsImported, rowsDuplicate: b.rowsDuplicate, status: b.status, createdAt: b.createdAt,
 });
@@ -183,10 +348,12 @@ export async function getBatch(db: Db, userId: string, id: string) {
 export async function commitImport(db: Db, userId: string, batchId: string) {
   const batch = await getBatch(db, userId, batchId);
   if (batch.status !== 'previewed') throw new HttpError(409, `Import is ${batch.status}, not previewed`);
-  const stored = batch.preview as { rows: PreviewRow[] } | null;
+  const stored = batch.preview as { format?: string; rows: PreviewRow[]; creates?: TemplateCreates } | null;
   if (!stored) throw new HttpError(409, 'Import has no preview to commit');
+  if (stored.format === 'ledger-template') return commitTemplateImport(db, userId, batch.id, stored as { rows: TemplatePreviewRow[]; creates?: TemplateCreates });
   const inserted = await db.transaction(async (tx) => {
     const d = tx as unknown as Db;
+    if (!batch.accountId) throw new HttpError(409, 'Import batch has no account');
     const [acc] = await d.select().from(accounts).where(eq(accounts.id, batch.accountId));
     if (!acc) throw new HttpError(404, 'Account not found');
     // Re-check duplicates: the data may have changed since the preview.
@@ -218,6 +385,7 @@ export async function revertImport(db: Db, userId: string, batchId: string) {
   if (batch.status !== 'committed') throw new HttpError(409, `Import is ${batch.status}, not committed`);
   return db.transaction(async (tx) => {
     const ids = (await tx.select({ id: transactions.id }).from(transactions).where(eq(transactions.importBatchId, batch.id))).map((r) => r.id);
+    if (ids.length) await tx.delete(transactionTags).where(inArray(transactionTags.transactionId, ids));
     if (ids.length) {
       await tx.update(paymentOccurrences).set({ status: 'pending', transactionId: null, paidOn: null, actualAmount: null, matchedBy: null, matchScore: null, needsReview: false, skippedReason: null, updatedAt: new Date().toISOString() }).where(inArray(paymentOccurrences.transactionId, ids));
       await tx.delete(transactions).where(inArray(transactions.id, ids));

@@ -29,6 +29,13 @@
       "when": 1795811549012,
       "tag": "0003_uneven_red_skull",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795853703488,
+      "tag": "0004_ledger_template_batches",
+      "breakpoints": true
     }
   ]
 }
