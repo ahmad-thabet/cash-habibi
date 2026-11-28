@@ -7,18 +7,18 @@ test.describe('import rule dry-run (#93)', () => {
     await login(page);
 
     const account = (await apiWrite(page, 'POST', '/accounts', {
-      name: 'Fake Test Bank',
+      name: 'Fake Dry-Run Bank',
       type: 'checking',
       currency: 'JOD',
       openingBalance: '0',
       openingDate: '2026-01-01',
     })) as { id: string };
-    await apiWrite(page, 'POST', '/categories', { name: 'Fake Groceries', kind: 'expense' });
+    await apiWrite(page, 'POST', '/categories', { name: 'Fake Dry-Run Groceries', kind: 'expense' });
     await apiWrite(page, 'POST', '/transactions', {
       accountId: account.id,
       amount: '-2500',
       postedDate: '2026-10-01',
-      description: 'FAKEMART weekly shop',
+      description: 'FAKEDRYRUN weekly shop',
     });
 
     await page.goto('/settings');
@@ -31,14 +31,14 @@ test.describe('import rule dry-run (#93)', () => {
     await expect(page.getByText('No transactions match this rule')).toBeVisible();
 
     // A matching draft shows the count and the matching transaction.
-    await form.getByPlaceholder('Pattern').fill('fakemart');
-    await form.getByLabel('Category', { exact: true }).selectOption({ label: 'Fake Groceries' });
+    await form.getByPlaceholder('Pattern').fill('fakedryrun');
+    await form.getByLabel('Category', { exact: true }).selectOption({ label: 'Fake Dry-Run Groceries' });
     await form.getByRole('button', { name: 'Test rule' }).click();
     await expect(page.getByText(/1 matching transactions/)).toBeVisible();
-    await expect(page.getByText(/proposed category: Fake Groceries/)).toBeVisible();
-    await expect(page.getByText('FAKEMART weekly shop')).toBeVisible();
+    await expect(page.getByText(/proposed category: Fake Dry-Run Groceries/)).toBeVisible();
+    await expect(page.getByText('FAKEDRYRUN weekly shop')).toBeVisible();
 
     // Nothing was saved: the rules list is still empty.
-    await expect(page.getByText('fakemart-rule')).toBeHidden();
+    await expect(page.getByText('fakedryrun-rule')).toBeHidden();
   });
 });
