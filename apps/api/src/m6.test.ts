@@ -154,6 +154,30 @@ describe('cashflow', () => {
   });
 });
 
+describe('income and savings (#103)', () => {
+  it('computes savings rate per period (refunds reduce expenses, not income), rolls up quarters and returns null without income', async () => {
+    const m = await get('/reports/income-savings?from=2026-01-01&to=2026-02-28&currency=USD');
+    expect(
+      m.periods.map((p: { period: string; savingsRate: number | null }) => [
+        p.period,
+        p.savingsRate,
+      ]),
+    ).toEqual([
+      ['2026-01', 98],
+      ['2026-02', null],
+    ]);
+    const q = await get(
+      '/reports/income-savings?from=2026-01-01&to=2026-02-28&currency=USD&period=quarter&dividends=false',
+    );
+    expect(q.periods).toHaveLength(1);
+    expect(q.periods[0].period).toBe('2026-Q1');
+    expect(q.totals.savingsRate).toBe(86.8);
+    const none = await get('/reports/income-savings?from=2019-01-01&to=2019-02-28&currency=USD');
+    expect(none.totals.savingsRate).toBeNull();
+    expect(none.periods).toEqual([]);
+  });
+});
+
 describe('budgets', () => {
   it('spend is correct across months and currencies; rollover carries unspent money', async () => {
     const b = await send('POST', `${API}/budgets`, {
