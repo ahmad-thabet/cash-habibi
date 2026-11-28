@@ -103,6 +103,7 @@ const en = {
   balancesByCurrency: 'Balances by currency',
   accountsTitle: 'Accounts',
   noAccounts: 'No accounts yet.',
+  archivedAccounts: 'Archived accounts',
   addAccount: 'Add account',
   name: 'Name',
   type: 'Type',

@@ -16,6 +16,8 @@ Home. KPI cards show net worth, this month's income and spending, and what is du
 
 Add accounts in any currency. Checking, savings and cash accounts track transactions from an opening balance. Brokerage and crypto accounts hold positions. Manual-mode accounts (property, loans) take valuations instead of transactions. Untick "include in net worth" to keep an account out of reports.
 
+Archiving hides an account from pickers and daily use without deleting its history. Archived accounts sit in their own section at the bottom of the Accounts page, where one click restores them.
+
 ## Transactions
 
 Amounts are signed: negative is money out. A transaction can have a payee, category, tags and split lines. Attach receipts or invoices from the transaction's detail view (up to 10 MB per file by default). Transfers move money between your accounts, including across currencies; a fee is charged on top and does not reduce the amount received.

@@ -101,6 +101,7 @@ const ar = {
   balancesByCurrency: 'الأرصدة حسب العملة',
   accountsTitle: 'الحسابات',
   noAccounts: 'لا توجد حسابات بعد.',
+  archivedAccounts: 'الحسابات المؤرشفة',
   addAccount: 'إضافة حساب',
   name: 'الاسم',
   type: 'النوع',

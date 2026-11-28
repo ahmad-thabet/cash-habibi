@@ -52,8 +52,12 @@ export interface Dashboard {
   needsReviewCount: number;
 }
 
-export const useAccounts = () =>
-  useQuery({ queryKey: ['accounts'], queryFn: () => api<Account[]>('GET', '/accounts') });
+export const useAccounts = (includeArchived = false) =>
+  useQuery({
+    queryKey: ['accounts', { includeArchived }],
+    queryFn: () =>
+      api<Account[]>('GET', includeArchived ? '/accounts?includeArchived=true' : '/accounts'),
+  });
 export const useCurrencies = () =>
   useQuery({
     queryKey: ['currencies'],
