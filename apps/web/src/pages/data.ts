@@ -64,6 +64,12 @@ export const useCurrencies = () =>
     queryFn: () => api<Currency[]>('GET', '/currencies'),
     staleTime: Infinity,
   });
+/** Currencies for pickers: only the user's selected ones once any are chosen in Settings. */
+export const usePickerCurrencies = () =>
+  useQuery({
+    queryKey: ['currencies', 'picker'],
+    queryFn: () => api<Currency[]>('GET', '/currencies?selectedOnly=true'),
+  });
 export const useCategories = () =>
   useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('GET', '/categories') });
 

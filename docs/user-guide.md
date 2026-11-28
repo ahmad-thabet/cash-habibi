@@ -54,6 +54,7 @@ Repayment schedules: when you add or edit a scheduled payment you can tie it to 
 
 ## Settings
 
+- Currencies: choose the currencies you actually use. Once any are selected, currency pickers across the app show only those. A currency still referenced by accounts, transactions, scheduled payments, budgets, investments, people entries, or your base currency cannot be removed; historical exchange rates and snapshots stay untouched.
 - Language: English or Arabic, saved to your profile and applied on every sign-in. Arabic switches the whole layout to right-to-left; numbers always keep their correct sign and direction.
 - Theme: the toolbar toggle switches between dark and light; the default follows your device's setting. Settings > Page themes can pin any page to light or dark regardless of the global choice (per browser).
 - Two-factor sign-in: scan the key in an authenticator app and save the recovery codes. Each works once.

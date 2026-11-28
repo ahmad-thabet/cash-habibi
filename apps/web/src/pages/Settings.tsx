@@ -12,7 +12,7 @@ import {
   setPageTheme,
   type PageThemes as PageThemesMap,
 } from '../theme';
-import { useCategories } from './data';
+import { useCategories, useCurrencies } from './data';
 
 interface Flags {
   fxFrankfurter: boolean;
@@ -33,6 +33,97 @@ const card = 'space-y-3 glass-panel rounded-2xl p-5';
 const msg = (e: unknown) => apiErrorMessage(e, 'Failed');
 
 const PROVIDERS = ['fxFrankfurter', 'fxErapi', 'priceYahoo', 'priceCoingecko'] as const;
+
+
+interface SelectedCurrencies {
+  codes: string[];
+}
+
+function CurrencySettings() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+  const [pick, setPick] = useState('');
+  const selected = useQuery({
+    queryKey: ['settings', 'currencies'],
+    queryFn: () => api<SelectedCurrencies>('GET', '/settings/currencies'),
+  });
+  const all = useCurrencies();
+  const refresh = async (d: SelectedCurrencies) => {
+    qc.setQueryData(['settings', 'currencies'], d);
+    await qc.invalidateQueries({ queryKey: ['currencies'] });
+  };
+  const add = useMutation({
+    mutationFn: (code: string) => api<SelectedCurrencies>('POST', '/settings/currencies', { code }),
+    onSuccess: async (d) => {
+      setError(null);
+      setPick('');
+      await refresh(d);
+    },
+    onError: (e) => setError(apiErrorMessage(e, t('failed'))),
+  });
+  const remove = useMutation({
+    mutationFn: (code: string) => api<SelectedCurrencies>('DELETE', `/settings/currencies/${code}`),
+    onSuccess: async (d) => {
+      setError(null);
+      await refresh(d);
+    },
+    onError: (e) => setError(apiErrorMessage(e, t('failed'))),
+  });
+  const codes = selected.data?.codes ?? [];
+  const addable = (all.data ?? []).filter((c) => !codes.includes(c.code));
+  return (
+    <section className={card}>
+      <h2 className="text-lg font-semibold">{t('settingsCurrencies')}</h2>
+      <p className="text-sm text-faint">{t('settingsCurrenciesHelp')}</p>
+      {codes.length === 0 ? (
+        <p className="text-sm text-faint">{t('settingsCurrenciesAllShown')}</p>
+      ) : (
+        <ul className="space-y-1">
+          {codes.map((code) => (
+            <li key={code} className="flex items-center justify-between text-sm">
+              <span className="font-mono text-fg">{code}</span>
+              <button
+                className={smallButtonClass}
+                onClick={() => remove.mutate(code)}
+                disabled={remove.isPending}
+              >
+                {t('removeCurrency')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex items-center gap-2">
+        <select
+          aria-label={t('addCurrency')}
+          value={pick}
+          onChange={(e) => setPick(e.target.value)}
+          className={denseInputClass}
+        >
+          <option value="">{t('chooseCurrency')}</option>
+          {addable.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.code} {c.name}
+            </option>
+          ))}
+        </select>
+        <button
+          className={smallButtonClass}
+          onClick={() => pick && add.mutate(pick)}
+          disabled={!pick || add.isPending}
+        >
+          {t('addCurrency')}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-crit">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
 
 function Providers() {
   const { t } = useTranslation();
@@ -553,6 +644,7 @@ export function SettingsPage() {
       <LanguagePicker />
       <PageThemes />
       <Categories />
+      <CurrencySettings />
       {me.data ? <TwoFactor user={me.data} /> : null}
       <Channels />
       <Providers />
