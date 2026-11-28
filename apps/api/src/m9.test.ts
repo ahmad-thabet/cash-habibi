@@ -53,15 +53,16 @@ describe('scheduled FX refresh job', () => {
     expect(first.refreshed).toEqual([me.id]);
     const rows = (await env.database.pool.query('SELECT source FROM fx_rates WHERE currency = $1 AND rate_date = $2', ['EUR', today])).rows;
     expect(rows[0]!.source).toBe('manual'); // frankfurter's 0.9 must not replace the manual 0.91
-    expect(calls.filter((u) => u.includes('frankfurter')).length).toBe(1);
+    // latest + one history-range fetch (the Euro account's opening date predates any stored rate)
+    expect(calls.filter((u) => u.includes('frankfurter')).length).toBe(2);
     // second run inside the interval: skipped, no network
     const second = await runFxRefreshJob(env.database.db, env.config, new Date(`${today}T11:00:00Z`));
     expect(second.skipped).toEqual([me.id]);
-    expect(calls.filter((u) => u.includes('frankfurter')).length).toBe(1);
+    expect(calls.filter((u) => u.includes('frankfurter')).length).toBe(2);
     // interval elapsed: runs again
     const later = await runFxRefreshJob(env.database.db, env.config, new Date(Date.parse(`${today}T10:00:00Z`) + 25 * 3600 * 1000));
     expect(later.refreshed).toEqual([me.id]);
-    expect(calls.filter((u) => u.includes('frankfurter')).length).toBe(2);
+    expect(calls.filter((u) => u.includes('frankfurter')).length).toBe(4);
   });
 
   it('honours a provider the user turned off', async () => {

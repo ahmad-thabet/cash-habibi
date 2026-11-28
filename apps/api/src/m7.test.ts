@@ -178,4 +178,34 @@ describe('providers and FX refresh', () => {
     expect(r.statusCode, r.body).toBe(503);
     expect(r.json().detail).toContain('CHF');
   });
+  it('backfills history from a currency\'s oldest activity so past-date conversions work', async () => {
+    await send('PATCH', `${API}/settings/providers`, { fxFrankfurter: true, fxErapi: true });
+    const acc = await send('POST', `${API}/accounts`, { name: 'Krona', type: 'savings', currency: 'SEK', openingBalance: '0', openingDate: '2026-01-05' });
+    const me = (await c.req('GET', `${API}/me`, undefined, { csrf: false })).json() as { id: string };
+    await env.database.pool.query(
+      "INSERT INTO transactions (id, user_id, account_id, currency, amount, posted_date, kind) VALUES (gen_random_uuid(), $1, $2, 'SEK', -5000, '2026-01-06', 'standard')",
+      [me.id, acc.id],
+    );
+    providers.fetch = (async (u: string) => {
+      const url = String(u);
+      if (url.includes('/v1/2026-01-05..')) return reply({ rates: { '2026-01-05': { SEK: 10.1 }, '2026-01-06': { SEK: 10.2 } } });
+      if (url.includes('/latest')) return reply({ rates: { SEK: 10.5 } });
+      return reply({}, 500);
+    }) as typeof fetch;
+    const r = await send('POST', `${API}/fx/refresh`, {}, 200);
+    expect(r.updated.SEK).toBe('10.5000000000');
+    expect(r.backfilled.SEK).toBe(2);
+    // a conversion at the old date now resolves instead of reporting a missing rate
+    const q = await c.req('GET', `${API}/fx/rate?from=SEK&to=USD&date=2026-01-06`, undefined, { csrf: false });
+    expect(q.statusCode, q.body).toBe(200);
+    // history now reaches back far enough: a later refresh makes no SEK range call
+    let rangeCalls = 0;
+    const prev = providers.fetch;
+    providers.fetch = (async (u: string) => {
+      if (/\d{4}-\d{2}-\d{2}\.\./.test(String(u)) && String(u).includes('to=SEK')) rangeCalls++;
+      return prev(u);
+    }) as typeof fetch;
+    await send('POST', `${API}/fx/refresh`, {}, 200);
+    expect(rangeCalls).toBe(0);
+  });
 });
