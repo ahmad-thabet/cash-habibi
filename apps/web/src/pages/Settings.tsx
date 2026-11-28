@@ -674,8 +674,39 @@ function ImportRulesSettings() {
     onError: (e) => setError(msg(e)),
   });
 
+  const [dragId, setDragId] = useState<string | null>(null);
+  // #94: reorder optimistically; the server is authoritative, so a failure restores the previous list.
+  const reorder = useMutation({
+    mutationFn: (ids: string[]) => api<ImportRule[]>('POST', '/import-rules/reorder', { ids }),
+    onMutate: async (ids) => {
+      await qc.cancelQueries({ queryKey: ['import-rules'] });
+      const prev = qc.getQueryData<ImportRule[]>(['import-rules']);
+      if (prev)
+        qc.setQueryData(
+          ['import-rules'],
+          ids.map((id) => prev.find((r) => r.id === id)!),
+        );
+      return { prev };
+    },
+    onError: (_e, _ids, ctx) => {
+      if (ctx?.prev) qc.setQueryData(['import-rules'], ctx.prev);
+      setError(t('ruleReorderFailed'));
+    },
+    onSuccess: () => setError(null),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['import-rules'] }),
+  });
+
   // null = IMPORT_RULES_ENABLED off: render nothing, exactly like v1.5.0.
   if (!rules.data) return null;
+  const list = rules.data;
+  const ruleName = (id: string) => list.find((r) => r.id === id)?.name ?? '?';
+  const moveTo = (from: number, to: number) => {
+    const ids = list.map((r) => r.id);
+    if (to < 0 || to >= ids.length || from === to) return;
+    const [moved] = ids.splice(from, 1);
+    ids.splice(to, 0, moved!);
+    reorder.mutate(ids);
+  };
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -724,8 +755,21 @@ function ImportRulesSettings() {
         </p>
       ) : null}
       <ul className="divide-y divide-edge/30 text-sm">
-        {rules.data.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+        {list.map((r, i) => (
+          <li
+            key={r.id}
+            className="flex flex-wrap items-center justify-between gap-2 py-2"
+            draggable
+            onDragStart={() => setDragId(r.id)}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={() => {
+              const from = list.findIndex((x) => x.id === dragId);
+              setDragId(null);
+              if (from >= 0) moveTo(from, i);
+            }}
+            onDragEnd={() => setDragId(null)}
+            title={t('ruleDrag')}
+          >
             <span>
               <span className="font-medium text-fg">{r.name}</span>
               <span className="ms-2 text-xs text-faint">
@@ -737,8 +781,31 @@ function ImportRulesSettings() {
                   category: catName(r.categoryId),
                 })}
               </span>
+              {r.shadowedBy ? (
+                <span className="block text-xs text-warn">
+                  {t('ruleShadowed', { name: ruleName(r.shadowedBy) })}
+                </span>
+              ) : null}
             </span>
             <span className="flex items-center gap-2">
+              <button
+                type="button"
+                className={smallButtonClass}
+                disabled={i === 0 || reorder.isPending}
+                aria-label={`${t('ruleMoveUp')}: ${r.name}`}
+                onClick={() => moveTo(i, i - 1)}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className={smallButtonClass}
+                disabled={i === list.length - 1 || reorder.isPending}
+                aria-label={`${t('ruleMoveDown')}: ${r.name}`}
+                onClick={() => moveTo(i, i + 1)}
+              >
+                ↓
+              </button>
               <label className="flex items-center gap-1 text-xs text-sub">
                 <input
                   type="checkbox"

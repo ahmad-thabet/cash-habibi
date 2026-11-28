@@ -7,7 +7,7 @@ import { dateStr, idParam, sessionSecurity } from '../common.js';
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { categories, importRules, payees, transactions } from '../db/schema.js';
-import { ruleMatches } from '../services/importRules.js';
+import { findShadowed, ruleMatches } from '../services/importRules.js';
 import { requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
 
@@ -20,6 +20,8 @@ const ruleOut = z.object({
   matchType: z.string(),
   pattern: z.string(),
   categoryId: z.string(),
+  /** Id of the earlier enabled rule that already matches everything this rule would (#94). */
+  shadowedBy: z.string().nullable(),
 });
 const ruleBody = z
   .object({
@@ -33,7 +35,7 @@ const ruleBody = z
   })
   .strict();
 
-const dto = (r: typeof importRules.$inferSelect) => ({
+const dto = (r: typeof importRules.$inferSelect, shadowedBy: string | null = null) => ({
   id: r.id,
   name: r.name,
   enabled: r.enabled,
@@ -42,6 +44,7 @@ const dto = (r: typeof importRules.$inferSelect) => ({
   matchType: r.matchType,
   pattern: r.pattern,
   categoryId: r.categoryId,
+  shadowedBy,
 });
 
 /**
@@ -82,6 +85,16 @@ export const importRuleRoutes: FastifyPluginAsync<{ database: Database; config: 
       throw new HttpError(409, 'A rule with this name already exists');
   };
 
+  const listRules = async (userId: string) => {
+    const rows = await db
+      .select()
+      .from(importRules)
+      .where(eq(importRules.userId, userId))
+      .orderBy(asc(importRules.priority), asc(importRules.createdAt), asc(importRules.id));
+    const shadowed = findShadowed(rows);
+    return rows.map((row) => dto(row, shadowed.get(row.id) ?? null));
+  };
+
   r.get(
     '/import-rules',
     {
@@ -91,14 +104,41 @@ export const importRuleRoutes: FastifyPluginAsync<{ database: Database; config: 
         response: { 200: z.array(ruleOut) },
       },
     },
-    async (req) =>
-      (
-        await db
-          .select()
-          .from(importRules)
-          .where(eq(importRules.userId, requireUser(req).id))
-          .orderBy(asc(importRules.priority), asc(importRules.createdAt), asc(importRules.id))
-      ).map(dto),
+    async (req) => listRules(requireUser(req).id),
+  );
+
+  r.post(
+    '/import-rules/reorder',
+    {
+      schema: {
+        tags: ['imports'],
+        security: sessionSecurity,
+        body: z.object({ ids: z.array(z.string().uuid()).min(1).max(1000) }).strict(),
+        response: { 200: z.array(ruleOut) },
+      },
+    },
+    async (req) => {
+      const me = requireUser(req);
+      const owned = await db
+        .select({ id: importRules.id })
+        .from(importRules)
+        .where(eq(importRules.userId, me.id));
+      const ids = req.body.ids;
+      if (
+        new Set(ids).size !== ids.length ||
+        ids.length !== owned.length ||
+        !owned.every((o) => ids.includes(o.id))
+      )
+        throw new HttpError(422, 'The order must list every import rule exactly once');
+      await db.transaction(async (tx) => {
+        for (const [i, id] of ids.entries())
+          await tx
+            .update(importRules)
+            .set({ priority: (i + 1) * 10 })
+            .where(and(eq(importRules.id, id), eq(importRules.userId, me.id)));
+      });
+      return listRules(me.id);
+    },
   );
 
   r.post(
