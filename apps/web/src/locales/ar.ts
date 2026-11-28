@@ -198,6 +198,7 @@ const ar = {
   detectedLast: 'آخر دفعة {{date}}',
   detectedNext: 'التالية {{date}}',
   detectedYearly: 'التكلفة السنوية للمدفوعات المكتشفة:',
+  incomeCsv: 'تصدير ملف CSV للدخل',
   incomeSavings: 'الدخل والادخار',
   incomePeriod: 'الفترة',
   periodMonth: 'شهري',

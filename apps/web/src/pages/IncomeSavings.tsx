@@ -77,7 +77,7 @@ export function IncomeSavingsSection({ from, to }: { from: string; to: string })
           {t('includeDividends')}
         </label>
         <a className="ms-auto text-sm underline" href={`/api/v1/reports/income-savings.csv?${qs}`}>
-          {t('matrixCsv')}
+          {t('incomeCsv')}
         </a>
       </div>
       {q.isPending ? (

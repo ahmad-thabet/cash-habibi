@@ -201,6 +201,7 @@ const en = {
   detectedLast: 'last {{date}}',
   detectedNext: 'next {{date}}',
   detectedYearly: 'Yearly cost of detected payments:',
+  incomeCsv: 'Export income CSV',
   incomeSavings: 'Income & savings',
   incomePeriod: 'Period',
   periodMonth: 'Monthly',
