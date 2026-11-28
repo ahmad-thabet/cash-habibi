@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api';
 import { formatMinor, parseMajor } from '../money';
-import { buttonClass, Field } from './Field';
+import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { useAccounts, useCurrencies, useDigits } from './data';
 
 const TYPES = ['cash', 'checking', 'savings', 'credit_card', 'brokerage', 'crypto', 'loan', 'mortgage', 'property', 'vehicle', 'precious_metal', 'other_asset', 'other_liability'];
@@ -37,29 +37,29 @@ export function AccountsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">{t('accountsTitle')}</h1>
-      {accounts.isPending ? <p>{t('loadingEllipsis')}</p> : (
-        <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+      <h1 className="text-xl font-bold text-white">{t('accountsTitle')}</h1>
+      {accounts.isPending ? <p className="text-zinc-500">{t('loadingEllipsis')}</p> : (
+        <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
           {(accounts.data ?? []).map((a) => <AccountRow key={a.id} a={a} onArchive={() => archive.mutate({ id: a.id, isArchived: !a.isArchived })} />)}
-          {accounts.data?.length === 0 && <li className="py-2 text-slate-500">{t('noAccounts')}</li>}
+          {accounts.data?.length === 0 && <li className="p-4 text-zinc-500">{t('noAccounts')}</li>}
         </ul>
       )}
-      <form onSubmit={submit} className="space-y-3 rounded-md border border-slate-200 p-4 dark:border-slate-800">
-        <h2 className="font-medium">{t('addAccount')}</h2>
+      <form onSubmit={submit} className={`${panelClass} space-y-3`}>
+        <h2 className="font-semibold text-white">{t('addAccount')}</h2>
         <Field label={t('name')} name="name" required maxLength={100} />
-        <label className="block text-sm font-medium">{t('type')}
-          <select value={type} onChange={(e) => setType(e.target.value)} className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
+        <label className="block text-sm font-medium text-zinc-300">{t('type')}
+          <select value={type} onChange={(e) => setType(e.target.value)} className={inputClass}>
             {TYPES.map((ty) => <option key={ty} value={ty}>{t(`accType_${ty}`)}</option>)}
           </select>
         </label>
-        <label className="block text-sm font-medium">{t('currency')}
-          <select name="currency" defaultValue="JOD" className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
+        <label className="block text-sm font-medium text-zinc-300">{t('currency')}
+          <select name="currency" defaultValue="JOD" className={inputClass}>
             {(currencies.data ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} {c.name}</option>)}
           </select>
         </label>
         <Field label={t('openingBalance')} name="openingBalance" inputMode="decimal" defaultValue="0" />
         <Field label={t('openingDate')} name="openingDate" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-sm text-crit">{error}</p>}
         <button className={buttonClass} disabled={create.isPending}>{t('addAccount')}</button>
       </form>
     </div>
@@ -71,11 +71,19 @@ function AccountRow({ a, onArchive }: { a: { id: string; name: string; type: str
   const digits = useDigits();
   const bal = useQuery({ queryKey: ['balance', a.id], queryFn: () => api<{ balance: string | null }>('GET', `/accounts/${a.id}/balance`) });
   return (
-    <li className="flex items-center justify-between py-2">
-      <div><div className={a.isArchived ? 'text-slate-400 line-through' : ''}>{a.name}</div><div className="text-xs text-slate-500">{t(`accType_${a.type}`)} · {a.currency}</div></div>
+    <li className="flex items-center justify-between gap-3 p-4 transition hover:bg-white/[0.02]">
       <div className="flex items-center gap-3">
-        <span className="tabular-nums">{bal.data?.balance == null ? t('na') : formatMinor(bal.data.balance, digits(a.currency))}</span>
-        <button onClick={onArchive} className="text-xs text-slate-500 underline">{a.isArchived ? t('restore') : t('archive')}</button>
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand/10 font-mono text-xs font-bold text-brand">
+          {a.currency.slice(0, 1)}
+        </span>
+        <div>
+          <div className={a.isArchived ? 'text-zinc-500 line-through' : 'font-medium text-zinc-100'}>{a.name}</div>
+          <div className="text-xs text-zinc-500">{t(`accType_${a.type}`)} · {a.currency}</div>
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="font-mono tabular-nums text-zinc-100">{bal.data?.balance == null ? t('na') : formatMinor(bal.data.balance, digits(a.currency))}</span>
+        <button onClick={onArchive} className="text-xs text-zinc-500 underline decoration-zinc-700 underline-offset-2 transition hover:text-white">{a.isArchived ? t('restore') : t('archive')}</button>
       </div>
     </li>
   );
