@@ -50,13 +50,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div className="flex items-start gap-2">
               <span aria-hidden className={`mt-1.5 inline-block size-2 shrink-0 rounded-full bg-current ${DOT[x.kind]}`} />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-zinc-100">{x.title}</p>
-                {x.detail ? <p className="mt-0.5 text-[10px] text-zinc-500">{x.detail}</p> : null}
+                <p className="text-sm font-semibold text-fg">{x.title}</p>
+                {x.detail ? <p className="mt-0.5 text-[10px] text-faint">{x.detail}</p> : null}
               </div>
               <button
                 onClick={() => dismiss(x.id)}
                 aria-label={t('dismiss')}
-                className="rounded p-1 text-zinc-500 transition hover:text-white"
+                className="rounded p-1 text-faint transition hover:text-fg"
               >
                 <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />

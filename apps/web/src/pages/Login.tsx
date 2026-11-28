@@ -35,7 +35,7 @@ export function LoginPage() {
               <path d="M5 19V9M10 19V5M15 19v-7M20 19H4" />
             </svg>
           </span>
-          <h1 className="text-2xl font-bold tracking-tight text-white">{t('loginTitle')}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-fg">{t('loginTitle')}</h1>
         </div>
         <form onSubmit={submit} className="glass-panel space-y-4 rounded-3xl p-6">
           <Field
@@ -71,7 +71,7 @@ export function LoginPage() {
           </button>
         </form>
         <p className="mt-4 text-center text-sm">
-          <Link to="/setup" className="text-brand underline decoration-brand/40 underline-offset-4 transition hover:text-white">
+          <Link to="/setup" className="text-brand underline decoration-brand/40 underline-offset-4 transition hover:text-fg">
             {t('firstTime')}
           </Link>
         </p>

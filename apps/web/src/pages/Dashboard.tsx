@@ -26,11 +26,11 @@ function KpiCard({ icon, label, value, badge, tone, testId }: { icon: ReactNode;
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span className={`grid size-9 place-items-center rounded-xl ${TONE_BG[tone]}`}>{icon}</span>
-          <span className="text-xs font-medium text-zinc-400">{label}</span>
+          <span className="text-xs font-medium text-dim">{label}</span>
         </div>
         <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${TONE_BADGE[tone]}`}>{badge}</span>
       </div>
-      <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-white" data-testid={testId}>
+      <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-fg" data-testid={testId}>
         {value}
       </p>
     </div>
@@ -50,7 +50,7 @@ export function DashboardPage({ user }: { user: User }) {
   const d = useQuery({ queryKey: ['dashboard'], queryFn: () => api<Dashboard>('GET', '/dashboard') });
   const digits = useDigits();
   const [inspectId, setInspectId] = useState<string | null>(null);
-  if (d.isPending) return <p className="text-zinc-500">{t('loadingEllipsis')}</p>;
+  if (d.isPending) return <p className="text-faint">{t('loadingEllipsis')}</p>;
   if (d.isError) return <p role="alert" className="text-crit">{t('dashLoadError')}</p>;
   const x = d.data;
   const fmt = (v: string | null, cur: string) => (v === null ? t('na') : `${formatMinor(v, digits(cur))} ${cur}`);
@@ -75,7 +75,7 @@ export function DashboardPage({ user }: { user: User }) {
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-6">
         <header>
-          <h1 className="text-sm text-zinc-500">{t('netWorthAsOf', { currency: user.baseCurrency, date: x.asOf })}</h1>
+          <h1 className="text-sm text-faint">{t('netWorthAsOf', { currency: user.baseCurrency, date: x.asOf })}</h1>
           {x.missingRates.length > 0 && (
             <p role="alert" className="mt-1 text-sm text-warn">
               {t('missingRateFor', { list: x.missingRates.join(', ') })}
@@ -121,8 +121,8 @@ export function DashboardPage({ user }: { user: User }) {
           {/* Balances by currency with bar chart (a <section> so e2e's section:has-text locator matches) */}
           <section className="glass-panel rounded-3xl p-5" aria-label={t('balancesByCurrency')}>
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-semibold text-white">{t('balancesByCurrency')}</h2>
-              <Link to="/accounts" className="text-xs font-semibold text-brand hover:text-white">
+              <h2 className="font-semibold text-fg">{t('balancesByCurrency')}</h2>
+              <Link to="/accounts" className="text-xs font-semibold text-brand hover:text-fg">
                 {t('viewAll')}
               </Link>
             </div>
@@ -133,8 +133,8 @@ export function DashboardPage({ user }: { user: User }) {
                   return (
                     <li key={b.currency}>
                       <div className="flex items-center justify-between text-sm">
-                        <span className="font-mono text-xs font-semibold text-zinc-400">{b.currency}</span>
-                        <span className="font-mono tabular-nums text-zinc-100">{formatMinor(b.balance, digits(b.currency))}</span>
+                        <span className="font-mono text-xs font-semibold text-dim">{b.currency}</span>
+                        <span className="font-mono tabular-nums text-fg">{formatMinor(b.balance, digits(b.currency))}</span>
                       </div>
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-panel">
                         <div className="h-full rounded-full bg-gradient-to-r from-brand-deep to-brand" style={{ width: `${pct}%` }} />
@@ -142,7 +142,7 @@ export function DashboardPage({ user }: { user: User }) {
                     </li>
                   );
                 })}
-                {x.balancesByCurrency.length === 0 ? <li className="text-sm text-zinc-500">{t('noAccounts')}</li> : null}
+                {x.balancesByCurrency.length === 0 ? <li className="text-sm text-faint">{t('noAccounts')}</li> : null}
               </ul>
             </div>
           </section>
@@ -150,8 +150,8 @@ export function DashboardPage({ user }: { user: User }) {
           {/* Cash flow bars */}
           <div className="glass-panel rounded-3xl p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-semibold text-white">{t('cashFlow')}</h2>
-              <Link to="/reports" className="text-xs font-semibold text-brand hover:text-white">
+              <h2 className="font-semibold text-fg">{t('cashFlow')}</h2>
+              <Link to="/reports" className="text-xs font-semibold text-brand hover:text-fg">
                 {t('viewAll')}
               </Link>
             </div>
@@ -161,22 +161,22 @@ export function DashboardPage({ user }: { user: User }) {
                 { v: expense, c: 'bg-warn', label: t('expense') },
               ].map((bar) => (
                 <div key={bar.label} className="flex h-full flex-col items-center justify-end gap-2">
-                  <span className="font-mono text-xs tabular-nums text-zinc-400">{formatMinor(String(bar.v), digits(x.baseCurrency))}</span>
+                  <span className="font-mono text-xs tabular-nums text-dim">{formatMinor(String(bar.v), digits(x.baseCurrency))}</span>
                   <div className={`w-14 rounded-t-lg ${bar.c}`} style={{ height: `${Math.max(3, (bar.v / maxFlow) * 70)}%`, opacity: 0.85 }} />
-                  <span className="text-xs text-zinc-500">{bar.label}</span>
+                  <span className="text-xs text-faint">{bar.label}</span>
                 </div>
               ))}
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3 border-t border-edge/30 pt-4">
               <div className="rounded-xl bg-panel/70 p-3">
-                <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">{t('net')}</p>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-faint">{t('net')}</p>
                 <p className={`font-mono text-sm font-bold tabular-nums ${net < 0 ? 'text-crit' : 'text-ok'}`}>
                   {formatMinor(String(net), digits(x.baseCurrency))} {x.baseCurrency}
                 </p>
               </div>
               <div className="rounded-xl bg-panel/70 p-3">
-                <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">{t('needsReview')}</p>
-                <p className={`font-mono text-sm font-bold tabular-nums ${x.needsReviewCount > 0 ? 'text-warn' : 'text-zinc-200'}`}>{x.needsReviewCount}</p>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-faint">{t('needsReview')}</p>
+                <p className={`font-mono text-sm font-bold tabular-nums ${x.needsReviewCount > 0 ? 'text-warn' : 'text-fg'}`}>{x.needsReviewCount}</p>
               </div>
             </div>
           </div>
@@ -187,7 +187,7 @@ export function DashboardPage({ user }: { user: User }) {
       <aside className="space-y-4">
         <section className="glass-panel rounded-3xl p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold text-white">{t('attentionFeed')}</h2>
+            <h2 className="font-semibold text-fg">{t('attentionFeed')}</h2>
             {alerts.length > 0 ? (
               <span className="rounded-full bg-crit/10 px-2 py-0.5 font-mono text-[10px] font-bold text-crit">{alerts.length}</span>
             ) : null}
@@ -197,17 +197,17 @@ export function DashboardPage({ user }: { user: User }) {
               <li key={a.title}>
                 <Link to="/scheduled" className={`block rounded-xl border-s-4 bg-panel/70 p-3 transition hover:bg-panel ${a.tone === 'crit' ? 'border-s-crit' : a.tone === 'warn' ? 'border-s-warn' : 'border-s-brand'}`}>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-zinc-100">{a.title}</span>
+                    <span className="text-sm font-medium text-fg">{a.title}</span>
                     {a.tone === 'crit' ? <span className="status-pulse inline-block size-1.5 rounded-full bg-crit" /> : null}
                   </div>
-                  <p className="mt-0.5 text-xs text-zinc-500">{a.sub}</p>
+                  <p className="mt-0.5 text-xs text-faint">{a.sub}</p>
                 </Link>
               </li>
             ))}
             {alerts.length === 0 ? (
               <li className="rounded-xl border-s-4 border-s-ok bg-panel/70 p-3">
-                <span className="text-sm font-medium text-zinc-100">{t('allClear')}</span>
-                <p className="mt-0.5 text-xs text-zinc-500">{t('allClearSub')}</p>
+                <span className="text-sm font-medium text-fg">{t('allClear')}</span>
+                <p className="mt-0.5 text-xs text-faint">{t('allClearSub')}</p>
               </li>
             ) : null}
           </ul>
@@ -215,7 +215,7 @@ export function DashboardPage({ user }: { user: User }) {
 
         <section className="glass-panel rounded-3xl p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold text-white">{t('inspector')}</h2>
+            <h2 className="font-semibold text-fg">{t('inspector')}</h2>
             {inspected ? (
               <span className="flex items-center gap-1.5 rounded-full bg-ok/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ok">
                 <span className="inline-block size-1 rounded-full bg-ok" />
@@ -231,7 +231,7 @@ export function DashboardPage({ user }: { user: User }) {
                   onClick={() => setInspectId(a.accountId)}
                   aria-pressed={(inspected?.accountId ?? null) === a.accountId}
                   className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
-                    (inspected?.accountId ?? null) === a.accountId ? 'bg-brand-deep text-white' : 'bg-panel text-zinc-400 hover:text-white'
+                    (inspected?.accountId ?? null) === a.accountId ? 'bg-brand-deep text-white' : 'bg-panel text-dim hover:text-fg'
                   }`}
                 >
                   {a.name}
@@ -241,35 +241,35 @@ export function DashboardPage({ user }: { user: User }) {
           ) : null}
           {inspected ? (
             <div>
-              <p className="font-mono text-xs uppercase tracking-wider text-zinc-500">{inspected.name}</p>
-              <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-white">
+              <p className="font-mono text-xs uppercase tracking-wider text-faint">{inspected.name}</p>
+              <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-fg">
                 {inspected.balance === null ? t('na') : formatMinor(inspected.balance, digits(inspected.currency))}
-                <span className="ms-2 text-sm font-semibold text-zinc-500">{inspected.currency}</span>
+                <span className="ms-2 text-sm font-semibold text-faint">{inspected.currency}</span>
               </p>
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="rounded-xl bg-panel/70 p-3">
-                  <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">{t('currency')}</p>
-                  <p className="font-mono text-sm font-bold text-zinc-100">{inspected.currency}</p>
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-faint">{t('currency')}</p>
+                  <p className="font-mono text-sm font-bold text-fg">{inspected.currency}</p>
                 </div>
                 <div className="rounded-xl bg-panel/70 p-3">
-                  <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">{t('navAccounts')}</p>
-                  <p className="font-mono text-sm font-bold text-zinc-100">{accounts.length}</p>
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-faint">{t('navAccounts')}</p>
+                  <p className="font-mono text-sm font-bold text-fg">{accounts.length}</p>
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-edge/30 pt-4">
-                <Link to="/transactions" className="rounded-lg border border-edge/60 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-500 hover:text-white">
+                <Link to="/transactions" className="rounded-lg border border-edge/60 px-3 py-1.5 text-xs font-medium text-sub transition hover:border-edge hover:text-fg">
                   {t('viewTransactions')}
                 </Link>
-                <Link to="/accounts" className="rounded-lg border border-edge/60 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-500 hover:text-white">
+                <Link to="/accounts" className="rounded-lg border border-edge/60 px-3 py-1.5 text-xs font-medium text-sub transition hover:border-edge hover:text-fg">
                   {t('navAccounts')}
                 </Link>
-                <Link to="/reports" className="ms-auto text-xs font-semibold text-brand hover:text-white">
+                <Link to="/reports" className="ms-auto text-xs font-semibold text-brand hover:text-fg">
                   {t('viewHistory')}
                 </Link>
               </div>
             </div>
           ) : (
-            <p className="text-sm text-zinc-500">{t('noAccounts')}</p>
+            <p className="text-sm text-faint">{t('noAccounts')}</p>
           )}
         </section>
       </aside>

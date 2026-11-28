@@ -7,7 +7,7 @@ import { LANGS, setLanguage, type Lang } from '../i18n';
 interface Flags { fxFrankfurter: boolean; fxErapi: boolean; priceYahoo: boolean; priceCoingecko: boolean; lockedOff: string[] }
 interface Channel { id: string; type: 'webhook' | 'ntfy' | 'email'; isActive: boolean; config: Record<string, string | undefined>; hasSecret: boolean }
 
-const box = 'mt-1 block w-full rounded-lg border border-edge/60 bg-panel px-2 py-1.5 text-zinc-100 outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20';
+const box = 'mt-1 block w-full rounded-lg border border-edge/60 bg-panel px-2 py-1.5 text-fg outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20';
 const btn = 'rounded-lg bg-brand-deep px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand disabled:opacity-50';
 const card = 'space-y-3 glass-panel rounded-2xl p-5';
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Failed');
@@ -23,7 +23,7 @@ function Providers() {
   return (
     <section className={card}>
       <h2 className="text-lg font-semibold">{t('dataProviders')}</h2>
-      <p className="text-sm text-zinc-500">{t('providersHelp')}</p>
+      <p className="text-sm text-faint">{t('providersHelp')}</p>
       {PROVIDERS.map((k) => (
         <label key={k} className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={flags.data?.[k] ?? false} disabled={!flags.data || flags.data.lockedOff.includes(k) || patch.isPending} onChange={(e) => patch.mutate({ [k]: e.target.checked })} />
@@ -98,12 +98,12 @@ function Channels() {
   return (
     <section className={card}>
       <h2 className="text-lg font-semibold">{t('reminders')}</h2>
-      <p className="text-sm text-zinc-500">{t('remindersHelp')}</p>
+      <p className="text-sm text-faint">{t('remindersHelp')}</p>
       <ul className="space-y-2">
         {(list.data ?? []).map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
             <span className="font-medium">{c.type}</span>
-            <span className="text-zinc-500">{c.config.url ?? c.config.topic ?? c.config.to}</span>
+            <span className="text-faint">{c.config.url ?? c.config.topic ?? c.config.to}</span>
             <button className="underline" onClick={() => toggle.mutate(c)}>{c.isActive ? t('pause') : t('resume')}</button>
             <button className="underline" onClick={() => test.mutate(c.id)}>{t('sendTest')}</button>
             <button className="underline text-crit" onClick={() => del.mutate(c.id)}>{t('delete')}</button>
@@ -125,13 +125,18 @@ function Channels() {
 
 function LanguagePicker() {
   const { t, i18n } = useTranslation();
+  const pick = async (lng: Lang) => {
+    await setLanguage(lng);
+    await api('PATCH', '/me', { locale: lng }); // the saved preference applies on every sign-in
+  };
   return (
     <section className={card}>
       <label className="block text-sm font-medium">{t('language')}
-        <select className={box} value={i18n.language} onChange={(e) => void setLanguage(e.target.value as Lang)}>
+        <select className={box} value={i18n.language} onChange={(e) => void pick(e.target.value as Lang)}>
           {Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>
+      <p className="mt-1 text-xs text-faint">{t('languageSavedNote')}</p>
     </section>
   );
 }
@@ -141,7 +146,7 @@ export function SettingsPage() {
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<User & { totpEnabled?: boolean }>('GET', '/me') });
   return (
     <div className="space-y-4 p-4">
-      <h1 className="text-2xl font-bold text-white">{t('settingsTitle')}</h1>
+      <h1 className="text-2xl font-bold text-fg">{t('settingsTitle')}</h1>
       <LanguagePicker />
       {me.data ? <TwoFactor user={me.data} /> : null}
       <Channels />

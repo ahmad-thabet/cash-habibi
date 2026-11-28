@@ -7,10 +7,12 @@ import {
   createRouter,
   Outlet,
 } from '@tanstack/react-router';
-import { StrictMode } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useTranslation } from 'react-i18next';
 import { fetchMe } from './api';
+import { setLanguage, type Lang } from './i18n';
+import { applyTheme, getTheme } from './theme';
 import './i18n';
 import './index.css';
 import { ToastProvider } from './toast';
@@ -33,6 +35,10 @@ const queryClient = new QueryClient({
 function Protected() {
   const { t } = useTranslation();
   const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
+  useEffect(() => {
+    const lng = me.data?.locale;
+    if (lng === 'ar' || lng === 'en') void setLanguage(lng as Lang);
+  }, [me.data?.locale]);
   if (me.isPending) return <p className="p-6">{t('loading')}</p>;
   if (!me.data) return <Navigate to="/login" />;
   return <Shell email={me.data.email} />;
@@ -74,6 +80,8 @@ declare module '@tanstack/react-router' {
     router: typeof router;
   }
 }
+
+applyTheme(getTheme()); // before first paint, so the saved/OS theme never flashes
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

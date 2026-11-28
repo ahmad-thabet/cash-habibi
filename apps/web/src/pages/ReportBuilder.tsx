@@ -24,7 +24,7 @@ interface Named { id: string; name: string }
 
 const today = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
-const box = 'mt-1 block w-full rounded-lg border border-edge/60 bg-panel px-2 py-1.5 text-zinc-100 outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20';
+const box = 'mt-1 block w-full rounded-lg border border-edge/60 bg-panel px-2 py-1.5 text-fg outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20';
 const btn = 'rounded-lg bg-brand-deep px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand disabled:opacity-50';
 
 /** Report builder: pick a measure, grouping, range and filters; run it, save it, export the result as CSV. */
@@ -107,7 +107,7 @@ export function ReportBuilderSection() {
 
   return (
     <section>
-      <h2 className="mb-2 font-semibold text-white">{t('rbTitle')}</h2>
+      <h2 className="mb-2 font-semibold text-fg">{t('rbTitle')}</h2>
       {error && <p role="alert" className="mb-2 text-sm text-crit">{error}</p>}
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label>{t('rbMeasure')}
@@ -133,7 +133,7 @@ export function ReportBuilderSection() {
           </select></label>
       </div>
       <details className="mt-2 text-sm">
-        <summary className="cursor-pointer text-zinc-400">{t('rbFilters')}</summary>
+        <summary className="cursor-pointer text-dim">{t('rbFilters')}</summary>
         <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-4">
           {multi('accountIds', t('rbAccounts'), (accounts.data ?? []).map((a) => ({ id: a.id, name: a.name })), 'rb-f-accounts')}
           {multi('categoryIds', t('rbCategories'), categories.data ?? [], 'rb-f-categories')}
@@ -157,17 +157,17 @@ export function ReportBuilderSection() {
 
       {result && (
         <div className="mt-4">
-          <p className="mb-1 text-xs text-zinc-500">{t('rbResultRange', { from: result.from, to: result.to })}{result.incomplete ? ` · ${t('incompleteFlag')}` : ''}{result.missingRates.length ? ` · ${t('missingRatesWarn', { list: result.missingRates.join(', ') })}` : ''}</p>
-          {result.items.length === 0 ? <p className="text-zinc-500">{t('noSpending')}</p> : def.view === 'table' ? (
+          <p className="mb-1 text-xs text-faint">{t('rbResultRange', { from: result.from, to: result.to })}{result.incomplete ? ` · ${t('incompleteFlag')}` : ''}{result.missingRates.length ? ` · ${t('missingRatesWarn', { list: result.missingRates.join(', ') })}` : ''}</p>
+          {result.items.length === 0 ? <p className="text-faint">{t('noSpending')}</p> : def.view === 'table' ? (
             <table className="w-full text-sm font-mono tabular-nums"><tbody>
-              {result.items.map((i) => <tr key={i.key ?? i.name} className="border-t border-edge/30"><td className={i.parentId ? 'ps-4 text-zinc-400' : ''}>{i.name}</td><td className="text-end">{m(i.amount)}</td></tr>)}
+              {result.items.map((i) => <tr key={i.key ?? i.name} className="border-t border-edge/30"><td className={i.parentId ? 'ps-4 text-dim' : ''}>{i.name}</td><td className="text-end">{m(i.amount)}</td></tr>)}
               <tr className="border-t border-edge/60 font-medium"><td>{t('total')}</td><td className="text-end">{m(result.total)}</td></tr>
             </tbody></table>
           ) : (
             <div className="space-y-1" role="img" aria-label={t('rbBar')}>
               {result.items.map((i) => { const v = Number(BigInt(i.amount)); const neg = v < 0; const w = Math.max(1, Math.round((Math.abs(v) / maxAbs) * 100)); return (
                 <div key={i.key ?? i.name} className="flex items-center gap-2 text-xs">
-                  <span className="w-28 truncate text-end text-zinc-400">{i.name}</span>
+                  <span className="w-28 truncate text-end text-dim">{i.name}</span>
                   <div className={`h-3 rounded-sm ${neg ? 'bg-crit/70' : 'bg-brand/70'}`} style={{ width: `${w}%` }} />
                   <span className="font-mono tabular-nums">{m(i.amount)}</span>
                 </div>); })}

@@ -4,7 +4,7 @@
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Industrial Dark palette */
+  /* Industrial Dark palette (default). The light theme overrides these on :root[data-theme='light']. */
   --color-ink: #09090b;
   --color-panel: #18181b;
   --color-edge: #3f3f46;
@@ -13,14 +13,34 @@
   --color-ok: #10b981;
   --color-warn: #f97316;
   --color-crit: #ef4444;
+  /* Text levels: primary, sub, dim, faint. Components use these, never raw zinc shades. */
+  --color-fg: #f4f4f5;
+  --color-sub: #d4d4d8;
+  --color-dim: #a1a1aa;
+  --color-faint: #71717a;
 }
 
 :root {
   color-scheme: dark;
 }
 
+/* Light theme: same tokens, day values. Accent colors darken a step to keep contrast on white. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-ink: #f1f5f9;
+  --color-panel: #ffffff;
+  --color-edge: #cbd5e1;
+  --color-ok: #047857;
+  --color-warn: #c2410c;
+  --color-crit: #b91c1c;
+  --color-fg: #18181b;
+  --color-sub: #3f3f46;
+  --color-dim: #52525b;
+  --color-faint: #64748b;
+}
+
 body {
-  @apply bg-ink font-sans text-zinc-200 antialiased;
+  @apply bg-ink font-sans text-fg antialiased;
 }
 
 /* Numbers and signs stay left-to-right inside a right-to-left page, or "-12.50" renders as "12.50-". */
@@ -39,21 +59,25 @@ body {
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgb(63 63 70 / 0.4);
 }
+:root[data-theme='light'] .glass-panel {
+  background: rgb(255 255 255 / 0.85);
+  border: 1px solid rgb(203 213 225 / 0.8);
+}
 
 /* 4px scrollbars, zinc track and thumb. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #3f3f46 #18181b;
+  scrollbar-color: var(--color-edge) var(--color-panel);
 }
 ::-webkit-scrollbar {
   width: 4px;
   height: 4px;
 }
 ::-webkit-scrollbar-track {
-  background: #18181b;
+  background: var(--color-panel);
 }
 ::-webkit-scrollbar-thumb {
-  background: #3f3f46;
+  background: var(--color-edge);
   border-radius: 4px;
 }
 

@@ -37,22 +37,22 @@ export function AccountsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold text-white">{t('accountsTitle')}</h1>
-      {accounts.isPending ? <p className="text-zinc-500">{t('loadingEllipsis')}</p> : (
+      <h1 className="text-xl font-bold text-fg">{t('accountsTitle')}</h1>
+      {accounts.isPending ? <p className="text-faint">{t('loadingEllipsis')}</p> : (
         <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
           {(accounts.data ?? []).map((a) => <AccountRow key={a.id} a={a} onArchive={() => archive.mutate({ id: a.id, isArchived: !a.isArchived })} />)}
-          {accounts.data?.length === 0 && <li className="p-4 text-zinc-500">{t('noAccounts')}</li>}
+          {accounts.data?.length === 0 && <li className="p-4 text-faint">{t('noAccounts')}</li>}
         </ul>
       )}
       <form onSubmit={submit} className={`${panelClass} space-y-3`}>
-        <h2 className="font-semibold text-white">{t('addAccount')}</h2>
+        <h2 className="font-semibold text-fg">{t('addAccount')}</h2>
         <Field label={t('name')} name="name" required maxLength={100} />
-        <label className="block text-sm font-medium text-zinc-300">{t('type')}
+        <label className="block text-sm font-medium text-sub">{t('type')}
           <select value={type} onChange={(e) => setType(e.target.value)} className={inputClass}>
             {TYPES.map((ty) => <option key={ty} value={ty}>{t(`accType_${ty}`)}</option>)}
           </select>
         </label>
-        <label className="block text-sm font-medium text-zinc-300">{t('currency')}
+        <label className="block text-sm font-medium text-sub">{t('currency')}
           <select name="currency" defaultValue="JOD" className={inputClass}>
             {(currencies.data ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} {c.name}</option>)}
           </select>
@@ -77,13 +77,13 @@ function AccountRow({ a, onArchive }: { a: { id: string; name: string; type: str
           {a.currency.slice(0, 1)}
         </span>
         <div>
-          <div className={a.isArchived ? 'text-zinc-500 line-through' : 'font-medium text-zinc-100'}>{a.name}</div>
-          <div className="text-xs text-zinc-500">{t(`accType_${a.type}`)} · {a.currency}</div>
+          <div className={a.isArchived ? 'text-faint line-through' : 'font-medium text-fg'}>{a.name}</div>
+          <div className="text-xs text-faint">{t(`accType_${a.type}`)} · {a.currency}</div>
         </div>
       </div>
       <div className="flex items-center gap-3">
-        <span className="font-mono tabular-nums text-zinc-100">{bal.data?.balance == null ? t('na') : formatMinor(bal.data.balance, digits(a.currency))}</span>
-        <button onClick={onArchive} className="text-xs text-zinc-500 underline decoration-zinc-700 underline-offset-2 transition hover:text-white">{a.isArchived ? t('restore') : t('archive')}</button>
+        <span className="font-mono tabular-nums text-fg">{bal.data?.balance == null ? t('na') : formatMinor(bal.data.balance, digits(a.currency))}</span>
+        <button onClick={onArchive} className="text-xs text-faint underline decoration-faint underline-offset-2 transition hover:text-fg">{a.isArchived ? t('restore') : t('archive')}</button>
       </div>
     </li>
   );
