@@ -1,0 +1,90 @@
+name: Release on main
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  # Full CI must pass on the exact merge commit before anything is released.
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Compute and push the next version tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          last=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          last=${last:-v0.0.0}
+          base=${last#v}
+          major=${base%%.*}
+          rest=${base#*.}
+          minor=${rest%%.*}
+          patch=${rest#*.}
+          subjects=$(git log "${last}..HEAD" --pretty=%s)
+          bump=patch
+          if echo "$subjects" | grep -qE '^[a-z]+(\([^)]*\))?!:' || echo "$subjects" | grep -q 'BREAKING CHANGE'; then
+            bump=major
+          elif echo "$subjects" | grep -qE '^feat(\([^)]*\))?:'; then
+            bump=minor
+          fi
+          case "$bump" in
+            major) major=$((major+1)); minor=0; patch=0 ;;
+            minor) minor=$((minor+1)); patch=0 ;;
+            patch) patch=$((patch+1)) ;;
+          esac
+          tag="v${major}.${minor}.${patch}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag (bump: $bump, from $last)"
+          git tag "$tag"
+          git push origin "$tag"
+
+      - name: Create the GitHub release with changelog + generated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${{ steps.tag.outputs.tag }}"
+          # The tag was pushed with GITHUB_TOKEN, which does not retrigger
+          # workflows, so release.yml stays dormant and this job is the only
+          # release creator. No duplicate-release 422s.
+          gh release create "$tag" --title "$tag" --generate-notes
+          section=$(awk -v t="$tag" '$0 ~ "^## " t " " || $0 == "## " t {f=1; next} /^## / {f=0} f' CHANGELOG.md)
+          if [ -n "$section" ]; then
+            gh release view "$tag" --json body -q .body > /tmp/generated-notes.md
+            { echo "### What's in $tag"; echo; echo "$section"; echo; echo '---'; echo; cat /tmp/generated-notes.md; } > /tmp/notes.md
+            gh release edit "$tag" --notes-file /tmp/notes.md
+          fi
+
+  verify-deploy:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Poll the live deployment until it is healthy
+        run: |
+          set -euo pipefail
+          base=https://p01--ledger--vd8qbg6kfxwc.code.run
+          for i in $(seq 1 60); do
+            h=$(curl -s -o /dev/null -w '%{http_code}' "$base/healthz")
+            r=$(curl -s "$base/readyz")
+            d=$(curl -s -o /dev/null -w '%{http_code}' "$base/api/docs/json")
+            if [ "$h" = 200 ] && [ "$r" = '{"status":"ready"}' ] && [ "$d" = 200 ]; then
+              echo "Deploy verified: healthz 200, readyz ready, docs 200"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Deploy did not become healthy within 10 minutes"
+          exit 1

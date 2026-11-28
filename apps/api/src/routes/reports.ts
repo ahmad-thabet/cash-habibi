@@ -302,6 +302,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
         security: sessionSecurity,
         querystring: z.object({
           months: z.coerce.number().int().min(1).max(12).default(3),
+          currency: currencyCode.optional(),
         }),
         response: {
           200: z.array(
@@ -312,7 +313,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     },
     async (req) => {
       const me = requireUser(req);
-      return suggestBudgets(db, me.id, req.query.months, todayIn(me.timezone));
+      return suggestBudgets(db, me.id, req.query.months, todayIn(me.timezone), req.query.currency);
     },
   );
 

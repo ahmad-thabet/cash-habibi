@@ -1219,3 +1219,30 @@ export const peopleEntries = pgTable(
     check('people_entries_amount_check', sql`amount > 0`),
   ],
 );
+
+export const userCurrencies = pgTable(
+  'user_currencies',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    userId: uuid('user_id').notNull(),
+    code: text().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'user_currencies_user_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.code],
+      foreignColumns: [currencies.code],
+      name: 'user_currencies_code_fkey',
+    }),
+    primaryKey({ columns: [table.userId, table.code], name: 'user_currencies_pkey' }),
+  ],
+);

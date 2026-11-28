@@ -52,6 +52,8 @@ export async function txDto(db: Conn, rows: TxRow[]) {
     accountId: r.accountId,
     currency: r.currency,
     amount: r.amount.toString(),
+    foreignAmount: r.foreignAmount?.toString() ?? null,
+    foreignCurrency: r.foreignCurrency,
     postedDate: r.postedDate,
     kind: r.kind,
     status: r.status,

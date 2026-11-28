@@ -85,6 +85,13 @@ describe('ledger template import', () => {
     expect(r.body).toContain(HEADER);
   });
 
+  it('serves the downloadable people-entries CSV template', async () => {
+    const r = await c.req('GET', `${API}/people-import-template.csv`, undefined, { csrf: false });
+    expect(r.statusCode).toBe(200);
+    expect(r.headers['content-disposition']).toContain('people-import-template.csv');
+    expect(r.body).toContain('person,kind,amount,currency,date,notes');
+  });
+
   it('previews rows across accounts and says what it will create', async () => {
     const r = await upload(GOOD, { format: 'ledger-template' });
     expect(r.statusCode, r.body).toBe(200);
@@ -134,6 +141,61 @@ describe('ledger template import', () => {
     expect(books.currency).toBe('USD');
   });
 
+  it('converts a currency mismatch into the account currency instead of rejecting (#63)', async () => {
+    expect(
+      (
+        await c.req('PUT', `${API}/fx/rates`, {
+          currency: 'JOD',
+          date: '2026-02-01',
+          perUsd: '0.709',
+        })
+      ).statusCode,
+    ).toBe(200);
+    const file = [
+      HEADER,
+      '2026-02-05,20.00,expense,Everyday Bank,USD,Coffee,Corner Bakery,Fx lunch,',
+    ].join('\n');
+    const r = await upload(file, { format: 'ledger-template' }, 'fx.csv');
+    expect(r.statusCode, r.body).toBe(200);
+    const body = r.json();
+    expect(body.summary).toMatchObject({ willImport: 1, errors: 0 });
+    const row = body.rows[0]!;
+    expect(row.amount).toBe('-14180'); // 20.00 USD x 0.709 = 14.180 JOD
+    expect(row.foreignAmount).toBe('-2000');
+    expect(row.foreignCurrency).toBe('USD');
+    const commit = await c.req('POST', `${API}/imports/${body.batch.id}/commit`, {});
+    expect(commit.statusCode, commit.body).toBe(200);
+    const tx = (
+      (await get('/transactions?limit=100')) as {
+        items: {
+          notes: string | null;
+          currency: string;
+          amount: string;
+          foreignAmount: string | null;
+          foreignCurrency: string | null;
+        }[];
+      }
+    ).items.find((x) => x.notes === 'Fx lunch')!;
+    expect(tx).toMatchObject({
+      currency: 'JOD',
+      amount: '-14180',
+      foreignAmount: '-2000',
+      foreignCurrency: 'USD',
+    });
+  });
+
+  it('flags a clear error when no rate exists for a mismatched currency (#63)', async () => {
+    const file = [
+      HEADER,
+      '2026-02-06,10.00,expense,Everyday Bank,EUR,Coffee,Corner Bakery,No rate here,',
+    ].join('\n');
+    const r = await upload(file, { format: 'ledger-template' }, 'fx2.csv');
+    expect(r.statusCode, r.body).toBe(200);
+    const body = r.json();
+    expect(body.summary.errors).toBe(1);
+    expect(body.rows[0]!.reason).toMatch(/exchange rate/);
+  });
+
   it('rejects the same file after commit, and flags the same rows in a changed file as duplicates', async () => {
     const again = await upload(GOOD, { format: 'ledger-template' }, 'book2.csv');
     expect(again.statusCode).toBe(409);
@@ -153,7 +215,7 @@ describe('ledger template import', () => {
     const file = [
       HEADER,
       '2026-02-01,5.000,expense,Narnia Bank,JOD,,,,', // unknown account
-      '2026-02-01,5.000,expense,Everyday Bank,USD,,,,', // currency mismatch
+      '2026-02-01,5.000,expense,Everyday Bank,EUR,,,,', // currency mismatch with no rate to convert
       '31/01/2026,5.000,expense,Everyday Bank,JOD,,,,', // bad date
       '2025-12-31,5.000,expense,Everyday Bank,JOD,,,,', // before opening date
       '2026-02-01,5.000,expense,Everyday Bank,JOD,Salary,,,', // income category on an expense row
@@ -168,7 +230,7 @@ describe('ledger template import', () => {
       .map((x) => x.reason!);
     expect(reasons).toEqual([
       expect.stringContaining('Unknown account'),
-      expect.stringContaining('does not match account'),
+      expect.stringContaining('exchange rate'),
       expect.stringContaining('Invalid date'),
       expect.stringContaining('Before the opening date'),
       expect.stringContaining('income category'),
@@ -219,5 +281,21 @@ describe('sample import file', () => {
     // deterministic
     const r2 = await c.req('GET', `${API}/import-sample.csv`, undefined, { csrf: false });
     expect(r2.body).toBe(r.body);
+  });
+
+  it('uses one consistent currency per sample account (#63)', async () => {
+    const r = await c.req('GET', `${API}/import-sample.csv`, undefined, { csrf: false });
+    const lines = (r.body as string).trim().split('\n').slice(1);
+    const curByAcc = new Map<string, string>();
+    for (const l of lines) {
+      const cols = l.split(',');
+      const acc = cols[3]!;
+      const cur = cols[4]!;
+      if (!acc || cur === 'XXX') continue; // deliberate bad rows
+      const seen = curByAcc.get(acc);
+      if (seen) expect(seen, `account ${acc}`).toBe(cur);
+      else curByAcc.set(acc, cur);
+    }
+    expect([...curByAcc.keys()].sort()).toEqual(['Cash Wallet', 'Everyday Bank']);
   });
 });

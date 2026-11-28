@@ -168,4 +168,31 @@ describe('scheduled repayments tied to a person', () => {
     expect(usd.ruleCount).toBe(0);
     expect(usd.payoffDate).toBeNull();
   });
+
+  it('marks a payoff beyond the 10-year horizon as capped instead of no-schedule', async () => {
+    // They owe 1000 ILS but repay 1 minor a month: settlement is centuries out.
+    const slow = await post('/people', { name: 'Slow Payer' });
+    await post(`/people/${slow.id}/entries`, {
+      kind: 'lend',
+      amount: '100000',
+      currency: 'ILS',
+      date: today(),
+    });
+    await post('/scheduled-payments', {
+      name: 'Slow trickle',
+      direction: 'income',
+      amount: '1',
+      currency: 'ILS',
+      frequency: 'monthly',
+      startDate: today(),
+      accountId: account.id,
+      counterpartyId: slow.id,
+    });
+    const rows = await get(`/people/${slow.id}/payoff`);
+    expect(rows.length).toBe(1);
+    expect(rows[0].ruleCount).toBe(1);
+    expect(rows[0].payoffDate).toBeNull();
+    expect(rows[0].occurrencesNeeded).toBeNull();
+    expect(rows[0].capped).toBe(true);
+  });
 });

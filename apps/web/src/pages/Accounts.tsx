@@ -5,7 +5,8 @@ import { api, apiErrorMessage } from '../api';
 import { today } from '../dates';
 import { formatMinor, parseMajor } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
-import { useAccounts, useCurrencies, useDigits } from './data';
+import { HistoryManageTabs } from './Tabs';
+import { useAccounts, usePickerCurrencies, useDigits } from './data';
 
 const TYPES = [
   'cash',
@@ -25,8 +26,8 @@ const TYPES = [
 
 export function AccountsPage() {
   const { t } = useTranslation();
-  const accounts = useAccounts();
-  const currencies = useCurrencies();
+  const accounts = useAccounts(true);
+  const currencies = usePickerCurrencies();
   const digits = useDigits();
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
@@ -64,20 +65,45 @@ export function AccountsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-bold text-fg">{t('accountsTitle')}</h1>
-      {accounts.isPending ? (
+      <HistoryManageTabs
+        history={
+      accounts.isPending ? (
         <p className="text-faint">{t('loadingEllipsis')}</p>
       ) : (
-        <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
-          {(accounts.data ?? []).map((a) => (
-            <AccountRow
-              key={a.id}
-              a={a}
-              onArchive={() => archive.mutate({ id: a.id, isArchived: !a.isArchived })}
-            />
-          ))}
-          {accounts.data?.length === 0 && <li className="p-4 text-faint">{t('noAccounts')}</li>}
-        </ul>
+        <>
+          <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
+            {(accounts.data ?? [])
+              .filter((a) => !a.isArchived)
+              .map((a) => (
+                <AccountRow
+                  key={a.id}
+                  a={a}
+                  onArchive={() => archive.mutate({ id: a.id, isArchived: !a.isArchived })}
+                />
+              ))}
+            {(accounts.data ?? []).filter((a) => !a.isArchived).length === 0 && (
+              <li className="p-4 text-faint">{t('noAccounts')}</li>
+            )}
+          </ul>
+          {(accounts.data ?? []).some((a) => a.isArchived) && (
+            <section>
+              <h2 className="mb-1 font-semibold text-faint">{t('archivedAccounts')}</h2>
+              <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
+                {(accounts.data ?? [])
+                  .filter((a) => a.isArchived)
+                  .map((a) => (
+                    <AccountRow
+                      key={a.id}
+                      a={a}
+                      onArchive={() => archive.mutate({ id: a.id, isArchived: !a.isArchived })}
+                    />
+                  ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
+        manage={
       <form onSubmit={submit} className={`${panelClass} space-y-3`}>
         <h2 className="font-semibold text-fg">{t('addAccount')}</h2>
         <Field label={t('name')} name="name" required maxLength={100} />
@@ -123,6 +149,8 @@ export function AccountsPage() {
           {t('addAccount')}
         </button>
       </form>
+        }
+      />
     </div>
   );
 }

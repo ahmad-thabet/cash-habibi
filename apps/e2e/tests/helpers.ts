@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const EMAIL = 'owner@example.com';
 export const PASSWORD = 'correct horse battery';
@@ -49,6 +49,31 @@ export async function apiWrite(
   return res.status() === 204 ? null : res.json();
 }
 
+
+/** Open the Manage tab (add/edit forms) on a tabbed list page. */
+export async function openManage(page: Page): Promise<void> {
+  await page.getByRole('tab', { name: 'Manage' }).click();
+}
+
+/** Open the History tab (the list) on a tabbed list page. */
+export async function openHistory(page: Page): Promise<void> {
+  await page.getByRole('tab', { name: 'History' }).click();
+}
+
+
+/** Click a submit button and wait for its POST to land, so follow-up assertions never race the write. */
+export async function clickAndWaitPost(
+  page: Page,
+  button: Locator,
+  urlPart: string,
+): Promise<void> {
+  const posted = page.waitForResponse(
+    (r) => r.url().includes(urlPart) && r.request().method() === 'POST',
+  );
+  await button.click();
+  await posted;
+}
+
 export async function addAccount(
   page: Page,
   name: string,
@@ -58,12 +83,14 @@ export async function addAccount(
   openingDate = today(),
 ): Promise<void> {
   await page.goto('/accounts');
+  await openManage(page);
   await page.getByLabel('Name').fill(name);
   await page.getByLabel('Type').selectOption(type);
   await page.getByLabel('Currency').selectOption(currency);
   await page.getByLabel('Opening balance').fill(opening);
   await page.getByLabel('Opening date').fill(openingDate);
-  await page.getByRole('button', { name: 'Add account' }).click();
+  await clickAndWaitPost(page, page.getByRole('button', { name: 'Add account' }), '/api/v1/accounts');
+  await openHistory(page);
   await expect(page.getByRole('listitem').filter({ hasText: name })).toBeVisible();
 }
 

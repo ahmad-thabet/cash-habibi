@@ -6,7 +6,7 @@ Create the owner account on the setup screen. Pick your base currency (reports a
 
 ## Getting around
 
-The left sidebar lists the main areas: Dashboard, Transactions, Scheduled, Investments, Reports, Import and Settings. On small screens it hides behind the menu button. The toolbar holds quick actions (new transaction, transfer, import), the language pill and your account menu. Press `Ctrl`/`Cmd` + `K` anywhere to search transactions, payees and pages. Feedback (saved, failed, refreshed) appears as toasts in the corner.
+The left sidebar lists the main areas: Dashboard, Transactions, Scheduled, Investments, Reports, Import and Settings. On small screens it hides behind the menu button. The toolbar holds quick actions (new transaction, transfer, import), the language pill and your account menu. Press `Ctrl`/`Cmd` + `K` anywhere to search transactions, payees and pages. Pages that both list and add records (Transactions, Accounts, Scheduled) split into History (the list, with its filters) and Manage (the add forms) tabs, so adding never means scrolling past the whole list. Feedback (saved, failed, refreshed) appears as toasts in the corner.
 
 ## Dashboard
 
@@ -15,6 +15,8 @@ Home. KPI cards show net worth, this month's income and spending, and what is du
 ## Accounts
 
 Add accounts in any currency. Checking, savings and cash accounts track transactions from an opening balance. Brokerage and crypto accounts hold positions. Manual-mode accounts (property, loans) take valuations instead of transactions. Untick "include in net worth" to keep an account out of reports.
+
+Archiving hides an account from pickers and daily use without deleting its history. Archived accounts sit in their own section at the bottom of the Accounts page, where one click restores them.
 
 ## Transactions
 
@@ -26,9 +28,9 @@ Create a rule (once, weekly, monthly and so on). Each due date becomes an occurr
 
 ## Importing
 
-The simplest way in is the ledger template: download it from the Import page (CSV or Excel), fill one row per transaction (date, positive amount, expense or income, account name, currency, and optional category, payee, notes and tags), and upload it. Rows can name different accounts. The preview shows what will import, what is a duplicate, which rows have errors and why, and which categories, payees and tags will be created on confirm.
+The simplest way in is the ledger template: download it from the Import page (CSV or Excel), fill one row per transaction (date, positive amount, expense or income, account name, currency, and optional category, payee, notes and tags), and upload it. Rows can name different accounts; a row in a different currency than its account converts at that date's exchange rate (the original amount and currency stay on the transaction), and if no rate exists the row is flagged instead of rejected silently. The preview shows what will import, what is a duplicate, which rows have errors and why, and which categories, payees and tags will be created on confirm.
 
-To try the flow without real data, the Import page also offers a generated sample file: about 400 fake rows with shuffled dates, twelve categories, ILS/USD/JOD amounts, blank and Arabic/English notes, repeated same-day rows, and five deliberately bad rows (marked in their notes) so the validation errors are easy to see. It is generated on download and contains no real data.
+To try the flow without real data, the Import page also offers a generated sample file: about 400 fake rows with shuffled dates, twelve categories, one currency per sample account (JOD and USD), blank and Arabic/English notes, repeated same-day rows, and five deliberately bad rows (marked in their notes) so the validation errors are easy to see. It is generated on download and contains no real data.
 
 For bank statement files, pick the account and a profile that describes the bank's columns (CSV or OFX). Preview shows every row as ok, duplicate or error and writes nothing. Commit writes all rows or none. A committed batch can be reverted. See the [import guides](import-guides/README.md).
 
@@ -46,14 +48,15 @@ Build your own report at the top of the Reports page: pick a measure (spending, 
 
 ## People ledger
 
-The People page tracks money between you and the people in your life, separate from your accounts. Add a person, then record entries: "You lent" and "You borrowed" open a debt, "You repaid" and "They repaid" settle one, and gifts are kept for the record without moving any balance. Each person shows a running balance per currency: green means they owe you, red means you owe them. Rename a person in place from the People page. The add-entry form's optional "Link transaction" picker ties an entry to one of your recent transactions, and linked entries are marked as linked. Deleting a person removes their history.
+The People page tracks money between you and the people in your life, separate from your accounts. Add a person, then record entries: "You lent" and "You borrowed" open a debt, "You repaid" and "They repaid" settle one, and gifts are kept for the record without moving any balance. Each person shows a running balance per currency: green means they owe you, red means you owe them. Rename a person in place from the People page. The add-entry form's optional "Link transaction" picker ties an entry to one of your recent transactions, and linked entries are marked as linked. Each entry row has its own link picker, so you can change or clear the link after the fact. A people import template (CSV: person, kind, amount, currency, date, notes) is linked from the People page for filling in entries in a spreadsheet. Deleting a person removes their history.
 
-Repayment schedules: when you add or edit a scheduled payment you can tie it to a person. Every time one of its occurrences is settled (marked paid or matched to a transaction), a repayment entry is posted to that person's ledger automatically - "You repaid" for expenses, "They repaid" for income. Unlinking the occurrence removes the entry again. Open a person to see the payoff projection: given what is still owed and the active schedule, the estimated date the balance reaches zero and how many payments that takes.
+Repayment schedules: when you add or edit a scheduled payment you can tie it to a person. Every time one of its occurrences is settled (marked paid or matched to a transaction), a repayment entry is posted to that person's ledger automatically - "You repaid" for expenses, "They repaid" for income. Unlinking the occurrence removes the entry again. Open a person to see the payoff projection: given what is still owed and the active schedule, the estimated date the balance reaches zero and how many payments that takes. The projection looks up to 10 years ahead; a balance settling beyond that is marked as more than 10 years out rather than given a date.
 
 ## Settings
 
+- Currencies: choose the currencies you actually use. Once any are selected, currency pickers across the app show only those. A currency still referenced by accounts, transactions, scheduled payments, budgets, investments, people entries, or your base currency cannot be removed; historical exchange rates and snapshots stay untouched.
 - Language: English or Arabic, saved to your profile and applied on every sign-in. Arabic switches the whole layout to right-to-left; numbers always keep their correct sign and direction.
-- Theme: the toolbar toggle switches between dark and light; the default follows your device's setting.
+- Theme: the toolbar toggle switches between dark and light; the default follows your device's setting. Settings > Page themes can pin any page to light or dark regardless of the global choice (per browser).
 - Two-factor sign-in: scan the key in an authenticator app and save the recovery codes. Each works once.
 - Reminders: ntfy, webhook or email channels. Use "Send test" to check one.
 - Data providers: turn off any outside service. Server-side env flags can disable one for everyone.
@@ -64,6 +67,6 @@ In a supported browser use "Install" or "Add to Home Screen". The app shell open
 
 ## Category tools
 
-Settings has a Categories section. Rename any category in place, or merge one category into a sibling of the same kind and level: every transaction, split, scheduled payment, payee default and budget moves to the target and the source is archived. A category with subcategories must merge or archive them first.
+Settings has a Categories section. Rename any category in place, or merge one category into a sibling of the same kind and level: every transaction, split, scheduled payment, payee default and budget moves to the target and the source is archived. A category with subcategories must merge or archive them first. Archived categories appear at the bottom of the section with a Restore button.
 
-On the Reports page, the budget form's Suggest button fills the amount with the category's average monthly spend over the last three complete months in the chosen currency, rounded up to whole units. Categories that already have a budget in that currency are not suggested.
+On the Reports page, the budget form's Suggest button fills the amount with the category's average monthly spend in the chosen currency, rounded up to whole units; spending in other currencies is converted at each transaction date's exchange rate, and the Window field sets how many complete months (1-12, default 3) the average covers. Categories that already have a budget in that currency are not suggested.

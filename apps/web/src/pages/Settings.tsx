@@ -4,7 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage, type User } from '../api';
 import { denseInputClass, smallButtonClass } from './Field';
 import { LANGS, setLanguage, type Lang } from '../i18n';
-import { useCategories } from './data';
+import {
+  applyTheme,
+  effectiveTheme,
+  getPageThemes,
+  getTheme,
+  setPageTheme,
+  type PageThemes as PageThemesMap,
+} from '../theme';
+import { useCategories, useCurrencies } from './data';
 
 interface Flags {
   fxFrankfurter: boolean;
@@ -25,6 +33,97 @@ const card = 'space-y-3 glass-panel rounded-2xl p-5';
 const msg = (e: unknown) => apiErrorMessage(e, 'Failed');
 
 const PROVIDERS = ['fxFrankfurter', 'fxErapi', 'priceYahoo', 'priceCoingecko'] as const;
+
+
+interface SelectedCurrencies {
+  codes: string[];
+}
+
+function CurrencySettings() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+  const [pick, setPick] = useState('');
+  const selected = useQuery({
+    queryKey: ['settings', 'currencies'],
+    queryFn: () => api<SelectedCurrencies>('GET', '/settings/currencies'),
+  });
+  const all = useCurrencies();
+  const refresh = async (d: SelectedCurrencies) => {
+    qc.setQueryData(['settings', 'currencies'], d);
+    await qc.invalidateQueries({ queryKey: ['currencies'] });
+  };
+  const add = useMutation({
+    mutationFn: (code: string) => api<SelectedCurrencies>('POST', '/settings/currencies', { code }),
+    onSuccess: async (d) => {
+      setError(null);
+      setPick('');
+      await refresh(d);
+    },
+    onError: (e) => setError(apiErrorMessage(e, t('failed'))),
+  });
+  const remove = useMutation({
+    mutationFn: (code: string) => api<SelectedCurrencies>('DELETE', `/settings/currencies/${code}`),
+    onSuccess: async (d) => {
+      setError(null);
+      await refresh(d);
+    },
+    onError: (e) => setError(apiErrorMessage(e, t('failed'))),
+  });
+  const codes = selected.data?.codes ?? [];
+  const addable = (all.data ?? []).filter((c) => !codes.includes(c.code));
+  return (
+    <section className={card}>
+      <h2 className="text-lg font-semibold">{t('settingsCurrencies')}</h2>
+      <p className="text-sm text-faint">{t('settingsCurrenciesHelp')}</p>
+      {codes.length === 0 ? (
+        <p className="text-sm text-faint">{t('settingsCurrenciesAllShown')}</p>
+      ) : (
+        <ul className="space-y-1">
+          {codes.map((code) => (
+            <li key={code} className="flex items-center justify-between text-sm">
+              <span className="font-mono text-fg">{code}</span>
+              <button
+                className={smallButtonClass}
+                onClick={() => remove.mutate(code)}
+                disabled={remove.isPending}
+              >
+                {t('removeCurrency')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex items-center gap-2">
+        <select
+          aria-label={t('addCurrency')}
+          value={pick}
+          onChange={(e) => setPick(e.target.value)}
+          className={denseInputClass}
+        >
+          <option value="">{t('chooseCurrency')}</option>
+          {addable.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.code} {c.name}
+            </option>
+          ))}
+        </select>
+        <button
+          className={smallButtonClass}
+          onClick={() => pick && add.mutate(pick)}
+          disabled={!pick || add.isPending}
+        >
+          {t('addCurrency')}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-crit">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
 
 function Providers() {
   const { t } = useTranslation();
@@ -336,6 +435,52 @@ function LanguagePicker() {
   );
 }
 
+const THEME_PAGES = [
+  ['dash', 'navDashboard'],
+  ['accounts', 'navAccounts'],
+  ['transactions', 'navTransactions'],
+  ['investments', 'navInvestments'],
+  ['scheduled', 'navScheduled'],
+  ['import', 'navImport'],
+  ['reports', 'navReports'],
+  ['people', 'navPeople'],
+  ['settings', 'navSettings'],
+] as const;
+
+function PageThemes() {
+  const { t } = useTranslation();
+  const [map, setMap] = useState<PageThemesMap>(getPageThemes);
+  const pick = (page: string, value: string) => {
+    const theme = value === 'light' || value === 'dark' ? value : null;
+    setPageTheme(page, theme);
+    setMap(getPageThemes());
+    if (page === 'settings') applyTheme(effectiveTheme(getTheme(), '/settings'));
+  };
+  return (
+    <section className={card}>
+      <h2 className="text-lg font-semibold">{t('pageThemes')}</h2>
+      <p className="text-xs text-faint">{t('pageThemesNote')}</p>
+      <ul className="divide-y divide-edge/30 text-sm">
+        {THEME_PAGES.map(([page, labelKey]) => (
+          <li key={page} className="flex items-center justify-between gap-2 py-1.5">
+            <span>{t(labelKey)}</span>
+            <select
+              aria-label={t('pageThemeFor', { page: t(labelKey) })}
+              className={denseInputClass}
+              value={map[page] ?? ''}
+              onChange={(e) => pick(page, e.target.value)}
+            >
+              <option value="">{t('themeFollowGlobal')}</option>
+              <option value="light">{t('themeLight')}</option>
+              <option value="dark">{t('themeDark')}</option>
+            </select>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Categories() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -355,6 +500,9 @@ function Categories() {
   });
 
   const active = (cats.data ?? []).filter((x) => !x.isArchived);
+  const archived = (cats.data ?? [])
+    .filter((x) => x.isArchived)
+    .sort((a, b) => a.name.localeCompare(b.name));
   const rows = [...active.filter((x) => !x.parentId), ...active.filter((x) => x.parentId)].sort(
     (a, b) =>
       (a.parentId ?? a.id) === (b.parentId ?? b.id)
@@ -451,6 +599,35 @@ function Categories() {
           </li>
         ))}
       </ul>
+      {archived.length > 0 ? (
+        <>
+          <h3 className="mt-3 text-sm font-medium text-sub">{t('archivedCategories')}</h3>
+          <ul className="divide-y divide-edge/30 text-sm">
+            {archived.map((x) => (
+              <li key={x.id} className="flex items-center justify-between gap-2 py-2">
+                <span>
+                  {x.parentId ? <span className="me-1 text-faint">↳</span> : null}
+                  <span className="text-sub">{x.name}</span>
+                  <span className="ms-2 text-xs text-faint">{t(x.kind)}</span>
+                </span>
+                <button
+                  className="text-xs underline"
+                  disabled={mut.isPending}
+                  onClick={() =>
+                    mut.mutate({
+                      method: 'PATCH',
+                      path: `/categories/${x.id}`,
+                      body: { isArchived: false },
+                    })
+                  }
+                >
+                  {t('restore')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </section>
   );
 }
@@ -465,7 +642,9 @@ export function SettingsPage() {
     <div className="space-y-4 p-4">
       <h1 className="text-2xl font-bold text-fg">{t('settingsTitle')}</h1>
       <LanguagePicker />
+      <PageThemes />
       <Categories />
+      <CurrencySettings />
       {me.data ? <TwoFactor user={me.data} /> : null}
       <Channels />
       <Providers />

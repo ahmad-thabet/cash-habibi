@@ -18,6 +18,7 @@ test.describe('investments: buy, sell, split, dividend', () => {
     await expect(page.locator('select[name="instrumentId"]').first()).toContainText('ACME');
 
     const eventForm = page.locator('form', { has: page.locator('input[name="quantity"]') });
+    let savedCount = 0;
     const record = async (type: string, fields: Record<string, string>) => {
       await eventForm
         .locator('select[name="accountId"]')
@@ -35,9 +36,13 @@ test.describe('investments: buy, sell, split, dividend', () => {
       );
       await eventForm.getByRole('button', { name: 'Save event' }).click();
       expect((await saved).status()).toBe(201);
+      // The form resets in onSuccess after the POST; matching `.first()` would pass
+      // against the previous event's row and let the next fill race that reset.
+      // Waiting for the row count requires the post-save refetch, i.e. after reset.
+      savedCount += 1;
       await expect(
-        page.getByRole('listitem').filter({ hasText: `ACME` }).filter({ hasText: today() }).first(),
-      ).toBeVisible();
+        page.getByRole('listitem').filter({ hasText: `ACME` }).filter({ hasText: today() }),
+      ).toHaveCount(savedCount);
     };
 
     // Buy 10 @ 100, sell 4 @ 120, split 2:1, dividend 30.

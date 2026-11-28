@@ -4,8 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError, apiErrorMessage } from '../api';
 import { today } from '../dates';
 import { formatMinor, parseMajor } from '../money';
-import { buttonClass, Field, ghostButtonClass, inputClass, panelClass } from './Field';
-import { useCurrencies, useDigits } from './data';
+import {
+  buttonClass,
+  denseInputClass,
+  Field,
+  ghostButtonClass,
+  inputClass,
+  panelClass,
+} from './Field';
+import { usePickerCurrencies, useDigits } from './data';
 
 interface Person {
   id: string;
@@ -33,6 +40,7 @@ interface Payoff {
   ruleCount: number;
   payoffDate: string | null;
   occurrencesNeeded: number | null;
+  capped: boolean;
 }
 interface TxItem {
   id: string;
@@ -40,6 +48,36 @@ interface TxItem {
   description: string | null;
   amount: string;
   currency: string;
+}
+
+/** Transaction-link picker shared by the add-entry form and the per-entry edit. */
+function TxLinkSelect(props: {
+  txns: TxItem[] | undefined;
+  value?: string;
+  name?: string;
+  ariaLabel?: string;
+  className: string;
+  onChange?: (value: string) => void;
+}) {
+  const { t } = useTranslation();
+  const digits = useDigits();
+  return (
+    <select
+      name={props.name}
+      className={props.className}
+      defaultValue={props.value ?? ''}
+      aria-label={props.ariaLabel}
+      onChange={props.onChange ? (e) => props.onChange?.(e.target.value) : undefined}
+    >
+      <option value="">{t('noLink')}</option>
+      {(props.txns ?? []).map((x) => (
+        <option key={x.id} value={x.id}>
+          {x.postedDate} · {x.description ?? t('transaction')} ·{' '}
+          {formatMinor(x.amount, digits(x.currency))} {x.currency}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 const KINDS = [
@@ -55,7 +93,7 @@ const KINDS = [
 function PersonDetail({ person, onError }: { person: Person; onError: (e: unknown) => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const currencies = useCurrencies();
+  const currencies = usePickerCurrencies();
   const digits = useDigits();
   const entries = useQuery({
     queryKey: ['people-entries', person.id],
@@ -133,15 +171,7 @@ function PersonDetail({ person, onError }: { person: Person; onError: (e: unknow
         <Field label={t('notes')} name="notes" />
         <label className="block text-sm font-medium text-sub sm:col-span-2">
           {t('linkTransaction')}
-          <select name="transactionId" className={inputClass} defaultValue="">
-            <option value="">{t('noLink')}</option>
-            {(txns.data?.items ?? []).map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.postedDate} · {x.description ?? t('transaction')} ·{' '}
-                {formatMinor(x.amount, digits(x.currency))} {x.currency}
-              </option>
-            ))}
-          </select>
+          <TxLinkSelect txns={txns.data?.items} name="transactionId" className={inputClass} />
         </label>
         <div className="sm:col-span-2 lg:col-span-5">
           <button className={buttonClass} disabled={mut.isPending}>
@@ -163,7 +193,9 @@ function PersonDetail({ person, onError }: { person: Person; onError: (e: unknow
                     count: row.occurrencesNeeded,
                     currency: row.currency,
                   })
-                : t('payoffNoSchedule', { currency: row.currency })}
+                : row.capped
+                  ? t('payoffBeyondHorizon', { currency: row.currency })
+                  : t('payoffNoSchedule', { currency: row.currency })}
             </li>
           ))}
         </ul>
@@ -185,14 +217,29 @@ function PersonDetail({ person, onError }: { person: Person; onError: (e: unknow
                 {e.transactionId ? ` · ${t('linkedTx')}` : ''}
               </span>
             </span>
-            <button
-              className={ghostButtonClass}
-              onClick={() =>
-                mut.mutate({ method: 'DELETE', path: `/people/${person.id}/entries/${e.id}` })
-              }
-            >
-              {t('delete')}
-            </button>
+            <span className="flex shrink-0 items-center gap-2">
+              <TxLinkSelect
+                txns={txns.data?.items}
+                value={e.transactionId ?? ''}
+                ariaLabel={t('editLinkedTx')}
+                className={`${denseInputClass} max-w-44`}
+                onChange={(v) =>
+                  mut.mutate({
+                    method: 'PATCH',
+                    path: `/people/${person.id}/entries/${e.id}`,
+                    body: { transactionId: v || null },
+                  })
+                }
+              />
+              <button
+                className={ghostButtonClass}
+                onClick={() =>
+                  mut.mutate({ method: 'DELETE', path: `/people/${person.id}/entries/${e.id}` })
+                }
+              >
+                {t('delete')}
+              </button>
+            </span>
           </li>
         ))}
       </ul>
@@ -253,7 +300,12 @@ export function PeoplePage() {
   return (
     <section className="space-y-4">
       <h1 className="text-xl font-semibold text-fg">{t('peopleTitle')}</h1>
-      <p className="text-sm text-sub">{t('peopleHelp')}</p>
+      <p className="text-sm text-sub">
+        {t('peopleHelp')}{' '}
+        <a className="underline" href="/api/v1/people-import-template.csv">
+          {t('peopleImportTemplate')}
+        </a>
+      </p>
       {error ? (
         <p
           role="alert"

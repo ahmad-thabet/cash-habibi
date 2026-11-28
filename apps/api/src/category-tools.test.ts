@@ -74,6 +74,16 @@ describe('category merge', () => {
     expect(payees.find((p) => p.id === payee.id)!.defaultCategoryId).toBe(b.id);
   });
 
+  it('restores an archived category', async () => {
+    const x = await post('/api/v1/categories', { name: 'Restore me', kind: 'expense' });
+    const y = await post('/api/v1/categories', { name: 'Restore target', kind: 'expense' });
+    const merged = await post(`/api/v1/categories/${x.id}/merge`, { targetId: y.id }, 200);
+    expect(merged.isArchived).toBe(true);
+    const r = await c.req('PATCH', `/api/v1/categories/${x.id}`, { isArchived: false });
+    expect(r.statusCode, r.body).toBe(200);
+    expect((r.json() as { isArchived: boolean }).isArchived).toBe(false);
+  });
+
   it('rejects self-merge, kind mismatch and merging a parent with subcategories', async () => {
     const p1 = await post('/api/v1/categories', { name: 'Merge C', kind: 'expense' });
     const kid = await post('/api/v1/categories', {
@@ -140,5 +150,39 @@ describe('budget suggestions', () => {
       await c.req('GET', '/api/v1/budgets/suggestions', undefined, { csrf: false })
     ).json() as { categoryId: string }[];
     expect(after.find((s) => s.categoryId === cat.id)).toBeUndefined();
+  });
+
+  it('converts suggestions into a requested currency at the posted-date rates', async () => {
+    for (const off of [-3, -2, -1]) {
+      const r = await c.req('PUT', '/api/v1/fx/rates', {
+        currency: 'ILS',
+        date: ym(off),
+        perUsd: '4',
+      });
+      expect(r.statusCode, r.body).toBeLessThan(300);
+    }
+    const cat = await post('/api/v1/categories', { name: 'Sugg fx cat', kind: 'expense' });
+    const acc = await post('/api/v1/accounts', {
+      name: 'Sugg fx acc',
+      type: 'checking',
+      currency: 'ILS',
+      openingBalance: '0',
+      openingDate: '2020-01-01',
+    });
+    for (const off of [-3, -2, -1]) {
+      await post('/api/v1/transactions', {
+        accountId: acc.id,
+        amount: '-40000',
+        postedDate: ym(off),
+        categoryId: cat.id,
+      });
+    }
+    const sugg = (
+      await c.req('GET', '/api/v1/budgets/suggestions?currency=USD', undefined, { csrf: false })
+    ).json() as { categoryId: string; currency: string; amount: string }[];
+    const mine = sugg.find((s) => s.categoryId === cat.id);
+    expect(mine).toBeDefined();
+    expect(mine!.currency).toBe('USD');
+    expect(mine!.amount).toBe('10000'); // 400 ILS/mo at 4 ILS per USD = 100 USD
   });
 });

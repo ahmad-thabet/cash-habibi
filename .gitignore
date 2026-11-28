@@ -4,3 +4,9 @@ dist
 .env
 coverage
 backups/
+
+HEAD
+# Playwright local artifacts
+apps/e2e/test-results/
+# Playwright
+apps/e2e/.attachments/

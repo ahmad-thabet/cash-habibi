@@ -286,6 +286,8 @@ export interface PayoffRow {
   /** Estimated date the balance reaches zero, or null when no schedule covers it. */
   payoffDate: string | null;
   occurrencesNeeded: number | null;
+  /** True when a schedule covers the balance but payoff lands past the projection horizon. */
+  capped: boolean;
 }
 
 const PAYOFF_HORIZON_DAYS = 365 * 10;
@@ -338,6 +340,7 @@ export async function payoffProjection(
     let remaining = owed < 0n ? -owed : owed;
     let payoffDate: string | null = null;
     let used = 0;
+    const cappedAt = Math.min(events.length, PAYOFF_MAX_OCCURRENCES);
     for (const e of events.slice(0, PAYOFF_MAX_OCCURRENCES)) {
       remaining -= e.amount;
       used++;
@@ -352,6 +355,7 @@ export async function payoffProjection(
       ruleCount: feeding.length,
       payoffDate,
       occurrencesNeeded: payoffDate ? used : null,
+      capped: payoffDate === null && cappedAt > 0,
     });
   }
   return rows;

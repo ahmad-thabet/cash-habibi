@@ -52,13 +52,23 @@ export interface Dashboard {
   needsReviewCount: number;
 }
 
-export const useAccounts = () =>
-  useQuery({ queryKey: ['accounts'], queryFn: () => api<Account[]>('GET', '/accounts') });
+export const useAccounts = (includeArchived = false) =>
+  useQuery({
+    queryKey: ['accounts', { includeArchived }],
+    queryFn: () =>
+      api<Account[]>('GET', includeArchived ? '/accounts?includeArchived=true' : '/accounts'),
+  });
 export const useCurrencies = () =>
   useQuery({
     queryKey: ['currencies'],
     queryFn: () => api<Currency[]>('GET', '/currencies'),
     staleTime: Infinity,
+  });
+/** Currencies for pickers: only the user's selected ones once any are chosen in Settings. */
+export const usePickerCurrencies = () =>
+  useQuery({
+    queryKey: ['currencies', 'picker'],
+    queryFn: () => api<Currency[]>('GET', '/currencies?selectedOnly=true'),
   });
 export const useCategories = () =>
   useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('GET', '/categories') });

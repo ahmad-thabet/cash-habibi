@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -18,6 +18,7 @@ import { currencyCode, dateStr, rateStr, sessionSecurity } from '../common.js';
 import type { Database } from '../db/client.js';
 import { accounts, currencies, fxRates } from '../db/schema.js';
 import { requireUser } from '../plugins/session.js';
+import { selectedCurrencyCodes } from '../services/currencySelection.js';
 import { HttpError } from '../problem.js';
 import { accountValue } from '../services/reports.js';
 
@@ -46,6 +47,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ database: Database }> = async
       schema: {
         tags: ['fx'],
         security: sessionSecurity,
+        querystring: z.object({ selectedOnly: z.coerce.boolean().default(false) }),
         response: {
           200: z.array(
             z.object({
@@ -58,8 +60,16 @@ export const dashboardRoutes: FastifyPluginAsync<{ database: Database }> = async
         },
       },
     },
-    async () =>
-      db
+    async (req) => {
+      const me = requireUser(req);
+      let filter: SQL | undefined = eq(currencies.isActive, true);
+      if (req.query.selectedOnly) {
+        const selected = await selectedCurrencyCodes(db, me.id);
+        // No selection yet means every active currency (backwards compatible pickers).
+        if (selected.length)
+          filter = and(eq(currencies.isActive, true), inArray(currencies.code, selected));
+      }
+      return db
         .select({
           code: currencies.code,
           name: currencies.name,
@@ -67,8 +77,9 @@ export const dashboardRoutes: FastifyPluginAsync<{ database: Database }> = async
           minorUnit: currencies.minorUnit,
         })
         .from(currencies)
-        .where(eq(currencies.isActive, true))
-        .orderBy(currencies.code),
+        .where(filter)
+        .orderBy(currencies.code);
+    },
   );
 
   r.get(
