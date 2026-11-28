@@ -13,13 +13,13 @@ test.describe('scheduled repayments to a person', () => {
     const personName = `PW Repay Person ${tag}`;
     const ruleName = `PW Repay Rule ${tag}`;
 
-    const acc = (await apiWrite(page, 'POST', '/accounts', {
+    await apiWrite(page, 'POST', '/accounts', {
       name: accName,
       type: 'checking',
       currency: 'ILS',
       openingBalance: '0',
       openingDate: '2026-01-01',
-    })) as { id: string };
+    });
     const person = (await apiWrite(page, 'POST', '/people', { name: personName })) as {
       id: string;
     };
