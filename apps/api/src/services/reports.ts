@@ -1,11 +1,11 @@
-import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import {
   addDays, budgetStatus, convert, defaultCurrencies, descendantsOf, FxRateNotFoundError, money, monthEnd, monthsInRange, monthStart, parseRate, RateTable, rollUp, seriesDates,
   type RateRow,
 } from '@ledger/core';
 import type { Db } from '../db/client.js';
-import { accounts, balanceAssertions, budgets, categories, currencies, fxRates, netWorthSnapshots, payees, tags, transactionTags, users } from '../db/schema.js';
+import { accounts, balanceAssertions, budgets, categories, currencies, fxRates, netWorthSnapshots, payees, tags, transactions, transactionTags, users } from '../db/schema.js';
 import { HttpError } from '../problem.js';
 import { accountBalance, BROKERAGE_TYPES, type AccountRow } from './accounts.js';
 import { computePositions } from './investments.js';
@@ -254,6 +254,75 @@ export async function spending(db: Conn, userId: string, from: string, to: strin
   }
   items.sort((a, b) => (BigInt(b.total) > BigInt(a.total) ? 1 : BigInt(b.total) < BigInt(a.total) ? -1 : a.name.localeCompare(b.name)));
   return { currency, from, to, groupBy, total: total.toString(), incomplete, missingRates: [...missing].sort(), items };
+}
+
+/**
+ * Spending as a category x month grid (like a pivot table), in the report currency. Only expense lines,
+ * same rules as the spending report. Rows with no spending in the range are omitted.
+ */
+export async function spendingMatrix(db: Conn, userId: string, from: string, to: string, currency: string) {
+  await checkCurrency(db, currency);
+  const cats = await db.select().from(categories).where(eq(categories.userId, userId));
+  const kind = new Map(cats.map((c) => [c.id, c.kind]));
+  const byId = new Map(cats.map((c) => [c.id, c]));
+  const { conv, missing } = converter(await loadRates(db), currency);
+  const lines = await spendingLines(db, userId, from, to);
+  const months = monthsInRange(monthStart(from), monthStart(to)).map((m) => m.slice(0, 7));
+  const cells = new Map<string, bigint[]>();
+  const monthTotals = months.map(() => 0n);
+  let incomplete = false;
+  for (const l of lines) {
+    const s = spendOf(l, kind);
+    if (s === null) continue;
+    const c = conv(s, l.currency, l.date);
+    if (c === null) { incomplete = true; continue; }
+    const mi = months.indexOf(l.date.slice(0, 7));
+    if (mi === -1) continue;
+    const cat = l.categoryId ?? '';
+    if (!cells.has(cat)) cells.set(cat, months.map(() => 0n));
+    cells.get(cat)![mi]! += c;
+    monthTotals[mi]! += c;
+  }
+  const rows = [...cells]
+    .map(([id, cs]) => {
+      const total = cs.reduce((a, b) => a + b, 0n);
+      return {
+        categoryId: id || null,
+        name: id ? byId.get(id)?.name ?? 'Unknown' : 'Uncategorized',
+        parentId: id ? (byId.get(id)?.parentId ?? null) : null,
+        cells: cs.map(String),
+        total: total.toString(),
+        average: months.length ? (total / BigInt(months.length)).toString() : '0',
+      };
+    })
+    .filter((r) => r.cells.some((x) => x !== '0'));
+  rows.sort((a, b) => (BigInt(b.total) > BigInt(a.total) ? 1 : BigInt(b.total) < BigInt(a.total) ? -1 : a.name.localeCompare(b.name)));
+  const grand = monthTotals.reduce((a, b) => a + b, 0n);
+  return {
+    currency, from, to, months, incomplete, missingRates: [...missing].sort(), rows,
+    totals: { perMonth: monthTotals.map(String), grand: grand.toString(), average: months.length ? (grand / BigInt(months.length)).toString() : '0' },
+  };
+}
+
+/** The transactions behind one matrix cell, in their original currencies (amounts shown as positive spend). */
+export async function spendingMatrixDrilldown(db: Conn, userId: string, categoryId: string | null, month: string) {
+  const from = monthStart(`${month}-01`);
+  const to = monthEnd(from);
+  const cats = await db.select().from(categories).where(eq(categories.userId, userId));
+  const kind = new Map(cats.map((c) => [c.id, c.kind]));
+  const lines = (await spendingLines(db, userId, from, to)).filter((l) => (l.categoryId ?? null) === categoryId && spendOf(l, kind) !== null);
+  const ids = [...new Set(lines.map((l) => l.txId))];
+  if (!ids.length) return { month, categoryId, lines: [] };
+  const txs = await db.select({ id: transactions.id, description: transactions.description, accountId: transactions.accountId }).from(transactions).where(inArray(transactions.id, ids));
+  const accs = await db.select({ id: accounts.id, name: accounts.name }).from(accounts).where(eq(accounts.userId, userId));
+  const txById = new Map(txs.map((t) => [t.id, t]));
+  const accById = new Map(accs.map((a) => [a.id, a.name]));
+  const out = lines.map((l) => ({
+    transactionId: l.txId, date: l.date, currency: l.currency, amount: spendOf(l, kind)!.toString(),
+    description: txById.get(l.txId)?.description ?? null, accountName: accById.get(txById.get(l.txId)?.accountId ?? '') ?? null,
+  }));
+  out.sort((a, b) => (a.date < b.date ? 1 : -1));
+  return { month, categoryId, lines: out };
 }
 
 // -------------------------------------------------------------------- budgets

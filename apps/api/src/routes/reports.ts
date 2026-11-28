@@ -1,14 +1,14 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { addMonths, monthStart, todayIn } from '@ledger/core';
+import { addMonths, defaultCurrencies, monthStart, todayIn } from '@ledger/core';
 import { currencyCode, dateStr, idParam, minorStr, positiveMinorStr, uuidStr } from '../common.js';
 import type { Database } from '../db/client.js';
 import { requireUser } from '../plugins/session.js';
 import { getAccount } from '../services/accounts.js';
 import {
   balancesByCurrency, budgetDto, budgetReport, cashflow, createBudget, deleteAssertion, deleteBudget, getBudget, listAssertions, listBudgets, listSnapshots, netWorthSeries,
-  patchBudget, rebuildSnapshots, reconciliationOverview, spending, upsertAssertion,
+  patchBudget, rebuildSnapshots, reconciliationOverview, spending, spendingMatrix, spendingMatrixDrilldown, upsertAssertion,
 } from '../services/reports.js';
 
 const budgetOut = z.object({ id: z.string(), categoryId: z.string(), currency: z.string(), amount: z.string(), period: z.string(), startsOn: z.string(), endsOn: z.string().nullable(), rollover: z.boolean() });
@@ -44,6 +44,32 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (a
     const q = range(me, req.query);
     bad(q.from, q.to);
     return spending(db, me.id, q.from, q.to, q.currency, req.query.groupBy);
+  });
+  r.get('/reports/spending-matrix', { schema: { tags: ['reports'], security: sec, querystring: rq } }, async (req) => {
+    const me = requireUser(req);
+    const q = range(me, req.query);
+    bad(q.from, q.to);
+    return spendingMatrix(db, me.id, q.from, q.to, q.currency);
+  });
+  r.get('/reports/spending-matrix/drilldown', {
+    schema: { tags: ['reports'], security: sec, querystring: z.object({ categoryId: z.string().max(64).default(''), month: z.string().regex(/^\d{4}-\d{2}$/) }) },
+  }, async (req) => spendingMatrixDrilldown(db, requireUser(req).id, req.query.categoryId || null, req.query.month));
+  r.get('/reports/spending-matrix.csv', { schema: { tags: ['reports'], security: sec, querystring: rq } }, async (req, reply) => {
+    const me = requireUser(req);
+    const q = range(me, req.query);
+    bad(q.from, q.to);
+    const m = await spendingMatrix(db, me.id, q.from, q.to, q.currency);
+    const digits = defaultCurrencies.digits(m.currency);
+    const major = (v: string) => {
+      const neg = v.startsWith('-');
+      const raw = (neg ? v.slice(1) : v).padStart(digits + 1, '0');
+      return `${neg ? '-' : ''}${raw.slice(0, -digits)}.${raw.slice(-digits)}`;
+    };
+    const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
+    const lines = [['category', ...m.months, 'total', 'average'].join(',')];
+    for (const r of m.rows) lines.push([esc(r.name), ...r.cells.map(major), major(r.total), major(r.average)].join(','));
+    lines.push(['Total', ...m.totals.perMonth.map(major), major(m.totals.grand), major(m.totals.average)].join(','));
+    return reply.header('content-disposition', 'attachment; filename="spending-matrix.csv"').type('text/csv; charset=utf-8').send(lines.join('\n') + '\n');
   });
   r.get('/reports/budgets', { schema: { tags: ['reports'], security: sec, querystring: rq } }, async (req) => {
     const me = requireUser(req);

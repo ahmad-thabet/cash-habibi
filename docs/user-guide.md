@@ -36,7 +36,7 @@ Record buys, sells, dividends, splits and fees. Prices come from Yahoo Finance o
 
 ## Reports and reconciliation
 
-Net worth over time, cash flow, spending by category, month, tag or payee, budgets with optional rollover, and balance checks against your bank statement (assert what the bank says; ledger shows the variance). If an exchange rate is missing, the figure is marked incomplete and the missing currency is listed. Add the rate in Settings or run "Refresh exchange rates".
+Net worth over time, cash flow, spending by category, month, tag or payee, budgets with optional rollover, and balance checks against your bank statement (assert what the bank says; ledger shows the variance). The spending-by-month grid pivots categories against months with totals, monthly averages and the change versus the previous month; click any cell to list its transactions, or download the grid as CSV. If an exchange rate is missing, the figure is marked incomplete and the missing currency is listed. Add the rate in Settings or run "Refresh exchange rates".
 
 ## Settings
 
