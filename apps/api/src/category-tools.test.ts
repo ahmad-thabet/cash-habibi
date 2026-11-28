@@ -114,6 +114,31 @@ describe('category merge', () => {
   });
 });
 
+describe('category create/rename guards', () => {
+  it('creates a subcategory with the parent kind and rejects a kind mismatch', async () => {
+    const parent = await post('/api/v1/categories', { name: 'Guard parent', kind: 'income' });
+    const kid = await post('/api/v1/categories', {
+      name: 'Guard kid',
+      kind: 'income',
+      parentId: parent.id,
+    });
+    expect(kid.kind).toBe('income');
+    const r = await c.req('POST', '/api/v1/categories', {
+      name: 'Guard kid wrong kind',
+      kind: 'expense',
+      parentId: parent.id,
+    });
+    expect(r.statusCode).toBe(422);
+  });
+
+  it('renaming a category onto an existing name returns 409', async () => {
+    await post('/api/v1/categories', { name: 'Rename taken', kind: 'expense' });
+    const b = await post('/api/v1/categories', { name: 'Rename free', kind: 'expense' });
+    const r = await c.req('PATCH', `/api/v1/categories/${b.id}`, { name: 'Rename taken' });
+    expect(r.statusCode, r.body).toBe(409);
+  });
+});
+
 describe('budget suggestions', () => {
   it('averages the last complete months per expense category and skips budgeted ones', async () => {
     const cat = await post('/api/v1/categories', { name: 'Sugg cat', kind: 'expense' });
