@@ -699,13 +699,19 @@ export async function spendingMatrixDrilldown(
   userId: string,
   categoryId: string | null,
   month: string,
+  /** Include the category's descendants, matching how a budget on a parent counts spending (#97). */
+  tree = false,
 ) {
   const from = monthStart(`${month}-01`);
   const to = monthEnd(from);
   const cats = await db.select().from(categories).where(eq(categories.userId, userId));
   const kind = new Map(cats.map((c) => [c.id, c.kind]));
+  const scope = tree && categoryId ? descendantsOf(cats, categoryId) : null;
   const lines = (await spendingLines(db, userId, from, to)).filter(
-    (l) => (l.categoryId ?? null) === categoryId && spendOf(l, kind) !== null,
+    (l) =>
+      (scope
+        ? l.categoryId !== null && scope.has(l.categoryId)
+        : (l.categoryId ?? null) === categoryId) && spendOf(l, kind) !== null,
   );
   const ids = [...new Set(lines.map((l) => l.txId))];
   if (!ids.length) return { month, categoryId, lines: [] };
@@ -894,6 +900,48 @@ export async function budgetReport(db: Conn, userId: string, from: string, to: s
   return { from, to, budgets: out };
 }
 
+/**
+ * Yearly budget grid (#97): one row per budget, 12 month cells, built from budgetReport so the numbers
+ * match the monthly view (rollover included). A cell is null for months outside the budget's span.
+ * The year total sums each month's own budget amount and spending; carry-in is shown per cell.
+ */
+export async function budgetYearly(db: Conn, userId: string, year: number) {
+  const y = String(year).padStart(4, '0');
+  const rep = await budgetReport(db, userId, `${y}-01-01`, `${y}-12-31`);
+  const cats = await db.select().from(categories).where(eq(categories.userId, userId));
+  const name = new Map(cats.map((c) => [c.id, c.name]));
+  const budgets = rep.budgets.map((b) => {
+    const byMonth = new Map(b.months.map((m) => [m.month, m]));
+    const cells = Array.from({ length: 12 }, (_, i) => {
+      const m = byMonth.get(`${y}-${String(i + 1).padStart(2, '0')}-01`);
+      return m ?? null;
+    });
+    let amount = 0n;
+    let spent = 0n;
+    for (const c of cells) {
+      if (!c) continue;
+      amount += BigInt(c.amount);
+      spent += BigInt(c.spent);
+    }
+    return {
+      id: b.id,
+      categoryId: b.categoryId,
+      categoryName: name.get(b.categoryId) ?? '',
+      currency: b.currency,
+      rollover: b.rollover,
+      incomplete: b.incomplete,
+      missingRates: b.missingRates,
+      cells,
+      total: {
+        amount: amount.toString(),
+        spent: spent.toString(),
+        variance: (amount - spent).toString(),
+      },
+    };
+  });
+  return { year, budgets };
+}
+
 export interface BudgetVsActualRow {
   categoryId: string;
   name: string;
@@ -960,7 +1008,10 @@ export async function budgetVsActual(db: Conn, userId: string, month: string) {
     }
     const status = budgetStatus(
       b.amount,
-      monthsInRange(first, monthEnd(spanEnd)).map((m) => ({ month: m, spent: spentBy.get(m) ?? 0n })),
+      monthsInRange(first, monthEnd(spanEnd)).map((m) => ({
+        month: m,
+        spent: spentBy.get(m) ?? 0n,
+      })),
       b.rollover,
     ).find((s) => s.month === from);
     const available = status?.available ?? b.amount;
@@ -1018,9 +1069,7 @@ export async function budgetVsActual(db: Conn, userId: string, month: string) {
       percentUsed: null,
     });
   }
-  rows.sort(
-    (a, b) => Number(BigInt(b.actual) - BigInt(a.actual)) || a.name.localeCompare(b.name),
-  );
+  rows.sort((a, b) => Number(BigInt(b.actual) - BigInt(a.actual)) || a.name.localeCompare(b.name));
   const totalBudget = rows.reduce((sum, r) => sum + BigInt(r.budget ?? 0n), 0n);
   const totalActual = rows.reduce((sum, r) => sum + BigInt(r.actual), 0n);
   return {
@@ -1032,7 +1081,9 @@ export async function budgetVsActual(db: Conn, userId: string, month: string) {
       actual: totalActual.toString(),
       variance: (totalBudget - totalActual).toString(),
       percentUsed:
-        totalBudget === 0n ? null : Math.round((Number(totalActual) / Number(totalBudget)) * 1000) / 10,
+        totalBudget === 0n
+          ? null
+          : Math.round((Number(totalActual) / Number(totalBudget)) * 1000) / 10,
     },
     incomplete,
     missingRates: [...toBase.missing].sort(),
