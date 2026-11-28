@@ -9,6 +9,7 @@ import { useAccounts, useCategories, useDigits } from './data';
 import { ReportBuilderSection } from './ReportBuilder';
 import { AllocationSection } from './Allocation';
 import { BudgetAlertsPanel } from './BudgetAlerts';
+import { BudgetYearlySection } from './BudgetYearly';
 
 interface NwPoint {
   asOf: string;
@@ -618,6 +619,7 @@ export function ReportsPage() {
             ))}
           </ul>
         )}
+        <BudgetYearlySection />
         <form onSubmit={addBudget} className="mt-2 flex flex-wrap items-end gap-2 text-sm">
           <label>
             {t('category')}

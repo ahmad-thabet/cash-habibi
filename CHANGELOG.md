@@ -8,6 +8,7 @@ section matching the new tag into the GitHub release notes.
 - Import rules: dry-run a rule against transaction history from the Settings editor before saving; shows match count and a sample of matches (#93)
 - Import rules: reorder with move up/down or drag, shadowed rules flagged in Settings, and the import preview notes rows where lower-priority rules would pick a different category (#94)
 - Budget alerts: opt-in notifications when a category reaches 80% and 100% (suggested, nothing sends until you turn it on) of its monthly budget, with a test button and an in-app indicator on Reports; kill-switch `BUDGET_ALERTS_ENABLED` (#96)
+- Budgets: yearly view on Reports with budget, actual and variance by month, a year total, year selector, drill-down to transactions and CSV export; months with missing FX rates are marked (#97)
 
 ## v1.6.1
 
