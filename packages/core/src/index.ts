@@ -10,3 +10,4 @@ export * from './positions.js';
 export * from './importing.js';
 export * from './reports.js';
 export * from './forecast.js';
+export * from './recurring.js';

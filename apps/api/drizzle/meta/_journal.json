@@ -78,6 +78,13 @@
       "when": 1795903256718,
       "tag": "0010_budget_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795908828741,
+      "tag": "0011_dismissed_recurring",
+      "breakpoints": true
     }
   ]
 }

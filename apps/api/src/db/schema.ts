@@ -1356,3 +1356,35 @@ export const budgetAlertLog = pgTable(
     check('budget_alert_log_threshold_check', sql`threshold >= 0 AND threshold <= 1000`),
   ],
 );
+
+/** Recurring-payment suggestions the user dismissed (#102). Keyed by payee and currency. */
+export const dismissedRecurring = pgTable(
+  'dismissed_recurring',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    userId: uuid('user_id').notNull(),
+    payeeId: uuid('payee_id').notNull(),
+    currency: text().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'dismissed_recurring_user_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.payeeId],
+      foreignColumns: [payees.id],
+      name: 'dismissed_recurring_payee_id_fkey',
+    }).onDelete('cascade'),
+    primaryKey({
+      columns: [table.userId, table.payeeId, table.currency],
+      name: 'dismissed_recurring_pkey',
+    }),
+  ],
+);
