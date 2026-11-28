@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../api';
+import { api, ApiError } from '../api';
 
 export interface Account {
   id: string;
@@ -72,6 +72,28 @@ export const usePickerCurrencies = () =>
   });
 export const useCategories = () =>
   useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('GET', '/categories') });
+
+export interface ImportRule {
+  id: string;
+  name: string;
+  enabled: boolean;
+  priority: number;
+  matchField: string;
+  matchType: string;
+  pattern: string;
+  categoryId: string;
+}
+/** Import categorization rules (#76/#77). `null` means IMPORT_RULES_ENABLED is off on the server. */
+export const useImportRules = () =>
+  useQuery({
+    queryKey: ['import-rules'],
+    queryFn: () =>
+      api<ImportRule[]>('GET', '/import-rules').catch((e: unknown) => {
+        if (e instanceof ApiError && e.status === 404) return null;
+        throw e;
+      }),
+    staleTime: 60_000,
+  });
 
 export function useDigits(): (code: string) => number {
   const cur = useCurrencies();
