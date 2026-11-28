@@ -66,6 +66,7 @@ const en = {
   payoffNoSchedule: 'No repayment schedule covers the {{currency}} balance yet.',
   peopleHelp:
     'Track who you lent to, borrowed from and gifted, and where you stand with each person.',
+  peopleImportTemplate: 'Download the people import template (CSV)',
   addPerson: 'Add person',
   noPeople: 'No people yet. Add someone you lend to or borrow from.',
   noEntries: 'No entries yet.',

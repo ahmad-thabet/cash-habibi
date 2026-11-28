@@ -244,6 +244,25 @@ export interface LedgerTemplateRow {
   error: string | null;
 }
 
+export const PEOPLE_TEMPLATE_COLUMNS = [
+  'person',
+  'kind',
+  'amount',
+  'currency',
+  'date',
+  'notes',
+] as const;
+
+/** The downloadable people-entries template: header plus two example rows (fake names). */
+export function peopleTemplateCsv(): string {
+  return [
+    PEOPLE_TEMPLATE_COLUMNS.join(','),
+    'Amina,lend,50.00,ILS,2026-01-05,Lunch money',
+    'Omar K.,repay_received,20.00,ILS,2026-01-12,Partial repayment',
+    '',
+  ].join('\r\n');
+}
+
 /** The downloadable template: header plus two example rows. */
 export function ledgerTemplateCsv(): string {
   return [
