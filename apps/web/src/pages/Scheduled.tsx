@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage } from '../api';
+import { today } from '../dates';
 import { formatMinor, parseMajor } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { useAccounts, useDigits } from './data';
@@ -353,13 +354,7 @@ export function ScheduledPage() {
             ))}
           </select>
         </label>
-        <Field
-          label={t('firstDue')}
-          name="startDate"
-          type="date"
-          required
-          defaultValue={new Date().toISOString().slice(0, 10)}
-        />
+        <Field label={t('firstDue')} name="startDate" type="date" required defaultValue={today()} />
         <label className="block text-sm font-medium">
           {t('onWeekend')}
           <select name="weekendAdjustment" className={sel}>

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, apiErrorMessage } from '../api';
+import { today } from '../dates';
 import { formatMinor, parseMajor } from '../money';
 import { buttonClass, Field, ghostButtonClass, inputClass, panelClass } from './Field';
 import { useCurrencies, useDigits } from './data';
@@ -128,13 +129,7 @@ function PersonDetail({ person, onError }: { person: Person; onError: (e: unknow
             ))}
           </select>
         </label>
-        <Field
-          label={t('date')}
-          name="date"
-          type="date"
-          required
-          defaultValue={new Date().toISOString().slice(0, 10)}
-        />
+        <Field label={t('date')} name="date" type="date" required defaultValue={today()} />
         <Field label={t('notes')} name="notes" />
         <label className="block text-sm font-medium text-sub sm:col-span-2">
           {t('linkTransaction')}

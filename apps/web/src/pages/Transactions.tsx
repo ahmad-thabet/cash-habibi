@@ -3,6 +3,7 @@ import { useSearch } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage, upload } from '../api';
+import { today } from '../dates';
 import { formatMinor, parseMajor, effectiveRate } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { useAccounts, useCategories, useDigits, type Tx } from './data';
@@ -312,13 +313,7 @@ export function TransactionsPage() {
           </select>
         </label>
         <Field label={t('amount')} name="amount" inputMode="decimal" required />
-        <Field
-          label={t('date')}
-          name="postedDate"
-          type="date"
-          required
-          defaultValue={new Date().toISOString().slice(0, 10)}
-        />
+        <Field label={t('date')} name="postedDate" type="date" required defaultValue={today()} />
         <Field label={t('description')} name="description" maxLength={500} />
         <label className="block text-sm font-medium text-sub">
           {t('category')}
@@ -372,13 +367,7 @@ export function TransactionsPage() {
           inputMode="decimal"
           hint={t('transferFeeNote')}
         />
-        <Field
-          label={t('date')}
-          name="transferDate"
-          type="date"
-          required
-          defaultValue={new Date().toISOString().slice(0, 10)}
-        />
+        <Field label={t('date')} name="transferDate" type="date" required defaultValue={today()} />
         <Field label={t('description')} name="transferDescription" maxLength={500} />
         <button className={buttonClass} disabled={transfer.isPending}>
           {t('addTransfer')}
