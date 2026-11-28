@@ -2,7 +2,15 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { addMonths, defaultCurrencies, monthStart, todayIn } from '@ledger/core';
-import { currencyCode, dateStr, idParam, minorStr, positiveMinorStr, uuidStr } from '../common.js';
+import {
+  currencyCode,
+  dateStr,
+  idParam,
+  minorStr,
+  positiveMinorStr,
+  sessionSecurity,
+  uuidStr,
+} from '../common.js';
 import type { Database } from '../db/client.js';
 import { requireUser } from '../plugins/session.js';
 import { getAccount } from '../services/accounts.js';
@@ -64,7 +72,6 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
 ) => {
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const sec = [{ session: [] }];
 
   /** Default window: the current month. Display currency defaults to the user's base currency. */
   const range = (
@@ -92,7 +99,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['reports'],
-        security: sec,
+        security: sessionSecurity,
         querystring: rq.extend({ interval: z.enum(['day', 'week', 'month']).default('month') }),
       },
     },
@@ -108,7 +115,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
   );
   r.get(
     '/reports/cashflow',
-    { schema: { tags: ['reports'], security: sec, querystring: rq } },
+    { schema: { tags: ['reports'], security: sessionSecurity, querystring: rq } },
     async (req) => {
       const me = requireUser(req);
       const q = range(me, req.query);
@@ -121,7 +128,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['reports'],
-        security: sec,
+        security: sessionSecurity,
         querystring: rq.extend({
           groupBy: z.enum(['category', 'month', 'tag', 'payee']).default('category'),
         }),
@@ -136,7 +143,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
   );
   r.get(
     '/reports/spending-matrix',
-    { schema: { tags: ['reports'], security: sec, querystring: rq } },
+    { schema: { tags: ['reports'], security: sessionSecurity, querystring: rq } },
     async (req) => {
       const me = requireUser(req);
       const q = range(me, req.query);
@@ -149,7 +156,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['reports'],
-        security: sec,
+        security: sessionSecurity,
         querystring: z.object({
           categoryId: z.string().max(64).default(''),
           month: z.string().regex(/^\d{4}-\d{2}$/),
@@ -166,7 +173,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
   );
   r.get(
     '/reports/spending-matrix.csv',
-    { schema: { tags: ['reports'], security: sec, querystring: rq } },
+    { schema: { tags: ['reports'], security: sessionSecurity, querystring: rq } },
     async (req, reply) => {
       const me = requireUser(req);
       const q = range(me, req.query);
@@ -200,7 +207,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
   );
   r.get(
     '/reports/budgets',
-    { schema: { tags: ['reports'], security: sec, querystring: rq } },
+    { schema: { tags: ['reports'], security: sessionSecurity, querystring: rq } },
     async (req) => {
       const me = requireUser(req);
       const q = range(me, req.query);
@@ -210,7 +217,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
   );
   r.get(
     '/reports/balances-by-currency',
-    { schema: { tags: ['reports'], security: sec, querystring: rq } },
+    { schema: { tags: ['reports'], security: sessionSecurity, querystring: rq } },
     async (req) => {
       const me = requireUser(req);
       const q = range(me, req.query);
@@ -219,7 +226,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
   );
   r.get(
     '/reports/snapshots',
-    { schema: { tags: ['reports'], security: sec, querystring: rq } },
+    { schema: { tags: ['reports'], security: sessionSecurity, querystring: rq } },
     async (req) => {
       const me = requireUser(req);
       return listSnapshots(
@@ -236,7 +243,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['reports'],
-        security: sec,
+        security: sessionSecurity,
         body: z.object({
           from: dateStr,
           to: dateStr.optional(),
@@ -263,12 +270,20 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
   });
   r.get(
     '/budgets',
-    { schema: { tags: ['budgets'], security: sec, response: { 200: z.array(budgetOut) } } },
+    {
+      schema: {
+        tags: ['budgets'],
+        security: sessionSecurity,
+        response: { 200: z.array(budgetOut) },
+      },
+    },
     async (req) => (await listBudgets(db, requireUser(req).id)).map(budgetDto),
   );
   r.post(
     '/budgets',
-    { schema: { tags: ['budgets'], security: sec, body, response: { 201: budgetOut } } },
+    {
+      schema: { tags: ['budgets'], security: sessionSecurity, body, response: { 201: budgetOut } },
+    },
     async (req, reply) =>
       reply.code(201).send(
         budgetDto(
@@ -284,7 +299,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['budgets'],
-        security: sec,
+        security: sessionSecurity,
         querystring: z.object({
           months: z.coerce.number().int().min(1).max(12).default(3),
         }),
@@ -303,7 +318,14 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
 
   r.get(
     '/budgets/:id',
-    { schema: { tags: ['budgets'], security: sec, params: idParam, response: { 200: budgetOut } } },
+    {
+      schema: {
+        tags: ['budgets'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 200: budgetOut },
+      },
+    },
     async (req) => budgetDto(await getBudget(db, requireUser(req).id, req.params.id)),
   );
   r.patch(
@@ -311,7 +333,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['budgets'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: body.partial(),
         response: { 200: budgetOut },
@@ -327,7 +349,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
   );
   r.delete(
     '/budgets/:id',
-    { schema: { tags: ['budgets'], security: sec, params: idParam } },
+    { schema: { tags: ['budgets'], security: sessionSecurity, params: idParam } },
     async (req, reply) => {
       await deleteBudget(db, requireUser(req).id, req.params.id);
       return reply.code(204).send();
@@ -340,7 +362,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['reconciliation'],
-        security: sec,
+        security: sessionSecurity,
         querystring: z.object({ clearedOnly: bool }),
       },
     },
@@ -351,7 +373,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['reconciliation'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         querystring: z.object({ clearedOnly: bool }),
       },
@@ -368,7 +390,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['reconciliation'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z.object({ asOf: dateStr, balance: minorStr }),
       },
@@ -390,7 +412,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['reconciliation'],
-        security: sec,
+        security: sessionSecurity,
         params: z.object({ id: uuidStr, assertionId: uuidStr }),
       },
     },
@@ -448,7 +470,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['reports'],
-        security: sec,
+        security: sessionSecurity,
         body: z.object({ definition: defSchema, currency: currencyCode.optional() }),
       },
     },
@@ -459,7 +481,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['reports'],
-        security: sec,
+        security: sessionSecurity,
         body: z.object({ definition: defSchema, currency: currencyCode.optional() }),
       },
     },
@@ -481,12 +503,25 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
   const savedBody = z.object({ name: z.string().trim().min(1).max(80), definition: defSchema });
   r.get(
     '/saved-reports',
-    { schema: { tags: ['reports'], security: sec, response: { 200: z.array(savedOut) } } },
+    {
+      schema: {
+        tags: ['reports'],
+        security: sessionSecurity,
+        response: { 200: z.array(savedOut) },
+      },
+    },
     async (req) => listSavedReports(db, requireUser(req).id),
   );
   r.post(
     '/saved-reports',
-    { schema: { tags: ['reports'], security: sec, body: savedBody, response: { 201: savedOut } } },
+    {
+      schema: {
+        tags: ['reports'],
+        security: sessionSecurity,
+        body: savedBody,
+        response: { 201: savedOut },
+      },
+    },
     async (req, reply) =>
       reply
         .code(201)
@@ -494,7 +529,14 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
   );
   r.get(
     '/saved-reports/:id',
-    { schema: { tags: ['reports'], security: sec, params: idParam, response: { 200: savedOut } } },
+    {
+      schema: {
+        tags: ['reports'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 200: savedOut },
+      },
+    },
     async (req) => getSavedReport(db, requireUser(req).id, req.params.id),
   );
   r.patch(
@@ -502,7 +544,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['reports'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: savedBody.partial(),
         response: { 200: savedOut },
@@ -512,7 +554,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
   );
   r.delete(
     '/saved-reports/:id',
-    { schema: { tags: ['reports'], security: sec, params: idParam } },
+    { schema: { tags: ['reports'], security: sessionSecurity, params: idParam } },
     async (req, reply) => {
       await deleteSavedReport(db, requireUser(req).id, req.params.id);
       return reply.code(204).send();
@@ -523,7 +565,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['reports'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         querystring: z.object({ currency: currencyCode.optional() }),
       },
@@ -545,7 +587,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['reports'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         querystring: z.object({ currency: currencyCode.optional() }),
       },

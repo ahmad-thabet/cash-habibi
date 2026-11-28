@@ -3,7 +3,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
-import { idParam, uuidStr } from '../common.js';
+import { idParam, sessionSecurity, uuidStr } from '../common.js';
 import type { Database } from '../db/client.js';
 import {
   budgets,
@@ -42,7 +42,6 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
 ) => {
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const sec = [{ session: [] }];
 
   const ownedCategory = async (userId: string, id: string) => {
     const [c] = await db
@@ -56,7 +55,13 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
   // ---- categories
   r.get(
     '/categories',
-    { schema: { tags: ['categories'], security: sec, response: { 200: z.array(catOut) } } },
+    {
+      schema: {
+        tags: ['categories'],
+        security: sessionSecurity,
+        response: { 200: z.array(catOut) },
+      },
+    },
     async (req) => {
       const me = requireUser(req);
       return db
@@ -72,7 +77,7 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
     {
       schema: {
         tags: ['categories'],
-        security: sec,
+        security: sessionSecurity,
         response: { 201: catOut },
         body: z.object({
           name,
@@ -126,7 +131,7 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
     {
       schema: {
         tags: ['categories'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         response: { 200: catOut },
         body: z
@@ -162,7 +167,12 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
   r.delete(
     '/categories/:id',
     {
-      schema: { tags: ['categories'], security: sec, params: idParam, response: { 204: z.null() } },
+      schema: {
+        tags: ['categories'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 204: z.null() },
+      },
     },
     async (req, reply) => {
       const me = requireUser(req);
@@ -199,7 +209,7 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
     {
       schema: {
         tags: ['categories'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z.object({ targetId: uuidStr }).strict(),
         response: { 200: catOut },
@@ -262,7 +272,9 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
   };
   r.get(
     '/payees',
-    { schema: { tags: ['payees'], security: sec, response: { 200: z.array(payeeOut) } } },
+    {
+      schema: { tags: ['payees'], security: sessionSecurity, response: { 200: z.array(payeeOut) } },
+    },
     async (req) => {
       const me = requireUser(req);
       return db
@@ -277,7 +289,7 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
     {
       schema: {
         tags: ['payees'],
-        security: sec,
+        security: sessionSecurity,
         body: z.object({ name, defaultCategoryId: uuidStr.nullable().optional() }),
         response: { 201: payeeOut },
       },
@@ -307,7 +319,7 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
     {
       schema: {
         tags: ['payees'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z.object({ name, defaultCategoryId: uuidStr.nullable() }).partial().strict(),
         response: { 200: payeeOut },
@@ -334,7 +346,14 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
   );
   r.delete(
     '/payees/:id',
-    { schema: { tags: ['payees'], security: sec, params: idParam, response: { 204: z.null() } } },
+    {
+      schema: {
+        tags: ['payees'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 204: z.null() },
+      },
+    },
     async (req, reply) => {
       const me = requireUser(req);
       const p = await ownedPayee(me.id, req.params.id);
@@ -358,7 +377,7 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
   };
   r.get(
     '/tags',
-    { schema: { tags: ['tags'], security: sec, response: { 200: z.array(tagOut) } } },
+    { schema: { tags: ['tags'], security: sessionSecurity, response: { 200: z.array(tagOut) } } },
     async (req) => {
       const me = requireUser(req);
       return db
@@ -373,7 +392,7 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
     {
       schema: {
         tags: ['tags'],
-        security: sec,
+        security: sessionSecurity,
         body: z.object({ name }),
         response: { 201: tagOut },
       },
@@ -397,7 +416,7 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
     {
       schema: {
         tags: ['tags'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z.object({ name }),
         response: { 200: tagOut },
@@ -422,7 +441,14 @@ export const taxonomyRoutes: FastifyPluginAsync<{ database: Database }> = async 
   );
   r.delete(
     '/tags/:id',
-    { schema: { tags: ['tags'], security: sec, params: idParam, response: { 204: z.null() } } },
+    {
+      schema: {
+        tags: ['tags'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 204: z.null() },
+      },
+    },
     async (req, reply) => {
       const me = requireUser(req);
       const t = await ownedTag(me.id, req.params.id);

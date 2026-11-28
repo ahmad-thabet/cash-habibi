@@ -3,7 +3,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
-import { idParam, uuidStr } from '../common.js';
+import { idParam, sessionSecurity, uuidStr } from '../common.js';
 import type { Database } from '../db/client.js';
 import { importBatches, importProfiles } from '../db/schema.js';
 import { appCrypto } from '../services/crypto.js';
@@ -64,12 +64,17 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
 ) => {
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const sec = [{ session: [] }];
 
   // ---- profiles
   r.get(
     '/import-profiles',
-    { schema: { tags: ['imports'], security: sec, response: { 200: z.array(profileOut) } } },
+    {
+      schema: {
+        tags: ['imports'],
+        security: sessionSecurity,
+        response: { 200: z.array(profileOut) },
+      },
+    },
     async (req) =>
       (
         await db
@@ -90,7 +95,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['imports'],
-        security: sec,
+        security: sessionSecurity,
         body: z.object({
           name,
           format: z.enum(['csv', 'xlsx', 'ofx']).default('csv'),
@@ -138,7 +143,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['imports'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z
           .object({ name, format: z.enum(['csv', 'xlsx', 'ofx']), mapping: mappingSchema })
@@ -169,7 +174,14 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
   );
   r.delete(
     '/import-profiles/:id',
-    { schema: { tags: ['imports'], security: sec, params: idParam, response: { 204: z.null() } } },
+    {
+      schema: {
+        tags: ['imports'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 204: z.null() },
+      },
+    },
     async (req, reply) => {
       const p = await ownedProfile(requireUser(req).id, req.params.id);
       await db.delete(importProfiles).where(eq(importProfiles.id, p.id));
@@ -180,7 +192,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
   // ---- imports. Multipart is parsed by hand so Zod stays the single validator.
   app.post(
     '/imports/preview',
-    { schema: { tags: ['imports'], security: sec, consumes: ['multipart/form-data'] } },
+    { schema: { tags: ['imports'], security: sessionSecurity, consumes: ['multipart/form-data'] } },
     async (req, reply) => {
       const me = requireUser(req);
       if (!req.isMultipart())
@@ -261,7 +273,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['imports'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         response: {
           200: z.object({ batch: batchOut, imported: z.number(), autoMatched: z.number() }),
@@ -278,7 +290,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['imports'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         response: { 200: z.object({ batch: batchOut, removed: z.number() }) },
       },
@@ -290,7 +302,13 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
   );
   r.get(
     '/imports',
-    { schema: { tags: ['imports'], security: sec, response: { 200: z.array(batchOut) } } },
+    {
+      schema: {
+        tags: ['imports'],
+        security: sessionSecurity,
+        response: { 200: z.array(batchOut) },
+      },
+    },
     async (req) =>
       (
         await db
@@ -305,7 +323,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['imports'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         response: { 200: z.object({ batch: batchOut, rows: z.array(rowOut).nullable() }) },
       },
@@ -322,7 +340,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
   // The downloadable ledger template (header + example rows). The XLSX version is a static asset served by the web app.
   r.get(
     '/import-template.csv',
-    { schema: { tags: ['imports'], security: sec } },
+    { schema: { tags: ['imports'], security: sessionSecurity } },
     async (_req, reply) =>
       reply
         .header('content-disposition', 'attachment; filename="ledger-import-template.csv"')
@@ -333,7 +351,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
   // A generated sample file (~400 fake rows, incl. a few marked bad rows) for trying the import flow.
   r.get(
     '/import-sample.csv',
-    { schema: { tags: ['imports'], security: sec } },
+    { schema: { tags: ['imports'], security: sessionSecurity } },
     async (req, reply) =>
       reply
         .header('content-disposition', 'attachment; filename="ledger-import-sample.csv"')
@@ -342,18 +360,21 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
   );
 
   // ---- export
-  r.get('/export/json', { schema: { tags: ['export'], security: sec } }, async (req, reply) =>
-    reply
-      .header('content-disposition', 'attachment; filename="ledger-export.json"')
-      .type('application/json')
-      .send(JSON.stringify(await exportJson(db, requireUser(req).id))),
+  r.get(
+    '/export/json',
+    { schema: { tags: ['export'], security: sessionSecurity } },
+    async (req, reply) =>
+      reply
+        .header('content-disposition', 'attachment; filename="ledger-export.json"')
+        .type('application/json')
+        .send(JSON.stringify(await exportJson(db, requireUser(req).id))),
   );
   r.get(
     '/export/csv',
     {
       schema: {
         tags: ['export'],
-        security: sec,
+        security: sessionSecurity,
         querystring: z.object({ resource: z.enum(CSV_RESOURCE_NAMES as [string, ...string[]]) }),
       },
     },

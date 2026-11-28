@@ -14,7 +14,7 @@ import {
   RateTable,
   todayIn,
 } from '@ledger/core';
-import { currencyCode, dateStr, rateStr } from '../common.js';
+import { currencyCode, dateStr, rateStr, sessionSecurity } from '../common.js';
 import type { Database } from '../db/client.js';
 import { accounts, currencies, fxRates } from '../db/schema.js';
 import { requireUser } from '../plugins/session.js';
@@ -32,7 +32,6 @@ export const dashboardRoutes: FastifyPluginAsync<{ database: Database }> = async
 ) => {
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const sec = [{ session: [] }];
 
   async function rateTable(): Promise<RateTable> {
     const rows = await db.select().from(fxRates);
@@ -46,7 +45,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ database: Database }> = async
     {
       schema: {
         tags: ['fx'],
-        security: sec,
+        security: sessionSecurity,
         response: {
           200: z.array(
             z.object({
@@ -77,7 +76,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ database: Database }> = async
     {
       schema: {
         tags: ['fx'],
-        security: sec,
+        security: sessionSecurity,
         querystring: z.object({ from: currencyCode, to: currencyCode, date: dateStr.optional() }),
         response: {
           200: z.object({ from: z.string(), to: z.string(), date: z.string(), rate: z.string() }),
@@ -109,7 +108,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ database: Database }> = async
     {
       schema: {
         tags: ['fx'],
-        security: sec,
+        security: sessionSecurity,
         body: z.object({ currency: currencyCode, date: dateStr, perUsd: rateStr }),
         response: { 200: z.object({ currency: z.string(), date: z.string(), perUsd: z.string() }) },
       },
@@ -140,7 +139,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ database: Database }> = async
     {
       schema: {
         tags: ['dashboard'],
-        security: sec,
+        security: sessionSecurity,
         querystring: z.object({ asOf: dateStr.optional() }),
       },
     },

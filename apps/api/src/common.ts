@@ -18,5 +18,8 @@ export const uuidStr = z.string().uuid();
 
 export const idParam = z.object({ id: uuidStr });
 
+/** Every authed route's OpenAPI security requirement. */
+export const sessionSecurity = [{ session: [] as string[] }];
+
 export const bigOrNull = (v: bigint | null | undefined): string | null =>
   v === null || v === undefined ? null : v.toString();

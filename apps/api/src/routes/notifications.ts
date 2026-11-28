@@ -3,7 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { eq } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
-import { idParam } from '../common.js';
+import { idParam, sessionSecurity } from '../common.js';
 import type { Database } from '../db/client.js';
 import { notificationChannels } from '../db/schema.js';
 import { requireUser } from '../plugins/session.js';
@@ -33,12 +33,11 @@ export const notificationRoutes: FastifyPluginAsync<{ database: Database }> = as
 ) => {
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const sec = [{ session: [] }];
   const tags = ['notifications'];
 
   r.get(
     '/notification-channels',
-    { schema: { tags, security: sec, response: { 200: z.array(out) } } },
+    { schema: { tags, security: sessionSecurity, response: { 200: z.array(out) } } },
     async (req) => (await listChannels(db, requireUser(req).id)).map(channelDto),
   );
 
@@ -47,7 +46,7 @@ export const notificationRoutes: FastifyPluginAsync<{ database: Database }> = as
     {
       schema: {
         tags,
-        security: sec,
+        security: sessionSecurity,
         body: z.object({ type, config: cfg, isActive: z.boolean().optional() }),
         response: { 201: out },
       },
@@ -74,7 +73,7 @@ export const notificationRoutes: FastifyPluginAsync<{ database: Database }> = as
     {
       schema: {
         tags,
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z.object({ config: cfg.optional(), isActive: z.boolean().optional() }),
         response: { 200: out },
@@ -103,7 +102,7 @@ export const notificationRoutes: FastifyPluginAsync<{ database: Database }> = as
 
   r.delete(
     '/notification-channels/:id',
-    { schema: { tags, security: sec, params: idParam } },
+    { schema: { tags, security: sessionSecurity, params: idParam } },
     async (req, reply) => {
       const c = await getChannel(db, requireUser(req).id, req.params.id);
       await db.delete(notificationChannels).where(eq(notificationChannels.id, c.id));
@@ -116,7 +115,7 @@ export const notificationRoutes: FastifyPluginAsync<{ database: Database }> = as
     {
       schema: {
         tags,
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         response: { 200: z.object({ ok: z.boolean(), error: z.string().nullable() }) },
       },

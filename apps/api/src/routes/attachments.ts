@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { idParam } from '../common.js';
+import { idParam, sessionSecurity } from '../common.js';
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { requireUser } from '../plugins/session.js';
@@ -32,14 +32,13 @@ export const attachmentRoutes: FastifyPluginAsync<{
 }> = async (app, { database, config, storage }) => {
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const sec = [{ session: [] }];
 
   r.get(
     '/transactions/:id/attachments',
     {
       schema: {
         tags: ['attachments'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         response: { 200: z.array(out) },
       },
@@ -53,7 +52,7 @@ export const attachmentRoutes: FastifyPluginAsync<{
     {
       schema: {
         tags: ['attachments'],
-        security: sec,
+        security: sessionSecurity,
         consumes: ['multipart/form-data'],
         params: idParam,
       },
@@ -91,7 +90,7 @@ export const attachmentRoutes: FastifyPluginAsync<{
   // Downloads are forced to save-as with the stored type and no sniffing, so an attachment can never run as a page.
   app.get(
     '/attachments/:id',
-    { schema: { tags: ['attachments'], security: sec, params: idParam } },
+    { schema: { tags: ['attachments'], security: sessionSecurity, params: idParam } },
     async (req, reply) => {
       const me = requireUser(req);
       const { id } = idParam.parse(req.params);
@@ -111,7 +110,7 @@ export const attachmentRoutes: FastifyPluginAsync<{
 
   r.delete(
     '/attachments/:id',
-    { schema: { tags: ['attachments'], security: sec, params: idParam } },
+    { schema: { tags: ['attachments'], security: sessionSecurity, params: idParam } },
     async (req, reply) => {
       await deleteAttachment(db, storage, requireUser(req).id, req.params.id);
       return reply.code(204).send();
