@@ -94,7 +94,7 @@ describe('schema constraints', () => {
   it('NULLS NOT DISTINCT: instruments are unique per user, symbol and null exchange', async () => {
     const ins = () =>
       q(
-        `insert into instruments (id, user_id, symbol, name, type, currency) values ($1,$2,'AAPL','Apple','stock','USD')`,
+        `insert into instruments (id, user_id, symbol, name, type, currency) values ($1,$2,'DEMOA','Demo Alpha Corp','stock','USD')`,
         [uuidv7(), userId],
       );
     await ins();
@@ -103,7 +103,7 @@ describe('schema constraints', () => {
   it('investment events need positive quantity and split ratio', async () => {
     const inst = uuidv7();
     await q(
-      `insert into instruments (id, user_id, symbol, name, type, currency) values ($1,$2,'MSFT','Microsoft','stock','USD')`,
+      `insert into instruments (id, user_id, symbol, name, type, currency) values ($1,$2,'DEMOB','Demo Beta Holdings','stock','USD')`,
       [inst, userId],
     );
     const ins = (qty: number) =>

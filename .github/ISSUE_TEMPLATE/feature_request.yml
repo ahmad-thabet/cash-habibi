@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest a change. Anything outside docs/plan.md needs an ADR first
+type: Feature
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard or missing today? Keep it generic; features are for every user, not one setup.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed change
+    validations:
+      required: true
+  - type: input
+    id: plan
+    attributes:
+      label: Plan section or milestone this touches
