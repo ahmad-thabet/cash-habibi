@@ -76,7 +76,7 @@ describe('ledger template import', () => {
     expect(commit.statusCode, commit.body).toBe(200);
     expect(commit.json()).toMatchObject({ imported: 3, autoMatched: 0 });
 
-    const cats = (await get('/categories')) as { name: string; kind: string }[];
+    const cats = (await get('/categories')) as { id: string; name: string; kind: string }[];
     expect(cats.some((x) => x.name === 'Coffee' && x.kind === 'expense')).toBe(true);
     expect((await get('/payees')) as { name: string }[]).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'Corner Bakery' })]));
     const tx = ((await get('/transactions?limit=100')) as { items: { description: string; amount: string; categoryId: string | null; notes: string | null; currency: string; tagIds: string[] }[] }).items;
