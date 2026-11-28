@@ -233,7 +233,7 @@ describe('import rules (#76)', () => {
         expect(res.statusCode, res.body).toBe(200);
         const body = res.json();
         // Row 4 (FAKEBUCKS) first matches the wrong-kind rule (priority 1) -> skipped as a kind mismatch.
-        expect(body.summary.rules).toEqual({ matched: 2, unmatched: 1, skipped: 2 });
+        expect(body.summary.rules).toEqual({ matched: 2, unmatched: 1, skipped: 2, conflicting: 2 });
         const byLine = new Map(body.rows.map((r: { line: number }) => [r.line, r]));
         const ruleOf = (n: number) => (byLine.get(n) as { rule?: { ruleStatus: string; categoryId: string | null; ruleSkipReason?: string } }).rule;
         expect(ruleOf(2)).toMatchObject({ ruleStatus: 'matched', categoryId: groceries.id, ruleId: ruleGrocer.id });
