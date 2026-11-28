@@ -3,7 +3,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { todayIn } from '@ledger/core';
-import { currencyCode, dateStr, idParam, minorStr } from '../common.js';
+import { currencyCode, dateStr, idParam, minorStr, sessionSecurity } from '../common.js';
 import type { Database } from '../db/client.js';
 import { accounts, valuations } from '../db/schema.js';
 import { requireUser } from '../plugins/session.js';
@@ -76,14 +76,13 @@ export const accountRoutes: FastifyPluginAsync<{ database: Database }> = async (
 ) => {
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const sec = [{ session: [] }];
 
   r.get(
     '/accounts',
     {
       schema: {
         tags: ['accounts'],
-        security: sec,
+        security: sessionSecurity,
         querystring: z.object({ includeArchived: z.coerce.boolean().default(false) }),
         response: { 200: z.array(accountOut) },
       },
@@ -99,7 +98,7 @@ export const accountRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['accounts'],
-        security: sec,
+        security: sessionSecurity,
         body: createBody,
         response: { 201: accountOut },
       },
@@ -119,7 +118,12 @@ export const accountRoutes: FastifyPluginAsync<{ database: Database }> = async (
   r.get(
     '/accounts/:id',
     {
-      schema: { tags: ['accounts'], security: sec, params: idParam, response: { 200: accountOut } },
+      schema: {
+        tags: ['accounts'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 200: accountOut },
+      },
     },
     async (req) => {
       const me = requireUser(req);
@@ -132,7 +136,7 @@ export const accountRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['accounts'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z
           .object({
@@ -210,7 +214,14 @@ export const accountRoutes: FastifyPluginAsync<{ database: Database }> = async (
 
   r.delete(
     '/accounts/:id',
-    { schema: { tags: ['accounts'], security: sec, params: idParam, response: { 204: z.null() } } },
+    {
+      schema: {
+        tags: ['accounts'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 204: z.null() },
+      },
+    },
     async (req, reply) => {
       const me = requireUser(req);
       const acc = await getAccount(db, me.id, req.params.id);
@@ -229,7 +240,7 @@ export const accountRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['accounts'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         querystring: z.object({
           asOf: dateStr.optional(),
@@ -262,7 +273,7 @@ export const accountRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['accounts'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z.object({
           valuedOn: dateStr,
@@ -288,15 +299,13 @@ export const accountRoutes: FastifyPluginAsync<{ database: Database }> = async (
         value: BigInt(req.body.value),
         notes: req.body.notes,
       });
-      return reply
-        .code(201)
-        .send({
-          id: v!.id,
-          accountId: v!.accountId,
-          valuedOn: v!.valuedOn,
-          value: v!.value.toString(),
-          notes: v!.notes,
-        });
+      return reply.code(201).send({
+        id: v!.id,
+        accountId: v!.accountId,
+        valuedOn: v!.valuedOn,
+        value: v!.value.toString(),
+        notes: v!.notes,
+      });
     },
   );
 
@@ -305,7 +314,7 @@ export const accountRoutes: FastifyPluginAsync<{ database: Database }> = async (
     {
       schema: {
         tags: ['accounts'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         response: {
           200: z.array(

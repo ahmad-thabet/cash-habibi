@@ -14,7 +14,14 @@ import {
   todayIn,
   toPlainDate,
 } from '@ledger/core';
-import { currencyCode, dateStr, idParam, positiveMinorStr, uuidStr } from '../common.js';
+import {
+  currencyCode,
+  dateStr,
+  idParam,
+  positiveMinorStr,
+  sessionSecurity,
+  uuidStr,
+} from '../common.js';
 import type { Database } from '../db/client.js';
 import { fxRates, paymentOccurrences, scheduledPayments } from '../db/schema.js';
 import { requireUser } from '../plugins/session.js';
@@ -133,7 +140,6 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
 ) => {
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const sec = [{ session: [] }];
 
   const checkDates = (b: {
     startDate?: string | undefined;
@@ -146,7 +152,13 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
   // ---- rules
   r.get(
     '/scheduled-payments',
-    { schema: { tags: ['scheduled'], security: sec, response: { 200: z.array(ruleOut) } } },
+    {
+      schema: {
+        tags: ['scheduled'],
+        security: sessionSecurity,
+        response: { 200: z.array(ruleOut) },
+      },
+    },
     async (req) =>
       (
         await db
@@ -160,7 +172,12 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
   r.post(
     '/scheduled-payments',
     {
-      schema: { tags: ['scheduled'], security: sec, body: createBody, response: { 201: ruleOut } },
+      schema: {
+        tags: ['scheduled'],
+        security: sessionSecurity,
+        body: createBody,
+        response: { 201: ruleOut },
+      },
     },
     async (req, reply) => {
       const me = requireUser(req);
@@ -198,7 +215,14 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
 
   r.get(
     '/scheduled-payments/:id',
-    { schema: { tags: ['scheduled'], security: sec, params: idParam, response: { 200: ruleOut } } },
+    {
+      schema: {
+        tags: ['scheduled'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 200: ruleOut },
+      },
+    },
     async (req) => ruleDto(await getRule(db, requireUser(req).id, req.params.id)),
   );
 
@@ -207,7 +231,7 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
     {
       schema: {
         tags: ['scheduled'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z.object(ruleFields).partial().strict(),
         response: { 200: ruleOut },
@@ -244,7 +268,12 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
   r.delete(
     '/scheduled-payments/:id',
     {
-      schema: { tags: ['scheduled'], security: sec, params: idParam, response: { 204: z.null() } },
+      schema: {
+        tags: ['scheduled'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 204: z.null() },
+      },
     },
     async (req, reply) => {
       const me = requireUser(req);
@@ -274,7 +303,7 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
     {
       schema: {
         tags: ['scheduled'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         response: { 200: z.array(occOut) },
       },
@@ -298,7 +327,7 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
     {
       schema: {
         tags: ['scheduled'],
-        security: sec,
+        security: sessionSecurity,
         response: { 200: z.array(occOut) },
         querystring: z.object({
           status: z.enum(['pending', 'paid', 'skipped']).optional(),
@@ -385,7 +414,7 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
     {
       schema: {
         tags: ['scheduled'],
-        security: sec,
+        security: sessionSecurity,
         querystring: z.object({ days: z.enum(['30', '60', '90']).default('30') }),
       },
     },
@@ -427,27 +456,37 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
     },
   );
 
-  r.get('/occurrences/overdue', { schema: { tags: ['scheduled'], security: sec } }, async (req) => {
-    const me = requireUser(req);
-    const today = todayIn(me.timezone);
-    const rows = (await joined(me))
-      .filter((x) => x.o.status === 'pending' && x.o.dueDate < today)
-      .sort((a, b) => (a.o.dueDate < b.o.dueDate ? -1 : 1));
-    return {
-      asOf: today,
-      baseCurrency: me.baseCurrency,
-      items: rows.map((x) => occDto(x.o)),
-      totals: await totals(
-        rows.map((x) => ({ ...x.o, direction: x.direction })),
-        me.baseCurrency,
-        today,
-      ),
-    };
-  });
+  r.get(
+    '/occurrences/overdue',
+    { schema: { tags: ['scheduled'], security: sessionSecurity } },
+    async (req) => {
+      const me = requireUser(req);
+      const today = todayIn(me.timezone);
+      const rows = (await joined(me))
+        .filter((x) => x.o.status === 'pending' && x.o.dueDate < today)
+        .sort((a, b) => (a.o.dueDate < b.o.dueDate ? -1 : 1));
+      return {
+        asOf: today,
+        baseCurrency: me.baseCurrency,
+        items: rows.map((x) => occDto(x.o)),
+        totals: await totals(
+          rows.map((x) => ({ ...x.o, direction: x.direction })),
+          me.baseCurrency,
+          today,
+        ),
+      };
+    },
+  );
 
   r.get(
     '/occurrences/needs-review',
-    { schema: { tags: ['scheduled'], security: sec, response: { 200: z.array(occOut) } } },
+    {
+      schema: {
+        tags: ['scheduled'],
+        security: sessionSecurity,
+        response: { 200: z.array(occOut) },
+      },
+    },
     async (req) =>
       (
         await db
@@ -466,7 +505,14 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
   // ---- occurrence actions
   r.get(
     '/occurrences/:id',
-    { schema: { tags: ['scheduled'], security: sec, params: idParam, response: { 200: occOut } } },
+    {
+      schema: {
+        tags: ['scheduled'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 200: occOut },
+      },
+    },
     async (req) => occDto(await getOcc(db, requireUser(req).id, req.params.id)),
   );
 
@@ -475,7 +521,7 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
     {
       schema: {
         tags: ['scheduled'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z.object({ dueDate: dateStr, expectedAmount: positiveMinorStr }).partial().strict(),
         response: { 200: occOut },
@@ -495,7 +541,7 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
     {
       schema: {
         tags: ['scheduled'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         response: {
           200: z.array(
@@ -518,7 +564,7 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
     {
       schema: {
         tags: ['scheduled'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z
           .object({
@@ -551,7 +597,7 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
     {
       schema: {
         tags: ['scheduled'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z.object({ transactionId: uuidStr }),
         response: { 200: occOut },
@@ -565,7 +611,7 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
     {
       schema: {
         tags: ['scheduled'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z.object({ reason: z.string().trim().min(1).max(500) }),
         response: { 200: occOut },
@@ -576,12 +622,26 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
   );
   r.post(
     '/occurrences/:id/unlink',
-    { schema: { tags: ['scheduled'], security: sec, params: idParam, response: { 200: occOut } } },
+    {
+      schema: {
+        tags: ['scheduled'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 200: occOut },
+      },
+    },
     async (req) => occDto(await unlinkOccurrence(db, requireUser(req).id, req.params.id)),
   );
   r.post(
     '/occurrences/:id/confirm',
-    { schema: { tags: ['scheduled'], security: sec, params: idParam, response: { 200: occOut } } },
+    {
+      schema: {
+        tags: ['scheduled'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 200: occOut },
+      },
+    },
     async (req) => occDto(await confirmOccurrence(db, requireUser(req).id, req.params.id)),
   );
 };

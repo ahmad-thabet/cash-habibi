@@ -1,7 +1,15 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { dateStr, idParam, minorStr, positiveMinorStr, rateStr, uuidStr } from '../common.js';
+import {
+  dateStr,
+  idParam,
+  minorStr,
+  positiveMinorStr,
+  rateStr,
+  sessionSecurity,
+  uuidStr,
+} from '../common.js';
 import type { Database } from '../db/client.js';
 import { requireUser } from '../plugins/session.js';
 import { autoMatchTransaction } from '../services/scheduled.js';
@@ -62,14 +70,13 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
 ) => {
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const sec = [{ session: [] }];
 
   r.get(
     '/transactions',
     {
       schema: {
         tags: ['transactions'],
-        security: sec,
+        security: sessionSecurity,
         querystring: z.object({
           accountId: uuidStr.optional(),
           categoryId: uuidStr.optional(),
@@ -98,7 +105,7 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
     {
       schema: {
         tags: ['transactions'],
-        security: sec,
+        security: sessionSecurity,
         body: z.object({
           accountId: uuidStr,
           amount: minorStr,
@@ -133,7 +140,12 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
   r.get(
     '/transactions/:id',
     {
-      schema: { tags: ['transactions'], security: sec, params: idParam, response: { 200: txOut } },
+      schema: {
+        tags: ['transactions'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 200: txOut },
+      },
     },
     async (req) => {
       const row = await getTransaction(db, requireUser(req).id, req.params.id);
@@ -146,7 +158,7 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
     {
       schema: {
         tags: ['transactions'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z
           .object({
@@ -182,7 +194,7 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
     {
       schema: {
         tags: ['transactions'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         response: { 204: z.null() },
       },
@@ -211,7 +223,7 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
     {
       schema: {
         tags: ['transfers'],
-        security: sec,
+        security: sessionSecurity,
         body: transferBody,
         response: { 201: transferOut },
       },
@@ -233,7 +245,7 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
     {
       schema: {
         tags: ['transfers'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         response: { 200: transferOut },
       },
@@ -246,7 +258,7 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
     {
       schema: {
         tags: ['transfers'],
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: z
           .object({
@@ -278,7 +290,12 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
   r.delete(
     '/transfers/:id',
     {
-      schema: { tags: ['transfers'], security: sec, params: idParam, response: { 204: z.null() } },
+      schema: {
+        tags: ['transfers'],
+        security: sessionSecurity,
+        params: idParam,
+        response: { 204: z.null() },
+      },
     },
     async (req, reply) => {
       const me = requireUser(req);

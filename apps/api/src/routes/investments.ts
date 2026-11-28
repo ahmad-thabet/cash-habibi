@@ -2,7 +2,14 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { todayIn } from '@ledger/core';
-import { currencyCode, dateStr, idParam, positiveMinorStr, uuidStr } from '../common.js';
+import {
+  currencyCode,
+  dateStr,
+  idParam,
+  positiveMinorStr,
+  sessionSecurity,
+  uuidStr,
+} from '../common.js';
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { requireUser } from '../plugins/session.js';
@@ -98,17 +105,16 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
 ) => {
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const sec = [{ session: [] }];
   const tags = ['investments'];
 
   r.get(
     '/instruments',
-    { schema: { tags, security: sec, response: { 200: z.array(instOut) } } },
+    { schema: { tags, security: sessionSecurity, response: { 200: z.array(instOut) } } },
     async (req) => (await listInstruments(db, requireUser(req).id)).map(instrumentDto),
   );
   r.post(
     '/instruments',
-    { schema: { tags, security: sec, body: instBody, response: { 201: instOut } } },
+    { schema: { tags, security: sessionSecurity, body: instBody, response: { 201: instOut } } },
     async (req, reply) =>
       reply
         .code(201)
@@ -116,7 +122,7 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
   );
   r.get(
     '/instruments/:id',
-    { schema: { tags, security: sec, params: idParam, response: { 200: instOut } } },
+    { schema: { tags, security: sessionSecurity, params: idParam, response: { 200: instOut } } },
     async (req) => instrumentDto(await getInstrument(db, requireUser(req).id, req.params.id)),
   );
   r.patch(
@@ -124,7 +130,7 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
     {
       schema: {
         tags,
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: instBody.partial(),
         response: { 200: instOut },
@@ -135,7 +141,7 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
   );
   r.delete(
     '/instruments/:id',
-    { schema: { tags, security: sec, params: idParam } },
+    { schema: { tags, security: sessionSecurity, params: idParam } },
     async (req, reply) => {
       await deleteInstrument(db, requireUser(req).id, req.params.id);
       return reply.code(204).send();
@@ -147,7 +153,7 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
     {
       schema: {
         tags,
-        security: sec,
+        security: sessionSecurity,
         querystring: z.object({
           accountId: uuidStr.optional(),
           instrumentId: uuidStr.optional(),
@@ -162,25 +168,23 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
   );
   r.post(
     '/investment-events',
-    { schema: { tags, security: sec, body: evBody, response: { 201: evOut } } },
+    { schema: { tags, security: sessionSecurity, body: evBody, response: { 201: evOut } } },
     async (req, reply) => {
       const b = req.body;
-      return reply
-        .code(201)
-        .send(
-          eventDto(
-            await createEvent(db, requireUser(req).id, {
-              ...b,
-              grossAmount: big(b.grossAmount) as bigint | null | undefined,
-              feeAmount: b.feeAmount === undefined ? undefined : BigInt(b.feeAmount),
-            }),
-          ),
-        );
+      return reply.code(201).send(
+        eventDto(
+          await createEvent(db, requireUser(req).id, {
+            ...b,
+            grossAmount: big(b.grossAmount) as bigint | null | undefined,
+            feeAmount: b.feeAmount === undefined ? undefined : BigInt(b.feeAmount),
+          }),
+        ),
+      );
     },
   );
   r.get(
     '/investment-events/:id',
-    { schema: { tags, security: sec, params: idParam, response: { 200: evOut } } },
+    { schema: { tags, security: sessionSecurity, params: idParam, response: { 200: evOut } } },
     async (req) => eventDto(await getEvent(db, requireUser(req).id, req.params.id)),
   );
   r.patch(
@@ -188,7 +192,7 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
     {
       schema: {
         tags,
-        security: sec,
+        security: sessionSecurity,
         params: idParam,
         body: evBody.omit({ accountId: true, instrumentId: true, type: true }).partial(),
         response: { 200: evOut },
@@ -207,7 +211,7 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
   );
   r.delete(
     '/investment-events/:id',
-    { schema: { tags, security: sec, params: idParam } },
+    { schema: { tags, security: sessionSecurity, params: idParam } },
     async (req, reply) => {
       await deleteEvent(db, requireUser(req).id, req.params.id);
       return reply.code(204).send();
@@ -218,7 +222,7 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
     {
       schema: {
         tags,
-        security: sec,
+        security: sessionSecurity,
         body: z.object({
           fromAccountId: uuidStr,
           toAccountId: uuidStr,
@@ -243,7 +247,7 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
     {
       schema: {
         tags,
-        security: sec,
+        security: sessionSecurity,
         querystring: z.object({ asOf: dateStr.optional(), accountId: uuidStr.optional() }),
       },
     },
@@ -262,7 +266,7 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
     {
       schema: {
         tags,
-        security: sec,
+        security: sessionSecurity,
         querystring: z.object({ asOf: dateStr.optional(), accountId: uuidStr.optional() }),
       },
     },
@@ -277,7 +281,7 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
     {
       schema: {
         tags,
-        security: sec,
+        security: sessionSecurity,
         querystring: z.object({
           instrumentId: uuidStr,
           from: dateStr.optional(),
@@ -293,7 +297,7 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
     {
       schema: {
         tags,
-        security: sec,
+        security: sessionSecurity,
         body: z.object({ instrumentId: uuidStr, date: dateStr, close: decimal }),
       },
     },
@@ -305,7 +309,7 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
     {
       schema: {
         tags,
-        security: sec,
+        security: sessionSecurity,
         body: z.object({ instrumentIds: z.array(uuidStr).optional() }).default({}),
       },
     },

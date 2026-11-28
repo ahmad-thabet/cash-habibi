@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { sessionSecurity } from '../common.js';
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { currencies, users } from '../db/schema.js';
@@ -132,13 +133,12 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
   );
 
   // ---- optional TOTP (M7). Setup stores an encrypted pending secret; enabling proves the user can generate codes.
-  const sec = [{ session: [] }];
   r.post(
     '/auth/totp/setup',
     {
       schema: {
         tags: ['auth'],
-        security: sec,
+        security: sessionSecurity,
         response: { 200: z.object({ secret: z.string(), otpauthUrl: z.string() }) },
       },
     },
@@ -159,7 +159,7 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
     {
       schema: {
         tags: ['auth'],
-        security: sec,
+        security: sessionSecurity,
         body: z.object({ code: z.string().max(20) }),
         response: { 200: z.object({ recoveryCodes: z.array(z.string()) }) },
       },
@@ -197,7 +197,7 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
       },
       schema: {
         tags: ['auth'],
-        security: sec,
+        security: sessionSecurity,
         body: z.object({ password: z.string().max(256), code: z.string().max(20) }),
         response: { 204: z.null() },
       },
