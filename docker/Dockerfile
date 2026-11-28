@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 FROM node:26-alpine AS build
 ENV CI=true
-RUN corepack enable
+# Node 26 no longer bundles corepack; install the pinned pnpm directly.
+RUN npm install -g pnpm@10.0.0
 WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json tsconfig.base.json ./
 COPY packages/core/package.json packages/core/
