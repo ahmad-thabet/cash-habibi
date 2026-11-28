@@ -62,5 +62,14 @@ test.describe('people follow-ups', () => {
     await form.getByRole('button', { name: 'Add entry' }).click();
     expect((await added).status()).toBe(201);
     await expect(renamedCard.getByText('linked to a transaction')).toBeVisible({ timeout: 10_000 });
+
+    // Change the link on the existing entry: clear it back to "No link".
+    const editSelect = renamedCard.getByRole('combobox', { name: 'Edit linked transaction' });
+    const patched = page.waitForResponse(
+      (r) => r.url().includes('/entries/') && r.request().method() === 'PATCH',
+    );
+    await editSelect.selectOption('');
+    expect((await patched).status()).toBe(200);
+    await expect(renamedCard.getByText('linked to a transaction')).toBeHidden({ timeout: 10_000 });
   });
 });

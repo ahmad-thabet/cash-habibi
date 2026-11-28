@@ -228,6 +228,7 @@ const en = {
   linkTransaction: 'Link transaction (optional)',
   noLink: 'No link',
   linkedTx: 'linked to a transaction',
+  editLinkedTx: 'Edit linked transaction',
   history: 'History',
   batchLine: '{{status}} · {{imported}} imported · {{dups}} duplicates',
   revert: 'Revert',
