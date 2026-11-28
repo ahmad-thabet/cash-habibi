@@ -205,3 +205,19 @@ describe('ledger template import', () => {
     expect(after.length).toBe(before.length);
   });
 });
+
+describe('sample import file', () => {
+  it('serves ~400 deterministic fake rows with a few marked bad rows', async () => {
+    const r = await c.req('GET', `${API}/import-sample.csv`, undefined, { csrf: false });
+    expect(r.statusCode).toBe(200);
+    expect(r.headers['content-type']).toContain('text/csv');
+    const lines = (r.body as string).trim().split('\r\n');
+    expect(lines[0]).toBe(HEADER);
+    expect(lines.length).toBeGreaterThanOrEqual(400);
+    const bad = lines.filter((l) => l.includes('SAMPLE BAD ROW'));
+    expect(bad.length).toBe(5);
+    // deterministic
+    const r2 = await c.req('GET', `${API}/import-sample.csv`, undefined, { csrf: false });
+    expect(r2.body).toBe(r.body);
+  });
+});

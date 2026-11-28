@@ -28,6 +28,8 @@ Create a rule (once, weekly, monthly and so on). Each due date becomes an occurr
 
 The simplest way in is the ledger template: download it from the Import page (CSV or Excel), fill one row per transaction (date, positive amount, expense or income, account name, currency, and optional category, payee, notes and tags), and upload it. Rows can name different accounts. The preview shows what will import, what is a duplicate, which rows have errors and why, and which categories, payees and tags will be created on confirm.
 
+To try the flow without real data, the Import page also offers a generated sample file: about 400 fake rows with shuffled dates, twelve categories, ILS/USD/JOD amounts, blank and Arabic/English notes, repeated same-day rows, and five deliberately bad rows (marked in their notes) so the validation errors are easy to see. It is generated on download and contains no real data.
+
 For bank statement files, pick the account and a profile that describes the bank's columns (CSV or OFX). Preview shows every row as ok, duplicate or error and writes nothing. Commit writes all rows or none. A committed batch can be reverted. See the [import guides](import-guides/README.md).
 
 ## Investments

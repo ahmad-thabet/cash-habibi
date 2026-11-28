@@ -207,6 +207,7 @@ const en = {
   downloadTemplate: 'New here? Download the template and fill it in:',
   templateCsvLink: 'CSV',
   templateXlsxLink: 'Excel (.xlsx)',
+  sampleCsvLink: 'sample file (fake data)',
   createsLine: 'Will create: {{names}}',
   line: 'Line',
   status: 'Status',

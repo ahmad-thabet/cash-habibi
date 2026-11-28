@@ -188,6 +188,10 @@ export function ImportPage() {
             &middot;{' '}
             <a className="underline" href="/templates/ledger-import-template.xlsx">
               {t('templateXlsxLink')}
+            </a>{' '}
+            &middot;{' '}
+            <a className="underline" href="/api/v1/import-sample.csv">
+              {t('sampleCsvLink')}
             </a>
           </p>
           <label className="block text-sm font-medium">

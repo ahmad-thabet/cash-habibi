@@ -9,7 +9,7 @@ import { importBatches, importProfiles } from '../db/schema.js';
 import { appCrypto } from '../services/crypto.js';
 import { requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
-import { ledgerTemplateCsv } from '@ledger/core';
+import { ledgerTemplateCsv, sampleLedgerCsv, todayIn } from '@ledger/core';
 import { CSV_RESOURCE_NAMES, exportCsv, exportJson } from '../services/export.js';
 import {
   batchDto,
@@ -116,14 +116,12 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
           mapping: appCrypto().encrypt(req.body.mapping),
         })
         .returning();
-      return reply
-        .code(201)
-        .send({
-          id: p!.id,
-          name: p!.name,
-          format: p!.format,
-          mapping: req.body.mapping as Record<string, unknown>,
-        });
+      return reply.code(201).send({
+        id: p!.id,
+        name: p!.name,
+        format: p!.format,
+        mapping: req.body.mapping as Record<string, unknown>,
+      });
     },
   );
 
@@ -330,6 +328,17 @@ export const importRoutes: FastifyPluginAsync<{ database: Database }> = async (
         .header('content-disposition', 'attachment; filename="ledger-import-template.csv"')
         .type('text/csv; charset=utf-8')
         .send(ledgerTemplateCsv()),
+  );
+
+  // A generated sample file (~400 fake rows, incl. a few marked bad rows) for trying the import flow.
+  r.get(
+    '/import-sample.csv',
+    { schema: { tags: ['imports'], security: sec } },
+    async (req, reply) =>
+      reply
+        .header('content-disposition', 'attachment; filename="ledger-import-sample.csv"')
+        .type('text/csv; charset=utf-8')
+        .send(sampleLedgerCsv(todayIn(requireUser(req).timezone))),
   );
 
   // ---- export
