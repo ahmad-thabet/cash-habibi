@@ -3,6 +3,10 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.8.0
+
+- Open-source readiness: `pnpm seed:demo` fills an empty instance with deterministic fake data; code of conduct, PR template and field-based issue forms (issue types, no type labels); reverse proxy and threat-model docs; third-party license listing; a pre-publication audit with a repeatable scan; a "Source code" link in Settings; tests and docs now use fictional tickers only (#106)
+
 ## v1.7.0
 
 - Import rules: dry-run a rule against transaction history from the Settings editor before saving; shows match count and a sample of matches (#93)
@@ -38,3 +42,10 @@ section matching the new tag into the GitHub release notes.
 - Node 26 + vitest 5 migration (#31, #45)
 - People: edit an entry's transaction link in the UI (#46)
 - People: downloadable people-entries CSV import template (#47)
+
+## Earlier history (before v1.5.0)
+
+- v0.1 to v1.0 (milestones m1 to m10): the core product. Money, FX, recurrence and balance logic stored as integer minor units; accounts, transactions and transfers; scheduled payments with weekend shifting and auto-matching; CSV/OFX import with preview and revert; investments; reports; polish with English and Arabic right-to-left; end-to-end tests, background jobs and S3-compatible attachments; optional two-factor.
+- v1.1 to v1.2: follow-up fixes and smaller features on top of v1.0.
+- v1.3.0: people ledger (IOUs) and repayments tied to people with a payoff projection, custom report builder with CSV export, spending-by-month matrix, category rename and merge with budget suggestions, language and light/dark theme settings, import template and sample CSV.
+- v1.4.0: internal clean-up of shared helpers (dates, API security, web styles), no behavior change.

@@ -22,7 +22,7 @@ Copy `.env.example` to `.env`. The settings that matter:
 
 ## HTTPS
 
-Put a reverse proxy (Caddy, nginx, Traefik) in front of port 3000 and set `APP_ORIGIN` and `SESSION_COOKIE_SECURE=true`. Do not expose the Postgres port.
+Put a reverse proxy (Caddy, nginx, Traefik) in front of port 3000 and set `APP_ORIGIN` and `SESSION_COOKIE_SECURE=true`. Do not expose the Postgres port. Examples and checks: [reverse proxy](operations/reverse-proxy.md). What is and is not protected: [threat model](operations/threat-model.md).
 
 ## Upgrade
 
@@ -38,3 +38,7 @@ Migrations run at start. Take a backup first (see [backup](operations/backup.md)
 - Postgres: the `ledger-db` volume.
 - Attachments: the `ledger-attachments` volume when `STORAGE_DRIVER=local` (the default), otherwise the configured S3 bucket. Local attachments are not inside the database dump; back the volume up too if you use attachments.
 - Nightly dumps: `BACKUP_DIR`.
+
+## Try it with demo data
+
+On an empty instance, `pnpm seed:demo` (from a checkout, with the same environment as the API) creates a demo owner `demo@example.com` and about two years of made-up accounts, transactions, budgets, scheduled payments, a people ledger and investments with fictional tickers. It refuses to run if an owner already exists, so it cannot touch real data. Use a throwaway database.

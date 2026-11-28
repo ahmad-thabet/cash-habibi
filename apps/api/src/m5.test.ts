@@ -39,8 +39,8 @@ beforeAll(async () => {
     openingDate: '2025-12-01',
   });
   inst = await send('POST', `${API}/instruments`, {
-    symbol: 'AAPL',
-    name: 'Apple',
+    symbol: 'DEMOA',
+    name: 'Demo Alpha Corp',
     type: 'stock',
     currency: 'USD',
     exchange: 'NASDAQ',
@@ -73,7 +73,7 @@ describe('instruments', () => {
     expect(
       (
         await c.req('POST', `${API}/instruments`, {
-          symbol: 'AAPL',
+          symbol: 'DEMOA',
           name: 'x',
           type: 'stock',
           currency: 'USD',
@@ -345,8 +345,8 @@ describe('transfers and other rules', () => {
 describe('price refresh', () => {
   it('updates provider-backed instruments from canned responses and survives a failing provider', async () => {
     const y = await send('POST', `${API}/instruments`, {
-      symbol: 'MSFT',
-      name: 'Microsoft',
+      symbol: 'DEMOB',
+      name: 'Demo Beta Holdings',
       type: 'stock',
       currency: 'USD',
       priceSource: 'yahoo',
@@ -381,9 +381,9 @@ describe('price refresh', () => {
       const by = Object.fromEntries(
         results.map((x: { symbol: string; status: string }) => [x.symbol, x.status]),
       );
-      expect(by.MSFT).toBe('updated');
+      expect(by.DEMOB).toBe('updated');
       expect(by.btc).toBe('failed');
-      expect(by.AAPL).toBe('skipped');
+      expect(by.DEMOA).toBe('skipped');
       const rows = await get(`/prices?instrumentId=${y.id}`);
       expect(rows).toHaveLength(1);
       expect(rows[0].close).toBe('101.5000000000');
