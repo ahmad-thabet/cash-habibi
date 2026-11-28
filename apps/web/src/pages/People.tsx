@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError } from '../api';
+import { api, ApiError, apiErrorMessage } from '../api';
 import { formatMinor, parseMajor } from '../money';
 import { buttonClass, Field, ghostButtonClass, inputClass, panelClass } from './Field';
 import { useCurrencies, useDigits } from './data';
@@ -217,7 +217,7 @@ export function PeoplePage() {
     queryKey: ['people-balances'],
     queryFn: () => api<Balance[]>('GET', '/people/balances'),
   });
-  const onError = (e: unknown) => setError(e instanceof ApiError ? e.message : t('failed'));
+  const onError = (e: unknown) => setError(apiErrorMessage(e, t('failed')));
   const refresh = async () => {
     await qc.invalidateQueries({ queryKey: ['people'] });
     await qc.invalidateQueries({ queryKey: ['people-balances'] });

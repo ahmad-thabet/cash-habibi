@@ -10,6 +10,14 @@ export const buttonClass =
 export const ghostButtonClass =
   'rounded-lg border border-edge/60 px-3 py-1.5 text-sm text-sub transition hover:border-edge hover:text-fg';
 
+/** Denser input used by table-style pages (Reports, Settings, Investments, ReportBuilder). */
+export const denseInputClass =
+  'mt-1 block w-full rounded-lg border border-edge/60 bg-panel px-2 py-1.5 text-fg outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20';
+
+/** Smaller primary button used next to dense inputs. */
+export const smallButtonClass =
+  'rounded-lg bg-brand-deep px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand disabled:opacity-50';
+
 export const panelClass = 'glass-panel rounded-2xl p-4 sm:p-5';
 
 export function Field({

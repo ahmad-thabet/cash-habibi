@@ -19,6 +19,10 @@ export class ApiError extends Error {
   }
 }
 
+/** The message to show for a failed API call: the server's problem detail, or a fallback. */
+export const apiErrorMessage = (e: unknown, fallback: string): string =>
+  e instanceof ApiError ? e.message : fallback;
+
 let csrfToken: string | undefined;
 
 async function getCsrf(fetchFn: typeof fetch): Promise<string> {

@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError } from '../api';
+import { api, ApiError, apiErrorMessage } from '../api';
+import { denseInputClass, smallButtonClass } from './Field';
 import { formatMinor } from '../money';
 import { useAccounts, useCategories, useDigits } from './data';
 
@@ -45,10 +46,6 @@ interface Named {
 
 const today = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
-const box =
-  'mt-1 block w-full rounded-lg border border-edge/60 bg-panel px-2 py-1.5 text-fg outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20';
-const btn =
-  'rounded-lg bg-brand-deep px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand disabled:opacity-50';
 
 /** Report builder: pick a measure, grouping, range and filters; run it, save it, export the result as CSV. */
 export function ReportBuilderSection() {
@@ -76,7 +73,7 @@ export function ReportBuilderSection() {
   const [loadedId, setLoadedId] = useState<string | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const onError = (e: unknown) => setError(e instanceof ApiError ? e.message : t('failed'));
+  const onError = (e: unknown) => setError(apiErrorMessage(e, t('failed')));
 
   const effective = (): ReportDef => ({
     ...def,
@@ -141,7 +138,7 @@ export function ReportBuilderSection() {
         multiple
         data-testid={testId}
         size={Math.min(4, Math.max(2, opts.length))}
-        className={box}
+        className={denseInputClass}
         value={def.filters?.[key] ?? []}
         onChange={(e) =>
           setFilter(
@@ -203,7 +200,7 @@ export function ReportBuilderSection() {
           <select
             value={def.measure}
             onChange={(e) => setDef({ ...def, measure: e.target.value as Measure })}
-            className={box}
+            className={denseInputClass}
           >
             {(['spending', 'income', 'net'] as const).map((x) => (
               <option key={x} value={x}>
@@ -217,7 +214,7 @@ export function ReportBuilderSection() {
           <select
             value={def.groupBy}
             onChange={(e) => setDef({ ...def, groupBy: e.target.value as Grouping })}
-            className={box}
+            className={denseInputClass}
           >
             {(['category', 'month', 'payee', 'tag', 'account'] as const).map((g) => (
               <option key={g} value={g}>
@@ -231,7 +228,7 @@ export function ReportBuilderSection() {
           <select
             value={def.preset}
             onChange={(e) => setDef({ ...def, preset: e.target.value as Preset })}
-            className={box}
+            className={denseInputClass}
           >
             {(
               [
@@ -257,7 +254,7 @@ export function ReportBuilderSection() {
                 type="date"
                 value={customFrom}
                 onChange={(e) => setCustomFrom(e.target.value)}
-                className={box}
+                className={denseInputClass}
               />
             </label>
             <label>
@@ -266,7 +263,7 @@ export function ReportBuilderSection() {
                 type="date"
                 value={customTo}
                 onChange={(e) => setCustomTo(e.target.value)}
-                className={box}
+                className={denseInputClass}
               />
             </label>
           </>
@@ -276,7 +273,7 @@ export function ReportBuilderSection() {
           <select
             value={def.view}
             onChange={(e) => setDef({ ...def, view: e.target.value as 'table' | 'bar' })}
-            className={box}
+            className={denseInputClass}
           >
             <option value="table">{t('rbTable')}</option>
             <option value="bar">{t('rbBar')}</option>
@@ -298,7 +295,11 @@ export function ReportBuilderSection() {
         </div>
       </details>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-        <button className={btn} disabled={run.isPending} onClick={() => run.mutate(effective())}>
+        <button
+          className={smallButtonClass}
+          disabled={run.isPending}
+          onClick={() => run.mutate(effective())}
+        >
           {t('rbRun')}
         </button>
         <a
@@ -317,10 +318,10 @@ export function ReportBuilderSection() {
           placeholder={t('rbName')}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className={`${box} mt-0 w-44`}
+          className={`${denseInputClass} mt-0 w-44`}
         />
         <button
-          className={btn}
+          className={smallButtonClass}
           disabled={!name.trim() || save.isPending}
           onClick={() => save.mutate()}
         >
@@ -331,7 +332,7 @@ export function ReportBuilderSection() {
             aria-label={t('rbSaved')}
             value={loadedId ?? ''}
             onChange={(e) => (e.target.value ? loadSaved(e.target.value) : setLoadedId(null))}
-            className={`${box} mt-0 w-48`}
+            className={`${denseInputClass} mt-0 w-48`}
           >
             <option value="">{t('rbSaved')}</option>
             {saved.data!.map((s) => (

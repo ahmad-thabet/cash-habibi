@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, upload } from '../api';
+import { api, apiErrorMessage, upload } from '../api';
 import { formatMinor } from '../money';
 import { buttonClass, Field, inputClass } from './Field';
 import { useAccounts, useDigits } from './data';
@@ -70,7 +70,7 @@ export function ImportPage() {
     queryKey: ['imports'],
     queryFn: () => api<Batch[]>('GET', '/imports'),
   });
-  const onError = (e: unknown) => setError(e instanceof ApiError ? e.message : t('failed'));
+  const onError = (e: unknown) => setError(apiErrorMessage(e, t('failed')));
   const refresh = async () => {
     for (const k of [
       'imports',

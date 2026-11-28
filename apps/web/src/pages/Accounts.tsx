@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError } from '../api';
+import { api, apiErrorMessage } from '../api';
 import { formatMinor, parseMajor } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { useAccounts, useCurrencies, useDigits } from './data';
@@ -37,7 +37,7 @@ export function AccountsPage() {
       await qc.invalidateQueries({ queryKey: ['accounts'] });
       await qc.invalidateQueries({ queryKey: ['dashboard'] });
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('failed')),
+    onError: (e) => setError(apiErrorMessage(e, t('failed'))),
   });
   const archive = useMutation({
     mutationFn: (v: { id: string; isArchived: boolean }) =>

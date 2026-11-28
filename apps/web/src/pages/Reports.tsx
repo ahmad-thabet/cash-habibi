@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError } from '../api';
+import { api, apiErrorMessage } from '../api';
+import { denseInputClass, smallButtonClass } from './Field';
 import { formatMinor, parseMajor } from '../money';
 import { useAccounts, useCategories, useDigits } from './data';
 import { ReportBuilderSection } from './ReportBuilder';
@@ -87,10 +88,6 @@ interface Recon {
 
 const today = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
-const box =
-  'mt-1 block w-full rounded-lg border border-edge/60 bg-panel px-2 py-1.5 text-fg outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20';
-const btn =
-  'rounded-lg bg-brand-deep px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand disabled:opacity-50';
 
 export function ReportsPage() {
   const { t } = useTranslation();
@@ -150,7 +147,7 @@ export function ReportsPage() {
   const m = (v: string | null) => (v === null ? '—' : `${formatMinor(v, digits(cur))} ${cur}`);
   const catName = new Map((categories.data ?? []).map((c) => [c.id, c.name]));
 
-  const onError = (e: unknown) => setError(e instanceof ApiError ? e.message : t('failed'));
+  const onError = (e: unknown) => setError(apiErrorMessage(e, t('failed')));
   const refresh = async () => {
     setError(null);
     for (const k of ['rep-budgets', 'recon']) await qc.invalidateQueries({ queryKey: [k] });
@@ -226,12 +223,17 @@ export function ReportsPage() {
             type="date"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className={box}
+            className={denseInputClass}
           />
         </label>
         <label className="text-sm">
           {t('to')}
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={box} />
+          <input
+            type="date"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+            className={denseInputClass}
+          />
         </label>
       </div>
       {error && (
@@ -515,7 +517,7 @@ export function ReportsPage() {
         <form onSubmit={addBudget} className="mt-2 flex flex-wrap items-end gap-2 text-sm">
           <label>
             {t('category')}
-            <select name="categoryId" className={box} required>
+            <select name="categoryId" className={denseInputClass} required>
               {(categories.data ?? [])
                 .filter((c) => c.kind === 'expense')
                 .map((c) => (
@@ -527,7 +529,7 @@ export function ReportsPage() {
           </label>
           <label>
             {t('monthlyAmount')}
-            <input name="amount" inputMode="decimal" className={box} required />
+            <input name="amount" inputMode="decimal" className={denseInputClass} required />
           </label>
           <label>
             {t('currency')}
@@ -535,7 +537,7 @@ export function ReportsPage() {
               name="currency"
               defaultValue={cur}
               maxLength={3}
-              className={`${box} w-20`}
+              className={`${denseInputClass} w-20`}
               required
             />
           </label>
@@ -545,17 +547,17 @@ export function ReportsPage() {
               name="startsOn"
               type="date"
               defaultValue={`${today().slice(0, 7)}-01`}
-              className={box}
+              className={denseInputClass}
               required
             />
           </label>
           <label className="flex items-center gap-1">
             <input name="rollover" type="checkbox" /> {t('rolloverUnspent')}
           </label>
-          <button className={btn}>{t('addBudget')}</button>
+          <button className={smallButtonClass}>{t('addBudget')}</button>
           <button
             type="button"
-            className={btn}
+            className={smallButtonClass}
             onClick={async (e) => {
               const form = (e.target as HTMLElement).closest('form')!;
               const f = new FormData(form);
@@ -615,7 +617,7 @@ export function ReportsPage() {
         <form onSubmit={assert} className="mt-2 flex flex-wrap items-end gap-2 text-sm">
           <label>
             {t('account')}
-            <select name="accountId" className={box} required>
+            <select name="accountId" className={denseInputClass} required>
               {(accounts.data ?? [])
                 .filter((a) => a.valuationMode === 'transactions' && !a.isArchived)
                 .map((a) => (
@@ -627,13 +629,19 @@ export function ReportsPage() {
           </label>
           <label>
             {t('asOf')}
-            <input name="asOf" type="date" defaultValue={today()} className={box} required />
+            <input
+              name="asOf"
+              type="date"
+              defaultValue={today()}
+              className={denseInputClass}
+              required
+            />
           </label>
           <label>
             {t('statementBalance')}
-            <input name="balance" inputMode="decimal" className={box} required />
+            <input name="balance" inputMode="decimal" className={denseInputClass} required />
           </label>
-          <button className={btn}>{t('check')}</button>
+          <button className={smallButtonClass}>{t('check')}</button>
         </form>
       </section>
     </div>
