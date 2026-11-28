@@ -64,6 +64,13 @@
       "when": 1795876547872,
       "tag": "0008_broad_the_renegades",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795884286973,
+      "tag": "0009_import_rules",
+      "breakpoints": true
     }
   ]
 }
