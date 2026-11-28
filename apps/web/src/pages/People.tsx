@@ -33,6 +33,13 @@ interface Payoff {
   payoffDate: string | null;
   occurrencesNeeded: number | null;
 }
+interface TxItem {
+  id: string;
+  postedDate: string;
+  description: string | null;
+  amount: string;
+  currency: string;
+}
 
 const KINDS = [
   'lend',
@@ -56,6 +63,10 @@ function PersonDetail({ person, onError }: { person: Person; onError: (e: unknow
   const payoff = useQuery({
     queryKey: ['people-payoff', person.id],
     queryFn: () => api<Payoff[]>('GET', `/people/${person.id}/payoff`),
+  });
+  const txns = useQuery({
+    queryKey: ['transactions', 'recent'],
+    queryFn: () => api<{ items: TxItem[] }>('GET', '/transactions?limit=50'),
   });
   const refresh = async () => {
     await qc.invalidateQueries({ queryKey: ['people-entries', person.id] });
@@ -87,6 +98,7 @@ function PersonDetail({ person, onError }: { person: Person; onError: (e: unknow
         currency,
         date: f.get('date'),
         notes: String(f.get('notes') ?? '') || null,
+        transactionId: String(f.get('transactionId') ?? '') || null,
       },
     });
     e.currentTarget.reset();
@@ -124,6 +136,18 @@ function PersonDetail({ person, onError }: { person: Person; onError: (e: unknow
           defaultValue={new Date().toISOString().slice(0, 10)}
         />
         <Field label={t('notes')} name="notes" />
+        <label className="block text-sm font-medium text-sub sm:col-span-2">
+          {t('linkTransaction')}
+          <select name="transactionId" className={inputClass} defaultValue="">
+            <option value="">{t('noLink')}</option>
+            {(txns.data?.items ?? []).map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.postedDate} · {x.description ?? t('transaction')} ·{' '}
+                {formatMinor(x.amount, digits(x.currency))} {x.currency}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="sm:col-span-2 lg:col-span-5">
           <button className={buttonClass} disabled={mut.isPending}>
             {t('addEntry')}
@@ -163,6 +187,7 @@ function PersonDetail({ person, onError }: { person: Person; onError: (e: unknow
               <span className="text-faint">
                 {e.date}
                 {e.notes ? ` · ${e.notes}` : ''}
+                {e.transactionId ? ` · ${t('linkedTx')}` : ''}
               </span>
             </span>
             <button
@@ -186,6 +211,7 @@ export function PeoplePage() {
   const digits = useDigits();
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const people = useQuery({ queryKey: ['people'], queryFn: () => api<Person[]>('GET', '/people') });
   const balances = useQuery({
     queryKey: ['people-balances'],
@@ -207,6 +233,16 @@ export function PeoplePage() {
   const remove = useMutation({
     mutationFn: (id: string) => api('DELETE', `/people/${id}`),
     onSuccess: refresh,
+    onError,
+  });
+  const rename = useMutation({
+    mutationFn: (v: { id: string; name: string }) =>
+      api('PATCH', `/people/${v.id}`, { name: v.name }),
+    onSuccess: async () => {
+      setRenaming(null);
+      setError(null);
+      await refresh();
+    },
     onError,
   });
 
@@ -249,15 +285,45 @@ export function PeoplePage() {
         {(people.data ?? []).map((p) => (
           <li key={p.id} className={panelClass}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                className="text-start font-medium text-fg"
-                onClick={() => setOpen(open === p.id ? null : p.id)}
-              >
-                {p.name}
-                {p.notes ? (
-                  <span className="ms-2 text-sm font-normal text-faint">{p.notes}</span>
-                ) : null}
-              </button>
+              {renaming === p.id ? (
+                <form
+                  className="flex items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const name = String(new FormData(e.currentTarget).get('name') ?? '').trim();
+                    if (name) rename.mutate({ id: p.id, name });
+                  }}
+                >
+                  <input
+                    name="name"
+                    defaultValue={p.name}
+                    required
+                    maxLength={200}
+                    className={inputClass}
+                    aria-label={t('name')}
+                  />
+                  <button className={ghostButtonClass} disabled={rename.isPending}>
+                    {t('save')}
+                  </button>
+                  <button
+                    type="button"
+                    className={ghostButtonClass}
+                    onClick={() => setRenaming(null)}
+                  >
+                    {t('cancel')}
+                  </button>
+                </form>
+              ) : (
+                <button
+                  className="text-start font-medium text-fg"
+                  onClick={() => setOpen(open === p.id ? null : p.id)}
+                >
+                  {p.name}
+                  {p.notes ? (
+                    <span className="ms-2 text-sm font-normal text-faint">{p.notes}</span>
+                  ) : null}
+                </button>
+              )}
               <span className="flex items-center gap-2">
                 {balancesOf(p.id).length === 0 ? (
                   <span className="text-sm text-faint">{t('settledUp')}</span>
@@ -282,6 +348,9 @@ export function PeoplePage() {
                     );
                   })
                 )}
+                <button className={ghostButtonClass} onClick={() => setRenaming(p.id)}>
+                  {t('rename')}
+                </button>
                 <button
                   className={ghostButtonClass}
                   onClick={() => {

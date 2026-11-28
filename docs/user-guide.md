@@ -44,7 +44,7 @@ Build your own report at the top of the Reports page: pick a measure (spending, 
 
 ## People ledger
 
-The People page tracks money between you and the people in your life, separate from your accounts. Add a person, then record entries: "You lent" and "You borrowed" open a debt, "You repaid" and "They repaid" settle one, and gifts are kept for the record without moving any balance. Each person shows a running balance per currency: green means they owe you, red means you owe them. Entries can optionally be linked to a transaction via the API. Deleting a person removes their history.
+The People page tracks money between you and the people in your life, separate from your accounts. Add a person, then record entries: "You lent" and "You borrowed" open a debt, "You repaid" and "They repaid" settle one, and gifts are kept for the record without moving any balance. Each person shows a running balance per currency: green means they owe you, red means you owe them. Rename a person in place from the People page. The add-entry form's optional "Link transaction" picker ties an entry to one of your recent transactions, and linked entries are marked as linked. Deleting a person removes their history.
 
 Repayment schedules: when you add or edit a scheduled payment you can tie it to a person. Every time one of its occurrences is settled (marked paid or matched to a transaction), a repayment entry is posted to that person's ledger automatically - "You repaid" for expenses, "They repaid" for income. Unlinking the occurrence removes the entry again. Open a person to see the payoff projection: given what is still owed and the active schedule, the estimated date the balance reaches zero and how many payments that takes.
 
