@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addAccount, addDays, login, today, openManage } from './helpers';
+import { addAccount, addDays, login, today, clickAndWaitPost, openHistory, openManage } from './helpers';
 
 // M3 acceptance: pay, link existing and skip on occurrences of a monthly rule.
 test.describe('scheduled payments: pay, link, skip', () => {
@@ -17,7 +17,8 @@ test.describe('scheduled payments: pay, link, skip', () => {
     await page.getByLabel('Account').selectOption({ label: 'Gym Bank (JOD)' });
     await page.getByLabel('Repeats').selectOption('monthly');
     await page.getByLabel('First due date').fill(addDays(today(), 3));
-    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await clickAndWaitPost(page, page.getByRole('button', { name: 'Add', exact: true }), '/api/v1/scheduled-payments');
+    await openHistory(page);
 
     const upcoming = page.locator('section', { hasText: 'Upcoming, next 30 days' });
     const occ = upcoming.getByRole('listitem').filter({ hasText: 'Gym' }).first();
@@ -45,7 +46,8 @@ test.describe('scheduled payments: pay, link, skip', () => {
     await txForm.getByLabel('Amount').fill('20');
     await txForm.getByLabel('Date').fill(due);
     await txForm.getByLabel('Description').fill('Phone');
-    await txForm.getByRole('button', { name: 'Add transaction' }).click();
+    await clickAndWaitPost(page, txForm.getByRole('button', { name: 'Add transaction' }), '/api/v1/transactions');
+    await openHistory(page);
     await expect(page.getByRole('listitem').filter({ hasText: 'Phone' })).toBeVisible();
 
     await page.goto('/scheduled');
@@ -82,7 +84,8 @@ test.describe('scheduled payments: pay, link, skip', () => {
     await page.getByLabel('Account').selectOption({ label: 'Mag Bank (JOD)' });
     await page.getByLabel('Repeats').selectOption('monthly');
     await page.getByLabel('First due date').fill(addDays(today(), 5));
-    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await clickAndWaitPost(page, page.getByRole('button', { name: 'Add', exact: true }), '/api/v1/scheduled-payments');
+    await openHistory(page);
 
     page.once('dialog', (d) => d.accept('Not reading it this month'));
     const upcoming = page.locator('section', { hasText: 'Upcoming, next 30 days' });

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addAccount, apiWrite, login, today, openManage } from './helpers';
+import { addAccount, apiWrite, login, today, clickAndWaitPost, openHistory, openManage } from './helpers';
 
 // Settings (language/RTL, providers) and the transfer + reports flows.
 test.describe('settings, transfers and reports', () => {
@@ -48,7 +48,8 @@ test.describe('settings, transfers and reports', () => {
     await form.getByLabel('Fee (optional)').fill('1');
     await form.getByLabel('Date').fill(today());
     await form.getByLabel('Description').fill('Move test');
-    await form.getByRole('button', { name: 'Add transfer' }).click();
+    await clickAndWaitPost(page, form.getByRole('button', { name: 'Add transfer' }), '/api/v1/transfers');
+    await openHistory(page);
     await expect(page.getByRole('listitem').filter({ hasText: 'Move test' }).first()).toBeVisible();
 
     await page.goto('/accounts');

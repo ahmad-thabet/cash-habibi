@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiWrite, login, today } from './helpers';
+import { apiWrite, clickAndWaitPost, login, openHistory, openManage, today } from './helpers';
 
 // Scheduled repayment tied to a person: settling the occurrence posts to their ledger.
 test.describe('scheduled repayments to a person', () => {
@@ -43,7 +43,7 @@ test.describe('scheduled repayments to a person', () => {
     await form
       .getByLabel('Repayment schedule with a person (optional)')
       .selectOption({ label: personName });
-    await form.getByRole('button', { name: 'Add', exact: true }).click();
+    await clickAndWaitPost(page, form.getByRole('button', { name: 'Add', exact: true }), '/api/v1/scheduled-payments');
 
     const ruleRow = page.locator('li', { hasText: ruleName });
     await expect(ruleRow.getByText(personName)).toBeVisible();
