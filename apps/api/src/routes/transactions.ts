@@ -34,6 +34,8 @@ const txOut = z.object({
   accountId: z.string(),
   currency: z.string(),
   amount: z.string(),
+  foreignAmount: z.string().nullable(),
+  foreignCurrency: z.string().nullable(),
   postedDate: z.string(),
   kind: z.string(),
   status: z.string(),

@@ -24,8 +24,10 @@ import {
   transactionTags,
   transactions,
 } from '../db/schema.js';
+import { convert, FxRateNotFoundError, money } from '@ledger/core';
 import { appCrypto } from './crypto.js';
 import { HttpError } from '../problem.js';
+import { loadRates } from './reports.js';
 import { dedupeHash } from './hash.js';
 import { autoMatchTransaction } from './scheduled.js';
 
@@ -68,6 +70,9 @@ export interface TemplatePreviewRow extends PreviewRow {
   accountId: string | null;
   accountName: string | null;
   currency: string | null;
+  /** Set when the row's currency differed from the account's and the amount was converted. */
+  foreignAmount?: string | null;
+  foreignCurrency?: string | null;
   category: string | null;
   payee: string | null;
   notes: string | null;
@@ -367,6 +372,8 @@ export async function previewTemplateImport(
     accountId: null,
     accountName: r.account || null,
     currency: r.currency,
+    foreignAmount: null,
+    foreignCurrency: null,
     category: r.category,
     payee: r.payee,
     notes: r.notes,
@@ -384,6 +391,9 @@ export async function previewTemplateImport(
   const tagRows = await db.select().from(tags).where(eq(tags.userId, userId));
   const tagByName = new Map(tagRows.map((t) => [t.name.trim().toLowerCase(), t]));
 
+  // Currency mismatches convert at the row date's rate instead of rejecting (#63).
+  const rateTable = await loadRates(db);
+
   // Unknown names collect into creation lists, keeping the casing of their first occurrence.
   const catCreates = new Map<string, { name: string; kind: 'expense' | 'income' }>();
   const payeeCreates = new Map<string, string>();
@@ -396,11 +406,21 @@ export async function previewTemplateImport(
     if (acc.isArchived) return asError(r, `Account "${acc.name}" is archived`);
     if (acc.valuationMode === 'manual')
       return asError(r, `Account "${acc.name}" does not accept transactions`);
-    if (r.currency !== acc.currency)
-      return asError(
-        r,
-        `Currency ${r.currency ?? ''} does not match account "${acc.name}" (${acc.currency})`,
-      );
+    if (r.currency !== acc.currency) {
+      try {
+        const c = convert(money(BigInt(r.amount!), r.currency!), acc.currency, r.postedDate!, rateTable);
+        r.foreignAmount = r.amount;
+        r.foreignCurrency = r.currency;
+        r.amount = c.result.amount.toString();
+      } catch (e) {
+        if (e instanceof FxRateNotFoundError)
+          return asError(
+            r,
+            `No exchange rate for ${e.currency} on or before ${r.postedDate} to convert into ${acc.currency}`,
+          );
+        throw e;
+      }
+    }
     if (r.postedDate! < acc.openingDate)
       return asError(r, `Before the opening date of account "${acc.name}" (${acc.openingDate})`);
     r.accountId = acc.id;
@@ -542,6 +562,8 @@ async function commitTemplateImport(
           currency: acc.currency,
           amount: BigInt(r.amount!),
           postedDate: r.postedDate!,
+          foreignAmount: r.foreignAmount ? BigInt(r.foreignAmount) : null,
+          foreignCurrency: r.foreignCurrency ?? null,
           kind: 'standard',
           status: 'cleared',
           payeeId: r.payee ? (payeeIds.get(r.payee.toLowerCase()) ?? null) : null,
