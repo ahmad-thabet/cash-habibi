@@ -9,6 +9,7 @@ section matching the new tag into the GitHub release notes.
 - Categories: unsafe casts in the taxonomy helpers replaced with a type guard; subcategory kind logic simplified, no behavior change (#78)
 - Investments: portfolio allocation by instrument type and currency in the base currency, on the Investments and Reports pages (#73)
 - Import: categorization rules applied in preview and commit, with rule CRUD; gated behind IMPORT_RULES_ENABLED (#76)
+- Tests: test databases are dropped at teardown and by a stale-t_* janitor at suite start; Neon no longer fills up (#85)
 
 ## v1.5.0
 
