@@ -271,7 +271,7 @@ const ar = {
   invTitle: 'الاستثمارات',
   refreshPrices: 'تحديث الأسعار',
   missingRatesList: 'أسعار صرف مفقودة: {{list}}. القيم التي تحتاجها غير معروضة.',
-  allocTitle: 'توزيع المحفظة{{currency}}',
+  allocTitle: 'توزيع المحفظة',
   allocByType: 'حسب نوع الأداة',
   allocByCurrency: 'حسب العملة',
   allocEmpty: 'لا يوجد شيء للتوزيع بعد: لا مراكز مفتوحة مسعّرة.',
