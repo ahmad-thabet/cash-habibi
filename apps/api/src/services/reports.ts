@@ -2,6 +2,7 @@ import { and, asc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import {
   addDays,
+  addMonths,
   budgetStatus,
   convert,
   defaultCurrencies,
@@ -452,6 +453,42 @@ async function spendingLines(db: Conn, userId: string, from: string, to: string)
     categoryId: x.category_id,
     payeeId: x.payee_id,
   }));
+}
+
+/**
+ * Suggested monthly budget per (expense category, currency): average spend over the last
+ * `months` complete months, rounded up to a whole major unit. Categories the user already
+ * budgets in that currency are omitted.
+ */
+export async function suggestBudgets(db: Conn, userId: string, months: number, today: string) {
+  const endMonth = monthStart(today);
+  const from = addMonths(endMonth, -months);
+  const to = addDays(endMonth, -1);
+  const cats = await db.select().from(categories).where(eq(categories.userId, userId));
+  const kind = new Map(cats.map((c) => [c.id, c.kind]));
+  const existing = new Set(
+    (await listBudgets(db, userId)).map((b) => `${b.categoryId}|${b.currency}`),
+  );
+  const minorOf = new Map((await db.select().from(currencies)).map((c) => [c.code, c.minorUnit]));
+  const sums = new Map<string, bigint>();
+  for (const l of await spendingLines(db, userId, from, to)) {
+    if (!l.categoryId || kind.get(l.categoryId) !== 'expense') continue;
+    const sp = spendOf(l, kind);
+    if (sp === null || sp <= 0n) continue;
+    const key = `${l.categoryId}|${l.currency}`;
+    sums.set(key, (sums.get(key) ?? 0n) + sp);
+  }
+  const out = [];
+  for (const [key, total] of sums) {
+    if (existing.has(key)) continue;
+    const [categoryId, currency] = key.split('|') as [string, string];
+    const unit = 10n ** BigInt(minorOf.get(currency) ?? 2);
+    const avg = total / BigInt(months);
+    if (avg === 0n) continue;
+    const amount = ((avg + unit - 1n) / unit) * unit;
+    out.push({ categoryId, currency, amount: amount.toString() });
+  }
+  return out.sort((a, b) => a.categoryId.localeCompare(b.categoryId));
 }
 
 /** Spending = -amount for lines in expense categories (refunds reduce it) and for uncategorized outflows. */

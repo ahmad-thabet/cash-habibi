@@ -23,6 +23,7 @@ export interface Category {
   name: string;
   kind: string;
   parentId: string | null;
+  isArchived: boolean;
 }
 export interface Tx {
   id: string;

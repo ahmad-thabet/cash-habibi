@@ -553,6 +553,32 @@ export function ReportsPage() {
             <input name="rollover" type="checkbox" /> {t('rolloverUnspent')}
           </label>
           <button className={btn}>{t('addBudget')}</button>
+          <button
+            type="button"
+            className={btn}
+            onClick={async (e) => {
+              const form = (e.target as HTMLElement).closest('form')!;
+              const f = new FormData(form);
+              const list = await api<{ categoryId: string; currency: string; amount: string }[]>(
+                'GET',
+                '/budgets/suggestions',
+              );
+              const hit = list.find(
+                (x) =>
+                  x.categoryId === String(f.get('categoryId')) &&
+                  x.currency === String(f.get('currency')).toUpperCase(),
+              );
+              if (!hit) return setError(t('noSuggestion'));
+              const d = digits(hit.currency);
+              const u = 10n ** BigInt(d);
+              const n = BigInt(hit.amount);
+              const input = form.elements.namedItem('amount') as HTMLInputElement;
+              input.value = d ? `${n / u}.${(n % u).toString().padStart(d, '0')}` : `${n}`;
+              setError(null);
+            }}
+          >
+            {t('suggest')}
+          </button>
         </form>
       </section>
 
