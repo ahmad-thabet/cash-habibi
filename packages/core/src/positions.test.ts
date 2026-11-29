@@ -237,3 +237,58 @@ describe('openLots', () => {
     expect(lots).toEqual([{ index: 1, date: '2024-02-01', quantity: q(5), cost: 1000n }]);
   });
 });
+
+describe('splits under every method (fictional DEMOB, #121)', () => {
+  const q = (n: string) => parseQty(n);
+  const buys: InvestmentEvent[] = [
+    { type: 'buy', tradeDate: '2024-01-01', quantity: q('10'), grossAmount: 1000n },
+    { type: 'buy', tradeDate: '2024-02-01', quantity: q('10'), grossAmount: 3000n },
+  ];
+  for (const method of ['average', 'fifo', 'specific'] as const) {
+    it(`2 for 1 keeps total cost and doubles units (${method})`, () => {
+      const p = computePosition(
+        [...buys, { type: 'split', tradeDate: '2024-03-01', splitRatio: q('2') }],
+        undefined,
+        method,
+      );
+      expect(p.quantity).toBe(q('40'));
+      expect(p.costBasis).toBe(4000n);
+    });
+    it(`1 for 10 reverse split keeps total cost and keeps the fraction (${method})`, () => {
+      const p = computePosition(
+        [...buys, { type: 'split', tradeDate: '2024-03-01', splitRatio: q('0.1') }],
+        undefined,
+        method,
+      );
+      expect(p.quantity).toBe(q('2'));
+      expect(p.costBasis).toBe(4000n);
+      const odd = computePosition(
+        [
+          { type: 'buy', tradeDate: '2024-01-01', quantity: q('15'), grossAmount: 1500n },
+          { type: 'split', tradeDate: '2024-03-01', splitRatio: q('0.1') },
+        ],
+        undefined,
+        method,
+      );
+      expect(odd.quantity).toBe(q('1.5'));
+      expect(odd.costBasis).toBe(1500n);
+    });
+  }
+  it('a split after a partial sell scales only what is left (fifo)', () => {
+    const p = computePosition(
+      [
+        ...buys,
+        { type: 'sell', tradeDate: '2024-02-15', quantity: q('5'), grossAmount: 900n },
+        { type: 'split', tradeDate: '2024-03-01', splitRatio: q('2') },
+        { type: 'sell', tradeDate: '2024-04-01', quantity: q('10'), grossAmount: 2000n },
+      ],
+      undefined,
+      'fifo',
+    );
+    // 5 sold from lot 1 (cost 500). Left: 5 units (500) + 10 units (3000) -> split 10 and 20. Selling 10 takes the
+    // whole first lot (cost 500).
+    expect(p.realizedPnl).toBe(900n - 500n + (2000n - 500n));
+    expect(p.quantity).toBe(q('20'));
+    expect(p.costBasis).toBe(3000n);
+  });
+});

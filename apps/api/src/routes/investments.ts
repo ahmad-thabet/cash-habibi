@@ -18,6 +18,7 @@ import {
   computePositions,
   getCostBasisConfig,
   listLots,
+  previewSplit,
   saveCostBasisConfig,
   setLotAllocations,
   createEvent,
@@ -489,5 +490,23 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
       );
       return eventDto(e);
     },
+  );
+  r.post(
+    '/investments/split-preview',
+    {
+      schema: {
+        tags,
+        security: sessionSecurity,
+        body: z
+          .object({
+            accountId: uuidStr,
+            instrumentId: uuidStr,
+            tradeDate: dateStr,
+            splitRatio: decimal,
+          })
+          .strict(),
+      },
+    },
+    async (req) => previewSplit(db, requireUser(req).id, req.body),
   );
 };

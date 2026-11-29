@@ -5,6 +5,8 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.9.0
 
+- Investments: adding a stock split now shows the units before and after and asks you to confirm, notes saved prices that may already be split-adjusted, and keeps lots and total cost correct under every cost basis method (#121)
+
 - Webhooks: signed outgoing webhooks for new transactions, committed imports, scheduled payments due and budget alerts, with a delivery log, retries, automatic switch-off after repeated failures and a test button. Opt-in, off until you add one (#112)
 
 - Security: two-factor secrets, notification settings and import mappings are now encrypted with a per-user key derived from ENCRYPTION_KEY. Existing values keep working and are upgraded when next saved (ADR 0023)

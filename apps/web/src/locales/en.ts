@@ -216,6 +216,15 @@ const en = {
   incomeUncategorized: 'Uncategorized',
   incomeSavingsNote:
     'Savings rate is net divided by income, shown as a dash when income is zero. Transfers between your accounts are excluded, investment buys and sells are not expenses, and refunds reduce expenses. Dividends are net of fees.',
+  splitNeedsRatio:
+    'Enter the split ratio (for example 2 for a 2 for 1 split, 0.1 for a 1 for 10 reverse split)',
+  splitPreviewTitle: 'Review this split',
+  splitPreviewUnits: 'Units held change from {{before}} to {{after}}.',
+  splitPreviewCostSame:
+    'Total cost stays the same, so cost per unit adjusts. Your earlier buys and sells are not edited. A reverse split can leave a fraction of a unit; record any cash paid in lieu as a normal sell.',
+  splitPriceNotice:
+    'Saved prices exist from before this date. Some price providers already adjust old prices for splits, so check those saved prices to avoid adjusting twice.',
+  splitConfirm: 'Add this split',
   hooksTitle: 'Webhooks',
   hooksNote:
     'Tell your other tools when something happens. Nothing is sent until you add a webhook. Each delivery is signed and carries only IDs, amounts in minor units and currency.',
