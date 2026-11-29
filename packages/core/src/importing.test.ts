@@ -198,10 +198,14 @@ describe('parseLedgerTemplate', () => {
 import { parseQif, parseCamt053 } from './importing.js';
 
 describe('parseQif', () => {
-  const qif = '!Type:Bank\nD03/04/2026\nT-12.50\nPDemo Shop\nMlunch\n^\nD15/04/2026\nT1,000.00\nPSalary\n^\nDbad\nT1\n^\nD01/02/2026\n^\n';
+  const qif =
+    '!Type:Bank\nD03/04/2026\nT-12.50\nPDemo Shop\nMlunch\n^\nD15/04/2026\nT1,000.00\nPSalary\n^\nDbad\nT1\n^\nD01/02/2026\n^\n';
   it('uses the chosen date order and reports bad rows', () => {
     const dmy = parseQif(qif, 'dmy');
-    expect(dmy.rows.map((r) => [r.date, r.amount])).toEqual([['2026-04-03', '-12.50'], ['2026-04-15', '1000.00']]);
+    expect(dmy.rows.map((r) => [r.date, r.amount])).toEqual([
+      ['2026-04-03', '-12.50'],
+      ['2026-04-15', '1000.00'],
+    ]);
     expect(dmy.errors).toHaveLength(2);
     expect(parseQif(qif, 'mdy').rows[0]!.date).toBe('2026-03-04');
     expect(parseQif(qif, 'mdy').errors.length).toBe(3);
@@ -220,7 +224,10 @@ describe('parseCamt053', () => {
 </Stmt></BkToCstmrStmt></Document>`;
   it('maps indicators, booking date and balance', () => {
     const r = parseCamt053(xml);
-    expect(r.rows.map((x) => [x.date, x.amount])).toEqual([['2026-05-02', '-10.00'], ['2026-05-04', '5.00']]);
+    expect(r.rows.map((x) => [x.date, x.amount])).toEqual([
+      ['2026-05-02', '-10.00'],
+      ['2026-05-04', '5.00'],
+    ]);
     expect(r.rows[0]!.name).toBe('Demo & Co');
     expect(r.errors).toHaveLength(1);
     expect(r.currency).toBe('EUR');
