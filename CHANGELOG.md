@@ -5,6 +5,8 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.9.0
 
+- API: personal access tokens (prefix `ldg_pat_`, read or read-write, optional expiry, shown once, stored hashed, last-used time, revoke any time). Bearer auth on `/api/v1` sees only the owner's data, cannot manage users, tokens, SSO, backups or shared FX, stops at once for a deactivated user, and is rate limited per token (`TOKEN_RATE_LIMIT_MAX`). OpenAPI documents bearer auth (#111)
+
 - SSO: sign in with any OpenID Connect provider (authorization code with PKCE, state and nonce; ID token signature, issuer, audience, expiry and nonce checked). Off unless SSO_ENABLED=true. Accounts link by issuer plus subject, never by email alone; first sign-in matches a verified email or auto-provisions a member (admin can turn that off, or limit by email domain). Admin settings with an encrypted client secret, "Disable local login" with lockout protection and a LOCAL_LOGIN_FORCE break-glass variable (#110)
 
 - Users: multi-user accounts with admin and member roles. Admins invite people with single-use, expiring links (stored hashed), deactivate and reactivate users (sessions revoked, data kept), and see an action list. The last active admin cannot be removed. Each user's ledger is separate; backups, restore and manual FX rates are admin only (#109)

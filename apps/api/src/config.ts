@@ -53,6 +53,8 @@ const schema = z
     SSO_ENABLED: bool.default(false),
     // Break-glass (#110): true re-enables local password login even if an admin switched it off, without database access.
     LOCAL_LOGIN_FORCE: bool.default(false),
+    // #111: requests per minute allowed for each personal access token.
+    TOKEN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
     WEB_DIST: z.string().optional(),
   })
   .superRefine((v, ctx) => {

@@ -725,6 +725,25 @@ const en = {
   ssoErrNo_account: 'There is no account for this identity. Ask an administrator for an invite.',
   ssoErrDisabled: 'This account is deactivated.',
   ssoErrIdentity_conflict: 'This account is already linked to a different identity.',
+  tokensTitle: 'Access tokens',
+  tokensNote:
+    'Let scripts and home automation call the API with a token instead of your password. A token only sees your own data and can never manage users, tokens, single sign-on or backups.',
+  tokenNever: 'never',
+  tokenScopeRead: 'read only',
+  tokenScopeWrite: 'read and write',
+  tokenLastUsed: 'last used',
+  tokenExpires: 'expires',
+  tokenRevoked: 'revoked',
+  tokenRevoke: 'Revoke',
+  tokenRevokeAria: 'Revoke token {{name}}',
+  tokenName: 'Token name',
+  tokenScope: 'Access',
+  tokenDays: 'Expires after (days, optional)',
+  tokenCreate: 'Create token',
+  tokenShownOnce: 'Copy this token now. It is shown only once.',
+  tokenValue: 'Token',
+  tokenCopy: 'Copy',
+  tokenCopied: 'Copied',
 } as const;
 
 export default en;

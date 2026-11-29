@@ -1691,3 +1691,35 @@ export const authSettings = pgTable(
   },
   () => [check('auth_settings_single_row', sql`id = 1`)],
 );
+
+/** #111: personal access tokens. Only the sha256 of the token is stored; `prefix` is the first characters, for the list. */
+export const accessTokens = pgTable(
+  'access_tokens',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    name: text().notNull(),
+    tokenHash: text('token_hash').notNull(),
+    prefix: text().notNull(),
+    scope: text().default('read').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true, mode: 'string' }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'string' }),
+  },
+  (table) => [
+    unique('access_tokens_token_hash_key').on(table.tokenHash),
+    index('access_tokens_user_idx').on(table.userId),
+    check('access_tokens_scope_check', sql`scope = ANY (ARRAY['read'::text, 'write'::text])`),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'access_tokens_user_id_fkey',
+    }).onDelete('cascade'),
+  ],
+);

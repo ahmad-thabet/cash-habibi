@@ -39,6 +39,7 @@ import { taxonomyRoutes } from './routes/taxonomy.js';
 import { transactionRoutes } from './routes/transactions.js';
 import { authRoutes } from './routes/auth.js';
 import { ssoRoutes } from './routes/sso.js';
+import { accessTokenRoutes } from './routes/accessTokens.js';
 import { healthRoutes } from './routes/health.js';
 import { AuthError } from './services/auth.js';
 
@@ -70,7 +71,15 @@ export async function buildApp({
     openapi: {
       info: { title: 'ledger API', version: '0.0.0' },
       components: {
-        securitySchemes: { session: { type: 'apiKey', in: 'cookie', name: 'ledger_sid' } },
+        securitySchemes: {
+          session: { type: 'apiKey', in: 'cookie', name: 'ledger_sid' },
+          // #111: personal access tokens (Settings > Access tokens). Read or read-write scope; cannot manage users, tokens, SSO, backups or shared FX.
+          bearer: {
+            type: 'http',
+            scheme: 'bearer',
+            description: 'Personal access token starting with ldg_pat_',
+          },
+        },
       },
     },
     transform: jsonSchemaTransform,
@@ -140,10 +149,11 @@ export async function buildApp({
     }
   });
 
-  await app.register(sessionPlugin, { database });
+  await app.register(sessionPlugin, { database, config });
   await app.register(healthRoutes, { database });
   await app.register(authRoutes, { prefix: '/api/v1', config, database });
   await app.register(ssoRoutes, { prefix: '/api/v1', config, database });
+  await app.register(accessTokenRoutes, { prefix: '/api/v1', database });
   for (const plugin of [
     accountRoutes,
     taxonomyRoutes,
