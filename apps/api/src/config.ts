@@ -44,6 +44,8 @@ const schema = z
     // v1.7.0: budget threshold alerts (#96). Kill-switch: on by default, but nothing fires until a user opts in.
     BUDGET_ALERTS_ENABLED: bool.default(true),
     // M9: cadence of the scheduled refresh jobs, in hours. 0 means every hourly tick.
+    // #117: months of activity log to keep. 0 keeps everything.
+    ACTIVITY_RETENTION_MONTHS: z.coerce.number().int().min(0).max(120).default(12),
     FX_REFRESH_INTERVAL_HOURS: z.coerce.number().min(0).default(24),
     PRICE_REFRESH_INTERVAL_HOURS: z.coerce.number().min(0).default(24),
     TZ_DEFAULT: z.string().default('Asia/Amman'),

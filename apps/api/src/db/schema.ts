@@ -1906,3 +1906,44 @@ export const securityEvents = pgTable(
     ),
   ],
 );
+
+/**
+ * #117: activity log. Rows are written by database triggers in the same transaction as the change, so the log can
+ * never disagree with the data. Only changed columns are kept. Derived history: dropping it is safe.
+ */
+export const activityLog = pgTable(
+  'activity_log',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    entityType: text('entity_type').notNull(),
+    entityId: uuid('entity_id').notNull(),
+    action: text().notNull(),
+    /** 'user' or 'import'. Bulk edits, tokens and jobs are not told apart yet. */
+    actor: text().default('user').notNull(),
+    /** The import batch for actor 'import'. */
+    actorRef: uuid('actor_ref'),
+    before: jsonb(),
+    after: jsonb(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'activity_log_user_id_fkey',
+    }).onDelete('cascade'),
+    index('activity_log_user_created_idx').on(table.userId, table.createdAt),
+    index('activity_log_created_idx').on(table.createdAt),
+    check(
+      'activity_log_action_check',
+      sql`action = ANY (ARRAY['create'::text, 'update'::text, 'delete'::text])`,
+    ),
+    check('activity_log_actor_check', sql`actor = ANY (ARRAY['user'::text, 'import'::text])`),
+  ],
+);

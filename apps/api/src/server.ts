@@ -6,6 +6,7 @@ import { seedReferenceData } from './db/seed.js';
 import { runSnapshots } from './services/reports.js';
 import { runReminders } from './services/notifications.js';
 import { runBudgetAlerts } from './services/budgetAlerts.js';
+import { pruneActivity } from './services/activity.js';
 import { runFxRefreshJob, runPriceRefreshJob } from './services/jobs.js';
 import { runGeneration } from './services/scheduled.js';
 import { runBackupJob } from './services/backup.js';
@@ -46,8 +47,19 @@ export async function start(): Promise<void> {
     runBackupJob(database.db, config).catch((err: unknown) =>
       app.log.error({ err }, 'scheduled backup failed'),
     );
+  const prune = () =>
+    pruneActivity(database.db, config.ACTIVITY_RETENTION_MONTHS).catch((err: unknown) =>
+      app.log.error({ err }, 'activity prune failed'),
+    );
   const tick = () =>
-    void generate().then(snapshot).then(remind).then(alerts).then(fx).then(price).then(backup);
+    void generate()
+      .then(snapshot)
+      .then(remind)
+      .then(alerts)
+      .then(fx)
+      .then(price)
+      .then(backup)
+      .then(prune);
   tick();
   const timer = setInterval(tick, 60 * 60 * 1000);
   const stop = async () => {
