@@ -15,6 +15,7 @@ import {
 import { BackupsSettings } from './Backups';
 import { AccessTokensSettings } from './AccessTokens';
 import { SecuritySettings } from './Security';
+import { Collapsible } from './Collapsible';
 import { TabList } from './TabList';
 import { WebhooksSettings } from './Webhooks';
 import { SsoSettings } from './Sso';
@@ -80,8 +81,7 @@ function CurrencySettings() {
   const codes = selected.data?.codes ?? [];
   const addable = (all.data ?? []).filter((c) => !codes.includes(c.code));
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('settingsCurrencies')}</h2>
+    <Collapsible id="settings.settingsCurrencies" title={t('settingsCurrencies')}>
       <p className="text-sm text-faint">{t('settingsCurrenciesHelp')}</p>
       {codes.length === 0 ? (
         <p className="text-sm text-faint">{t('settingsCurrenciesAllShown')}</p>
@@ -128,7 +128,7 @@ function CurrencySettings() {
           {error}
         </p>
       )}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -148,8 +148,7 @@ function Providers() {
       api<{ updated: Record<string, string>; missing: string[] }>('POST', '/fx/refresh', {}),
   });
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('dataProviders')}</h2>
+    <Collapsible id="settings.dataProviders" title={t('dataProviders')}>
       <p className="text-sm text-faint">{t('providersHelp')}</p>
       {PROVIDERS.map((k) => (
         <label key={k} className="flex items-center gap-2 text-sm">
@@ -183,7 +182,7 @@ function Providers() {
           {msg(refresh.error)}
         </p>
       ) : null}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -224,8 +223,7 @@ function TwoFactor({ user }: { user: User & { totpEnabled?: boolean } }) {
     onError: (e) => setError(msg(e)),
   });
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('twoFactor')}</h2>
+    <Collapsible id="settings.twoFactor" title={t('twoFactor')}>
       {codes ? (
         <div>
           <p className="text-sm">{t('saveRecovery')}</p>
@@ -300,7 +298,7 @@ function TwoFactor({ user }: { user: User & { totpEnabled?: boolean } }) {
           {error}
         </p>
       ) : null}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -359,8 +357,7 @@ function Channels() {
     email: ['to'],
   };
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('reminders')}</h2>
+    <Collapsible id="settings.reminders" title={t('reminders')}>
       <p className="text-sm text-faint">{t('remindersHelp')}</p>
       <ul className="space-y-2">
         {(list.data ?? []).map((c) => (
@@ -411,7 +408,7 @@ function Channels() {
           {error}
         </p>
       ) : null}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -464,8 +461,7 @@ function PageThemes() {
     if (page === 'settings') applyTheme(effectiveTheme(getTheme(), '/settings'));
   };
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('pageThemes')}</h2>
+    <Collapsible id="settings.pageThemes" title={t('pageThemes')}>
       <p className="text-xs text-faint">{t('pageThemesNote')}</p>
       <ul className="divide-y divide-edge/30 text-sm">
         {THEME_PAGES.map(([page, labelKey]) => (
@@ -484,7 +480,7 @@ function PageThemes() {
           </li>
         ))}
       </ul>
-    </section>
+    </Collapsible>
   );
 }
 
@@ -518,8 +514,7 @@ function Categories() {
   );
 
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('settingsCategories')}</h2>
+    <Collapsible id="settings.settingsCategories" title={t('settingsCategories')}>
       {error ? (
         <p role="alert" className="text-sm text-red-400">
           {error}
@@ -635,7 +630,7 @@ function Categories() {
           </ul>
         </>
       ) : null}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -753,8 +748,7 @@ function ImportRulesSettings() {
   };
 
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('rulesTitle')}</h2>
+    <Collapsible id="settings.rulesTitle" title={t('rulesTitle')}>
       <p className="text-sm text-faint">{t('rulesHint')}</p>
       {error ? (
         <p role="alert" className="text-sm text-red-400">
@@ -978,7 +972,7 @@ function ImportRulesSettings() {
           </div>
         </div>
       ) : null}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -987,15 +981,14 @@ const SOURCE_URL = 'https://github.com/ahmad-thabet/personal-finance-tracker';
 function About() {
   const { t } = useTranslation();
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('aboutTitle')}</h2>
+    <Collapsible id="settings.aboutTitle" title={t('aboutTitle')}>
       <p className="mt-1 text-sm text-sub">
         {t('aboutSource')}{' '}
         <a className="underline" href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
           {t('aboutSourceLink')}
         </a>
       </p>
-    </section>
+    </Collapsible>
   );
 }
 
