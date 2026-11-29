@@ -3,7 +3,7 @@ import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { users } from '../db/schema.js';
 import { sha256Hex, type UserRow } from './auth.js';
-import { appCrypto } from './crypto.js';
+import { userCrypto } from './crypto.js';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
@@ -81,7 +81,7 @@ export function newRecoveryCodes(n = 8): { codes: string[]; hashes: string[] } {
 export async function checkSecondFactor(db: Db, user: UserRow, code: string): Promise<boolean> {
   if (!user.totpSecret) return false;
   const step = verifyTotp(
-    appCrypto().decrypt<string>(user.totpSecret),
+    userCrypto(user.id).decrypt<string>(user.totpSecret),
     code.trim(),
     Date.now(),
     user.totpLastStep,

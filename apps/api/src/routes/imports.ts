@@ -7,7 +7,7 @@ import { idParam, sessionSecurity, uuidStr } from '../common.js';
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { importBatches, importProfiles } from '../db/schema.js';
-import { appCrypto } from '../services/crypto.js';
+import { userCrypto } from '../services/crypto.js';
 import { requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
 import { ledgerTemplateCsv, peopleTemplateCsv, sampleLedgerCsv, todayIn } from '@ledger/core';
@@ -96,7 +96,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
         id: p.id,
         name: p.name,
         format: p.format,
-        mapping: appCrypto().decrypt<Record<string, unknown>>(p.mapping),
+        mapping: userCrypto(p.userId).decrypt<Record<string, unknown>>(p.mapping),
       })),
   );
 
@@ -128,7 +128,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
           userId: me.id,
           name: req.body.name,
           format: req.body.format,
-          mapping: appCrypto().encrypt(req.body.mapping),
+          mapping: userCrypto(me.id).encrypt(req.body.mapping),
         })
         .returning();
       return reply.code(201).send({
@@ -169,7 +169,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
         .update(importProfiles)
         .set({
           ...rest,
-          ...(mapping ? { mapping: appCrypto().encrypt(mapping) } : {}),
+          ...(mapping ? { mapping: userCrypto(p.userId).encrypt(mapping) } : {}),
           updatedAt: new Date().toISOString(),
         })
         .where(eq(importProfiles.id, p.id))
@@ -178,7 +178,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
         id: row!.id,
         name: row!.name,
         format: row!.format,
-        mapping: appCrypto().decrypt<Record<string, unknown>>(row!.mapping),
+        mapping: userCrypto(row!.userId).decrypt<Record<string, unknown>>(row!.mapping),
       };
     },
   );

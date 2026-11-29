@@ -10,7 +10,7 @@ import {
   users,
 } from '../db/schema.js';
 import { HttpError } from '../problem.js';
-import { appCrypto } from './crypto.js';
+import { userCrypto } from './crypto.js';
 
 export type ChannelType = 'webhook' | 'ntfy' | 'email';
 export interface Message {
@@ -70,7 +70,7 @@ export function assertConfig(type: ChannelType, config: Record<string, unknown>)
 
 export type ChannelRow = typeof notificationChannels.$inferSelect;
 export const channelConfig = (c: ChannelRow) =>
-  appCrypto().decrypt<Record<string, string | undefined>>(c.config);
+  userCrypto(c.userId).decrypt<Record<string, string | undefined>>(c.config);
 /** Secrets (webhook secret, ntfy token) are write-only: the API reports that they are set, not their value. */
 export const channelDto = (c: ChannelRow) => {
   const cfg = channelConfig(c);

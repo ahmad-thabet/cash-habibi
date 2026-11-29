@@ -5,6 +5,8 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.9.0
 
+- Security: two-factor secrets, notification settings and import mappings are now encrypted with a per-user key derived from ENCRYPTION_KEY. Existing values keep working and are upgraded when next saved (ADR 0023)
+
 - Investments: choose how cost basis is calculated (weighted average, FIFO or specific lot) per user, with per-account overrides. Positions and realized gains are recomputed at read time and events are never edited; changing the method shows a before and after comparison. Sells can pick lots, and sells without a pick use FIFO and are flagged (#115)
 
 - Dashboard: optional extra widgets below the usual dashboard (goals, recent transactions, upcoming scheduled payments, income and savings rate, portfolio allocation). Add, remove and reorder with buttons, saved per user, reset to default with a confirmation. The default dashboard is unchanged. Each widget has its own loading, empty and error state (#114)

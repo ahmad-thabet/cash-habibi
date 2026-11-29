@@ -31,3 +31,19 @@ describe('crypto', () => {
     expect(() => createCrypto(Buffer.alloc(16).toString('base64'))).toThrow();
   });
 });
+
+describe('per-user keys', () => {
+  const c = createCrypto(Buffer.alloc(32, 7).toString('base64'));
+  it('seals under a user key that no other user (or the instance key) opens', () => {
+    const sealed = c.forUser('user-a').encrypt({ s: 'fake-secret' });
+    expect(sealed.v).toBe(2);
+    expect(c.forUser('user-a').decrypt(sealed)).toEqual({ s: 'fake-secret' });
+    expect(() => c.forUser('user-b').decrypt(sealed)).toThrow();
+    expect(() => c.decrypt(sealed)).toThrow();
+  });
+  it('still reads values sealed with the instance key before per-user keys', () => {
+    const old = c.encrypt('legacy');
+    expect(old.v).toBe(1);
+    expect(c.forUser('user-a').decrypt(old)).toBe('legacy');
+  });
+});

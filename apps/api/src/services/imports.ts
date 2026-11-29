@@ -25,7 +25,7 @@ import {
   transactions,
 } from '../db/schema.js';
 import { convert, FxRateNotFoundError, money } from '@ledger/core';
-import { appCrypto } from './crypto.js';
+import { userCrypto } from './crypto.js';
 import { HttpError } from '../problem.js';
 import { loadRates } from './reports.js';
 import { dedupeHash } from './hash.js';
@@ -264,7 +264,7 @@ export async function loadMapping(
     if (!p) throw new HttpError(404, 'Import profile not found');
     return {
       format: p.format as 'csv' | 'xlsx' | 'ofx',
-      mapping: mappingSchema.parse(appCrypto().decrypt(p.mapping)),
+      mapping: mappingSchema.parse(userCrypto(p.userId).decrypt(p.mapping)),
     };
   }
   if (inline) return { format: 'csv' as const, mapping: mappingSchema.parse(inline) };
