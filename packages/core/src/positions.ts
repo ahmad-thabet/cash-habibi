@@ -26,6 +26,11 @@ export interface InvestmentEvent {
   /** Cash value in account currency minor units, positive. */
   grossAmount?: bigint;
   feeAmount?: bigint;
+  /**
+   * Specific-lot sells: which lots to draw from. `lot` is the 0-based index of the acquisition
+   * (buy, transfer_in, opening_position) in date order; quantities are scaled by 10^10.
+   */
+  allocations?: readonly { lot: number; quantity: bigint }[];
 }
 
 export interface Position {
@@ -39,6 +44,16 @@ export interface Position {
   dividends: bigint;
   /** Fees not attached to a trade (type 'fee'). */
   fees: bigint;
+  /** Specific-lot mode only: sells without a valid allocation that fell back to FIFO. */
+  fifoFallbacks?: number;
+}
+
+/** Cost-basis method. Default is weighted average (the original behavior). */
+export type CostBasisMethod = 'average' | 'fifo' | 'specific';
+
+interface Lot {
+  qty: bigint;
+  cost: bigint;
 }
 
 export const emptyPosition = (): Position => ({
@@ -54,8 +69,59 @@ function need<T>(v: T | undefined, what: string, type: string): T {
   return v;
 }
 
-/** Apply events in order (ties keep input order). Weighted-average cost basis. */
-export function computePosition(events: readonly InvestmentEvent[], asOf?: DateStr): Position {
+/** Take `q` units from the lots front to back; returns the cost removed. */
+function takeFifo(lots: Lot[], q: bigint): bigint {
+  let left = q;
+  let removed = 0n;
+  for (const l of lots) {
+    if (left === 0n) break;
+    if (l.qty === 0n) continue;
+    const take = left < l.qty ? left : l.qty;
+    const c = take === l.qty ? l.cost : divRoundHalfAwayFromZero(l.cost * take, l.qty);
+    l.qty -= take;
+    l.cost -= c;
+    removed += c;
+    left -= take;
+  }
+  return removed;
+}
+
+/** Cost removed by a valid specific-lot allocation, or undefined when it is missing or invalid. */
+function takeSpecific(lots: Lot[], q: bigint, e: InvestmentEvent): bigint | undefined {
+  const a = e.allocations;
+  if (!a || a.length === 0) return undefined;
+  const used = new Map<number, bigint>();
+  let total = 0n;
+  for (const x of a) {
+    const l = lots[x.lot];
+    if (!l || x.quantity <= 0n) return undefined;
+    const u = (used.get(x.lot) ?? 0n) + x.quantity;
+    if (u > l.qty) return undefined;
+    used.set(x.lot, u);
+    total += x.quantity;
+  }
+  if (total !== q) return undefined;
+  let removed = 0n;
+  for (const [i, u] of used) {
+    const l = lots[i]!;
+    const c = u === l.qty ? l.cost : divRoundHalfAwayFromZero(l.cost * u, l.qty);
+    l.qty -= u;
+    l.cost -= c;
+    removed += c;
+  }
+  return removed;
+}
+
+/**
+ * Apply events in order (ties keep input order). Cost basis uses `method`: weighted average
+ * (default, round once per sell), FIFO, or specific lot (sells without a valid allocation use FIFO
+ * and are counted in `fifoFallbacks`). Splits scale lot quantities and leave lot cost unchanged.
+ */
+export function computePosition(
+  events: readonly InvestmentEvent[],
+  asOf?: DateStr,
+  method: CostBasisMethod = 'average',
+): Position {
   const sorted = events
     .map((e, i) => ({ e, i }))
     .filter(({ e }) => !asOf || e.tradeDate <= asOf)
@@ -63,22 +129,36 @@ export function computePosition(events: readonly InvestmentEvent[], asOf?: DateS
       a.e.tradeDate < b.e.tradeDate ? -1 : a.e.tradeDate > b.e.tradeDate ? 1 : a.i - b.i,
     );
   const p = emptyPosition();
+  const lots: Lot[] = [];
+  let fallbacks = 0;
   for (const { e } of sorted) {
     const fee = e.feeAmount ?? 0n;
     switch (e.type) {
       case 'buy':
       case 'transfer_in':
       case 'opening_position': {
-        p.quantity += need(e.quantity, 'quantity', e.type);
-        p.costBasis += need(e.grossAmount, 'grossAmount', e.type) + fee;
+        const qty = need(e.quantity, 'quantity', e.type);
+        const cost = need(e.grossAmount, 'grossAmount', e.type) + fee;
+        p.quantity += qty;
+        p.costBasis += cost;
+        lots.push({ qty, cost });
         break;
       }
       case 'sell':
       case 'transfer_out': {
         const q = need(e.quantity, 'quantity', e.type);
         if (q > p.quantity) throw new Error(`Cannot ${e.type} more than held on ${e.tradeDate}`);
-        const removed =
-          p.quantity === 0n ? 0n : divRoundHalfAwayFromZero(p.costBasis * q, p.quantity);
+        let removed: bigint;
+        if (method === 'average') {
+          removed = p.quantity === 0n ? 0n : divRoundHalfAwayFromZero(p.costBasis * q, p.quantity);
+        } else {
+          const spec = method === 'specific' ? takeSpecific(lots, q, e) : undefined;
+          if (spec !== undefined) removed = spec;
+          else {
+            if (method === 'specific') fallbacks++;
+            removed = takeFifo(lots, q);
+          }
+        }
         if (e.type === 'sell') {
           p.realizedPnl += need(e.grossAmount, 'grossAmount', e.type) - fee - removed;
         }
@@ -89,6 +169,7 @@ export function computePosition(events: readonly InvestmentEvent[], asOf?: DateS
       case 'split': {
         const ratio = need(e.splitRatio, 'splitRatio', e.type);
         p.quantity = divRoundHalfAwayFromZero(p.quantity * ratio, QTY_SCALE);
+        for (const l of lots) l.qty = divRoundHalfAwayFromZero(l.qty * ratio, QTY_SCALE);
         break;
       }
       case 'dividend':
@@ -99,6 +180,7 @@ export function computePosition(events: readonly InvestmentEvent[], asOf?: DateS
         break;
     }
   }
+  if (fallbacks > 0) p.fifoFallbacks = fallbacks;
   return p;
 }
 
@@ -142,9 +224,13 @@ export interface YearlyActivity {
  * One calendar year of realized activity. Derived as the difference between two replays of the
  * same events, so the yearly figures cannot disagree with the all-time position figures.
  */
-export function yearlyActivity(events: readonly InvestmentEvent[], year: number): YearlyActivity {
-  const end = computePosition(events, `${year}-12-31`);
-  const start = computePosition(events, `${year - 1}-12-31`);
+export function yearlyActivity(
+  events: readonly InvestmentEvent[],
+  year: number,
+  method: CostBasisMethod = 'average',
+): YearlyActivity {
+  const end = computePosition(events, `${year}-12-31`, method);
+  const start = computePosition(events, `${year - 1}-12-31`, method);
   const inYear = events.filter((e) => e.tradeDate.startsWith(`${year}-`));
   const sells = inYear.filter((e) => e.type === 'sell');
   const proceeds = sells.reduce((s, e) => s + (e.grossAmount ?? 0n), 0n);
