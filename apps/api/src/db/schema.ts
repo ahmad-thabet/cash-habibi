@@ -1456,3 +1456,65 @@ export const backupRuns = pgTable(
     index('backup_runs_user_started_idx').on(table.userId, table.startedAt),
   ],
 );
+
+/** #101: one bulk edit (category, tags, payee) with what it changed, so it can be undone. */
+export const bulkEditBatches = pgTable(
+  'bulk_edit_batches',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    changes: jsonb().notNull(),
+    status: text().default('applied').notNull(),
+    updatedCount: integer('updated_count').notNull(),
+    skippedCount: integer('skipped_count').notNull(),
+    undoneAt: timestamp('undone_at', { withTimezone: true, mode: 'string' }),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'bulk_edit_batches_user_id_fkey',
+    }).onDelete('cascade'),
+    check(
+      'bulk_edit_batches_status_check',
+      sql`status = ANY (ARRAY['applied'::text, 'undone'::text])`,
+    ),
+    index('bulk_edit_batches_user_created_idx').on(table.userId, table.createdAt),
+  ],
+);
+
+/** #101: the before-values of each transaction a bulk edit touched, and its updated_at right after the edit. */
+export const bulkEditItems = pgTable(
+  'bulk_edit_items',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    batchId: uuid('batch_id').notNull(),
+    transactionId: uuid('transaction_id').notNull(),
+    before: jsonb().notNull(),
+    afterUpdatedAt: timestamp('after_updated_at', { withTimezone: true, mode: 'string' }).notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.batchId],
+      foreignColumns: [bulkEditBatches.id],
+      name: 'bulk_edit_items_batch_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.transactionId],
+      foreignColumns: [transactions.id],
+      name: 'bulk_edit_items_transaction_id_fkey',
+    }).onDelete('cascade'),
+    primaryKey({ columns: [table.batchId, table.transactionId], name: 'bulk_edit_items_pkey' }),
+  ],
+);
