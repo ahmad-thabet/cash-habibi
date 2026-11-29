@@ -27,6 +27,7 @@ import { InvestmentsPage } from './pages/Investments';
 import { ScheduledPage } from './pages/Scheduled';
 import { Shell } from './pages/Shell';
 import { TransactionsPage } from './pages/Transactions';
+import { AcceptInvitePage } from './pages/AcceptInvite';
 import { LoginPage } from './pages/Login';
 import { SetupPage } from './pages/Setup';
 
@@ -80,6 +81,7 @@ const routeTree = root.addChildren([
   })(),
   createRoute({ getParentRoute: () => root, path: '/login', component: LoginPage }),
   createRoute({ getParentRoute: () => root, path: '/setup', component: SetupPage }),
+  createRoute({ getParentRoute: () => root, path: '/invite/$token', component: AcceptInvitePage }),
 ]);
 const router = createRouter({ routeTree });
 
