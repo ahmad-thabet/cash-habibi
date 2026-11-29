@@ -24,6 +24,7 @@ export function publicUser(u: UserRow) {
     weekendDays: u.weekendDays,
     weekStartsOn: u.weekStartsOn,
     totpEnabled: u.totpEnabledAt !== null,
+    role: u.role as 'admin' | 'member',
   };
 }
 
@@ -94,7 +95,13 @@ export async function findSessionUser(db: Db, token: string): Promise<UserRow | 
     .select({ user: users })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.id, sha256Hex(token)), gt(sessions.expiresAt, sql`now()`)))
+    .where(
+      and(
+        eq(sessions.id, sha256Hex(token)),
+        gt(sessions.expiresAt, sql`now()`),
+        eq(users.isActive, true),
+      ),
+    )
     .limit(1);
   return rows[0]?.user;
 }
@@ -150,5 +157,7 @@ export async function authenticate(
     await verifyPassword(await getDummy(), password);
     return undefined;
   }
-  return (await verifyPassword(user.passwordHash, password)) ? user : undefined;
+  // A deactivated user fails exactly like a wrong password.
+  const ok = await verifyPassword(user.passwordHash, password);
+  return ok && user.isActive ? user : undefined;
 }

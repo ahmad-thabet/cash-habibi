@@ -51,3 +51,10 @@ export function requireUser(req: FastifyRequest): UserRow {
   if (!req.user) throw new HttpError(401, 'Authentication required');
   return req.user;
 }
+
+/** Admin-only routes: account management, backups, and the shared FX table. */
+export function requireAdmin(req: FastifyRequest): UserRow {
+  const u = requireUser(req);
+  if (u.role !== 'admin') throw new HttpError(403, 'Administrator access required');
+  return u;
+}

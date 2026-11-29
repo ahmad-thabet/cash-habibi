@@ -5,6 +5,8 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.9.0
 
+- Users: multi-user accounts with admin and member roles. Admins invite people with single-use, expiring links (stored hashed), deactivate and reactivate users (sessions revoked, data kept), and see an action list. The last active admin cannot be removed. Each user's ledger is separate; backups, restore and manual FX rates are admin only (#109)
+
 - Security: cross-user isolation audit and automated test suite. Two fake users, every route probed with the other user's ids (404, no change, no leak), anonymous access checked, and CI fails when a new route is not covered. Inventory and findings in docs/isolation-audit.md (#108)
 
 ## v1.8.0
