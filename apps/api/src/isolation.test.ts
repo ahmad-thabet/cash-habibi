@@ -43,6 +43,7 @@ const KIND: [RegExp, string][] = [
   [/^\/api\/v1\/transactions\/:id\/attachments/, 'tx'],
   [/^\/api\/v1\/transactions\/:id/, 'tx'],
   [/^\/api\/v1\/attachments\/:id/, 'att'],
+  [/^\/api\/v1\/shared\/accounts\/:id/, 'account'],
   [/^\/api\/v1\/accounts\/:id/, 'account'],
   [/^\/api\/v1\/transfers\/:id/, 'transfer'],
   [/^\/api\/v1\/categories\/:id/, 'category'],
@@ -299,6 +300,7 @@ afterAll(async () => env.close());
 
 const fill = (path: string, kindFixture: string | undefined) =>
   path
+    .replace(':shareId', UNKNOWN)
     .replace(':entryId', UNKNOWN)
     .replace(':assertionId', F.assertion!)
     .replace(':code', 'EUR')

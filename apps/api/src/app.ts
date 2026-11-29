@@ -24,6 +24,7 @@ import { configureWebhooks } from './services/webhooks.js';
 import { webhookRoutes } from './routes/webhooks.js';
 import { securityRoutes } from './routes/security.js';
 import { activityRoutes } from './routes/activity.js';
+import { sharingRoutes } from './routes/sharing.js';
 import { notificationRoutes } from './routes/notifications.js';
 import { senders } from './services/notifications.js';
 import { settingsRoutes } from './routes/settings.js';
@@ -164,6 +165,7 @@ export async function buildApp({
   await app.register(webhookRoutes, { prefix: '/api/v1', database });
   await app.register(securityRoutes, { prefix: '/api/v1', database });
   await app.register(activityRoutes, { prefix: '/api/v1', database });
+  await app.register(sharingRoutes, { prefix: '/api/v1', database });
   await app.register(loanRoutes, { prefix: '/api/v1', database });
   await app.register(accessTokenRoutes, { prefix: '/api/v1', database });
   for (const plugin of [

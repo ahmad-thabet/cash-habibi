@@ -24,6 +24,8 @@ const TYPES = [
   'other_liability',
 ];
 
+import { AccountShares } from './AccountShares';
+
 export function AccountsPage() {
   const { t } = useTranslation();
   const accounts = useAccounts(true);
@@ -67,30 +69,13 @@ export function AccountsPage() {
       <h1 className="text-xl font-bold text-fg">{t('accountsTitle')}</h1>
       <HistoryManageTabs
         history={
-      accounts.isPending ? (
-        <p className="text-faint">{t('loadingEllipsis')}</p>
-      ) : (
-        <>
-          <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
-            {(accounts.data ?? [])
-              .filter((a) => !a.isArchived)
-              .map((a) => (
-                <AccountRow
-                  key={a.id}
-                  a={a}
-                  onArchive={() => archive.mutate({ id: a.id, isArchived: !a.isArchived })}
-                />
-              ))}
-            {(accounts.data ?? []).filter((a) => !a.isArchived).length === 0 && (
-              <li className="p-4 text-faint">{t('noAccounts')}</li>
-            )}
-          </ul>
-          {(accounts.data ?? []).some((a) => a.isArchived) && (
-            <section>
-              <h2 className="mb-1 font-semibold text-faint">{t('archivedAccounts')}</h2>
+          accounts.isPending ? (
+            <p className="text-faint">{t('loadingEllipsis')}</p>
+          ) : (
+            <>
               <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
                 {(accounts.data ?? [])
-                  .filter((a) => a.isArchived)
+                  .filter((a) => !a.isArchived)
                   .map((a) => (
                     <AccountRow
                       key={a.id}
@@ -98,57 +83,75 @@ export function AccountsPage() {
                       onArchive={() => archive.mutate({ id: a.id, isArchived: !a.isArchived })}
                     />
                   ))}
+                {(accounts.data ?? []).filter((a) => !a.isArchived).length === 0 && (
+                  <li className="p-4 text-faint">{t('noAccounts')}</li>
+                )}
               </ul>
-            </section>
-          )}
-        </>
-      )}
+              {(accounts.data ?? []).some((a) => a.isArchived) && (
+                <section>
+                  <h2 className="mb-1 font-semibold text-faint">{t('archivedAccounts')}</h2>
+                  <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
+                    {(accounts.data ?? [])
+                      .filter((a) => a.isArchived)
+                      .map((a) => (
+                        <AccountRow
+                          key={a.id}
+                          a={a}
+                          onArchive={() => archive.mutate({ id: a.id, isArchived: !a.isArchived })}
+                        />
+                      ))}
+                  </ul>
+                </section>
+              )}
+            </>
+          )
+        }
         manage={
-      <form onSubmit={submit} className={`${panelClass} space-y-3`}>
-        <h2 className="font-semibold text-fg">{t('addAccount')}</h2>
-        <Field label={t('name')} name="name" required maxLength={100} />
-        <label className="block text-sm font-medium text-sub">
-          {t('type')}
-          <select value={type} onChange={(e) => setType(e.target.value)} className={inputClass}>
-            {TYPES.map((ty) => (
-              <option key={ty} value={ty}>
-                {t(`accType_${ty}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm font-medium text-sub">
-          {t('currency')}
-          <select name="currency" defaultValue="JOD" className={inputClass}>
-            {(currencies.data ?? []).map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code} {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Field
-          label={t('openingBalance')}
-          name="openingBalance"
-          inputMode="decimal"
-          defaultValue="0"
-        />
-        <Field
-          label={t('openingDate')}
-          name="openingDate"
-          type="date"
-          required
-          defaultValue={today()}
-        />
-        {error && (
-          <p role="alert" className="text-sm text-crit">
-            {error}
-          </p>
-        )}
-        <button className={buttonClass} disabled={create.isPending}>
-          {t('addAccount')}
-        </button>
-      </form>
+          <form onSubmit={submit} className={`${panelClass} space-y-3`}>
+            <h2 className="font-semibold text-fg">{t('addAccount')}</h2>
+            <Field label={t('name')} name="name" required maxLength={100} />
+            <label className="block text-sm font-medium text-sub">
+              {t('type')}
+              <select value={type} onChange={(e) => setType(e.target.value)} className={inputClass}>
+                {TYPES.map((ty) => (
+                  <option key={ty} value={ty}>
+                    {t(`accType_${ty}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm font-medium text-sub">
+              {t('currency')}
+              <select name="currency" defaultValue="JOD" className={inputClass}>
+                {(currencies.data ?? []).map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Field
+              label={t('openingBalance')}
+              name="openingBalance"
+              inputMode="decimal"
+              defaultValue="0"
+            />
+            <Field
+              label={t('openingDate')}
+              name="openingDate"
+              type="date"
+              required
+              defaultValue={today()}
+            />
+            {error && (
+              <p role="alert" className="text-sm text-crit">
+                {error}
+              </p>
+            )}
+            <button className={buttonClass} disabled={create.isPending}>
+              {t('addAccount')}
+            </button>
+          </form>
         }
       />
     </div>
@@ -164,36 +167,51 @@ function AccountRow({
 }) {
   const { t } = useTranslation();
   const digits = useDigits();
+  const [sharing, setSharing] = useState(false);
   const bal = useQuery({
     queryKey: ['balance', a.id],
     queryFn: () => api<{ balance: string | null }>('GET', `/accounts/${a.id}/balance`),
   });
   return (
-    <li className="flex items-center justify-between gap-3 p-4 transition hover:bg-white/[0.02]">
-      <div className="flex items-center gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand/10 font-mono text-xs font-bold text-brand">
-          {a.currency.slice(0, 1)}
-        </span>
-        <div>
-          <div className={a.isArchived ? 'text-faint line-through' : 'font-medium text-fg'}>
-            {a.name}
-          </div>
-          <div className="text-xs text-faint">
-            {t(`accType_${a.type}`)} · {a.currency}
+    <li className="transition hover:bg-white/[0.02]">
+      <div className="flex items-center justify-between gap-3 p-4">
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand/10 font-mono text-xs font-bold text-brand">
+            {a.currency.slice(0, 1)}
+          </span>
+          <div>
+            <div className={a.isArchived ? 'text-faint line-through' : 'font-medium text-fg'}>
+              {a.name}
+            </div>
+            <div className="text-xs text-faint">
+              {t(`accType_${a.type}`)} · {a.currency}
+            </div>
           </div>
         </div>
+        <div className="flex items-center gap-3">
+          <span className="font-mono tabular-nums text-fg">
+            {bal.data?.balance == null
+              ? t('na')
+              : formatMinor(bal.data.balance, digits(a.currency))}
+          </span>
+          {!a.isArchived && (
+            <button
+              onClick={() => setSharing(!sharing)}
+              aria-expanded={sharing}
+              className="text-xs text-faint underline decoration-faint underline-offset-2 transition hover:text-fg"
+            >
+              {t('shareButton')}
+            </button>
+          )}
+          <button
+            onClick={onArchive}
+            className="text-xs text-faint underline decoration-faint underline-offset-2 transition hover:text-fg"
+          >
+            {a.isArchived ? t('restore') : t('archive')}
+          </button>
+        </div>
       </div>
-      <div className="flex items-center gap-3">
-        <span className="font-mono tabular-nums text-fg">
-          {bal.data?.balance == null ? t('na') : formatMinor(bal.data.balance, digits(a.currency))}
-        </span>
-        <button
-          onClick={onArchive}
-          className="text-xs text-faint underline decoration-faint underline-offset-2 transition hover:text-fg"
-        >
-          {a.isArchived ? t('restore') : t('archive')}
-        </button>
-      </div>
+      {sharing && <AccountShares accountId={a.id} />}
     </li>
   );
 }

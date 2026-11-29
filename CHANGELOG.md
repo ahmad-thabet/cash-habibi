@@ -5,6 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.10.0
 
+- Sharing: share an account read-only with another user by email, with an optional expiry; notes are hidden unless you switch them on, attachments are never shared, revoking takes effect at once, and a new "Shared with me" page lists what others shared (#116)
 - Activity: a per-user log of changes to transactions, accounts, categories, budgets, scheduled payments and investment events, written in the same database transaction as each change, with before and after values and 12 months of retention (#117)
 - Security: Settings now lists your signed-in sessions, lets you sign out one or all others, and shows 90 days of sign-in and security events; changing two-factor settings signs out other sessions, and admins can force a sign-out (#118)
 - Loans: variable-rate loans with dated rate changes, a choice to keep the payment or keep the term, a "what if the rate rises" view, and a flag in the payoff planner for loans whose rate changes later (#122)

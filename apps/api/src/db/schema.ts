@@ -1947,3 +1947,46 @@ export const activityLog = pgTable(
     check('activity_log_actor_check', sql`actor = ANY (ARRAY['user'::text, 'import'::text])`),
   ],
 );
+
+/** #116: read-only access to one account for another user on the same server. Revocable at any time, optional expiry. */
+export const accountShares = pgTable(
+  'account_shares',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    accountId: uuid('account_id').notNull(),
+    ownerId: uuid('owner_id').notNull(),
+    granteeId: uuid('grantee_id').notNull(),
+    includeNotes: boolean('include_notes').default(false).notNull(),
+    includeAttachments: boolean('include_attachments').default(false).notNull(),
+    expiresOn: date('expires_on'),
+    revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'string' }),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.accountId],
+      foreignColumns: [accounts.id],
+      name: 'account_shares_account_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.ownerId],
+      foreignColumns: [users.id],
+      name: 'account_shares_owner_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.granteeId],
+      foreignColumns: [users.id],
+      name: 'account_shares_grantee_id_fkey',
+    }).onDelete('cascade'),
+    uniqueIndex('account_shares_active_key')
+      .on(table.accountId, table.granteeId)
+      .where(sql`revoked_at IS NULL`),
+    index('account_shares_grantee_idx').on(table.granteeId),
+    check('account_shares_not_self_check', sql`owner_id <> grantee_id`),
+  ],
+);

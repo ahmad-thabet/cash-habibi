@@ -36,6 +36,9 @@ const TOKEN_DENIED = [
   /^\/api\/v1\/backups(\/|$)/,
   /^\/api\/v1\/auth(\/|$)/,
   /^\/api\/v1\/access-tokens(\/|$)/,
+  // Sharing is session-only: tokens never grant, revoke or read shared accounts.
+  /^\/api\/v1\/shared(\/|$)/,
+  /^\/api\/v1\/accounts\/[^/]+\/shares(\/|$)/,
 ];
 const tokenMayNot = (method: string, url: string): boolean => {
   const path = url.split('?')[0] ?? '';
