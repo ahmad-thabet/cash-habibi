@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage } from '../api';
 import { AllocationSection } from './Allocation';
+import { InvestmentYearlySection } from './InvestmentYearly';
 import { denseInputClass } from './Field';
 import { formatMinor, parseMajor } from '../money';
 import { useAccounts, useDigits } from './data';
@@ -314,6 +315,8 @@ export function InvestmentsPage() {
           </div>
         )}
       </section>
+
+      <InvestmentYearlySection />
 
       <section>
         <h2 className="mb-2 font-semibold text-fg">{t('events')}</h2>
