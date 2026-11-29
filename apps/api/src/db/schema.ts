@@ -68,6 +68,8 @@ export const users = pgTable(
     // #109: the migration makes the existing owner an admin; invitees are members.
     role: text().default('admin').notNull(),
     isActive: boolean('is_active').default(true).notNull(),
+    // #110: created through SSO auto-provisioning, so it has no usable local password.
+    ssoOnly: boolean('sso_only').default(false).notNull(),
   },
   (table) => [
     check('users_role_check', sql`role = ANY (ARRAY['admin'::text, 'member'::text])`),
@@ -1638,4 +1640,54 @@ export const adminActions = pgTable(
     }),
     index('admin_actions_created_idx').on(table.createdAt),
   ],
+);
+
+/** #110: a linked SSO identity. Accounts link by issuer plus subject, never by email alone. */
+export const authIdentities = pgTable(
+  'auth_identities',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    issuer: text().notNull(),
+    subject: text().notNull(),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true, mode: 'string' }),
+  },
+  (table) => [
+    unique('auth_identities_issuer_subject_key').on(table.issuer, table.subject),
+    index('auth_identities_user_idx').on(table.userId),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'auth_identities_user_id_fkey',
+    }).onDelete('cascade'),
+  ],
+);
+
+/** #110: the single instance-wide SSO provider (one row, id = 1). The client secret is encrypted. */
+export const authSettings = pgTable(
+  'auth_settings',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: smallint().primaryKey().notNull(),
+    issuer: text().notNull(),
+    clientId: text('client_id').notNull(),
+    clientSecret: jsonb('client_secret').notNull(),
+    scopes: text().default('openid email profile').notNull(),
+    buttonLabel: text('button_label').default('SSO').notNull(),
+    autoProvision: boolean('auto_provision').default(true).notNull(),
+    allowedEmailDomain: text('allowed_email_domain'),
+    localLoginDisabled: boolean('local_login_disabled').default(false).notNull(),
+  },
+  (table) => [check('auth_settings_single_row', sql`id = 1`)],
 );
