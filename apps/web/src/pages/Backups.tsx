@@ -167,7 +167,7 @@ export function BackupsSettings() {
             )}
             <div className="flex flex-wrap items-center gap-2">
               <button className={buttonClass} disabled={save.isPending}>
-                {t('save')}
+                {t('backupSave')}
               </button>
               <button
                 type="button"
