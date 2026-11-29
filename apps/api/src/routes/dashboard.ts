@@ -17,7 +17,7 @@ import {
 import { currencyCode, dateStr, rateStr, sessionSecurity } from '../common.js';
 import type { Database } from '../db/client.js';
 import { accounts, currencies, fxRates } from '../db/schema.js';
-import { requireUser } from '../plugins/session.js';
+import { requireAdmin, requireUser } from '../plugins/session.js';
 import { selectedCurrencyCodes } from '../services/currencySelection.js';
 import { HttpError } from '../problem.js';
 import { accountValue } from '../services/reports.js';
@@ -125,7 +125,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ database: Database }> = async
       },
     },
     async (req) => {
-      requireUser(req);
+      requireAdmin(req); // the rate table is shared by every user
       const b = req.body;
       const known = await db
         .select({ c: currencies.code })

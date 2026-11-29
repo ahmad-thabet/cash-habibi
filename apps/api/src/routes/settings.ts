@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { sessionSecurity } from '../common.js';
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
-import { requireUser } from '../plugins/session.js';
+import { requireAdmin, requireUser } from '../plugins/session.js';
 import { getProviderSettings, refreshFx, setProviderSettings } from '../services/providers.js';
 import {
   addSelectedCurrency,
@@ -97,6 +97,10 @@ export const settingsRoutes: FastifyPluginAsync<{ database: Database; config: Co
     },
   );
   r.post('/fx/refresh', { schema: { tags: ['fx'], security: sessionSecurity } }, async (req) =>
-    refreshFx(db, await getProviderSettings(db, config, requireUser(req).id), requireUser(req).id),
+    refreshFx(
+      db,
+      await getProviderSettings(db, config, requireAdmin(req).id),
+      requireAdmin(req).id,
+    ),
   );
 };

@@ -65,8 +65,12 @@ export const users = pgTable(
     totpLastStep: bigint('totp_last_step', { mode: 'number' }),
     totpRecovery: jsonb('totp_recovery'),
     providerSettings: jsonb('provider_settings').default({}).notNull(),
+    // #109: the migration makes the existing owner an admin; invitees are members.
+    role: text().default('admin').notNull(),
+    isActive: boolean('is_active').default(true).notNull(),
   },
   (table) => [
+    check('users_role_check', sql`role = ANY (ARRAY['admin'::text, 'member'::text])`),
     foreignKey({
       columns: [table.baseCurrency],
       foreignColumns: [currencies.code],
@@ -1572,5 +1576,66 @@ export const savingsGoalAccounts = pgTable(
       name: 'savings_goal_accounts_account_id_fkey',
     }),
     primaryKey({ columns: [table.goalId, table.accountId], name: 'savings_goal_accounts_pkey' }),
+  ],
+);
+
+/** #109: single-use invite links. Only the sha256 of the token is stored. */
+export const userInvites = pgTable(
+  'user_invites',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    tokenHash: text('token_hash').notNull(),
+    email: text().notNull(),
+    role: text().default('member').notNull(),
+    createdBy: uuid('created_by').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true, mode: 'string' }),
+    usedBy: uuid('used_by'),
+  },
+  (table) => [
+    unique('user_invites_token_hash_key').on(table.tokenHash),
+    check('user_invites_role_check', sql`role = ANY (ARRAY['admin'::text, 'member'::text])`),
+    foreignKey({
+      columns: [table.createdBy],
+      foreignColumns: [users.id],
+      name: 'user_invites_created_by_fkey',
+    }),
+    foreignKey({
+      columns: [table.usedBy],
+      foreignColumns: [users.id],
+      name: 'user_invites_used_by_fkey',
+    }),
+  ],
+);
+
+/** #109: who created, deactivated, reactivated or changed the role of whom. No data content. */
+export const adminActions = pgTable(
+  'admin_actions',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    actorId: uuid('actor_id').notNull(),
+    action: text().notNull(),
+    targetEmail: text('target_email').notNull(),
+    detail: text(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.actorId],
+      foreignColumns: [users.id],
+      name: 'admin_actions_actor_id_fkey',
+    }),
+    index('admin_actions_created_idx').on(table.createdAt),
   ],
 );

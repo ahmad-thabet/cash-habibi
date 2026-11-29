@@ -22,6 +22,8 @@ const PUBLIC = new Set([
   'GET /api/v1/auth/csrf',
   'POST /api/v1/auth/setup',
   'POST /api/v1/auth/login',
+  'GET /api/v1/auth/invite/:token',
+  'POST /api/v1/auth/invite/accept',
   // Static CSV templates with no user data, and logout (ends the caller's own session, if any).
   'GET /api/v1/import-template.csv',
   'GET /api/v1/people-import-template.csv',
@@ -54,9 +56,15 @@ const KIND: [RegExp, string][] = [
   [/^\/api\/v1\/imports\/:id/, 'import'],
   [/^\/api\/v1\/goals\/:id/, 'goal'],
   [/^\/api\/v1\/notification-channels\/:id/, 'channel'],
+  [/^\/api\/v1\/users\/:id/, 'user'],
 ];
 /** Kinds with no cheap fixture: probed with an unknown id only (404 either way), listed so it is explicit. */
 const NO_FIXTURE = new Set(['import']);
+/** Account management, backups and the shared FX table: administrators only (a member gets 403). */
+const isAdminRoute = (r: { method: string; path: string }) =>
+  r.path.startsWith('/api/v1/users') ||
+  r.path.startsWith('/api/v1/backups') ||
+  (r.method === 'POST' && ['/api/v1/fx/rates', '/api/v1/fx/refresh'].includes(r.path));
 const UNKNOWN = '019f0000-0000-7000-8000-00000000dead';
 
 interface Route {
@@ -103,6 +111,7 @@ beforeAll(async () => {
     passwordHash: await hashPassword('another horse battery'),
     baseCurrency: 'USD',
     timezone: 'UTC',
+    role: 'member',
   });
   b = client(env.app);
   await send(b, 'POST', `${API}/auth/login`, {
@@ -307,12 +316,47 @@ describe('route classification', () => {
   });
 });
 
+describe('admin-only routes', () => {
+  it('answer 403 to a member and are never reached by a member', async () => {
+    const bad: string[] = [];
+    for (const r of listRoutes().filter(isAdminRoute)) {
+      const url = fill(r.path, F.user ?? UNKNOWN) + (r.method === 'GET' ? `?${QUERY}` : '');
+      const res = await b.req(r.method, url, r.method === 'GET' ? undefined : {}, {
+        csrf: r.method !== 'GET',
+      });
+      // A body that fails validation may answer 400 first; an admin check that ran answers 403.
+      if (![400, 403, 422].includes(res.statusCode))
+        bad.push(`${r.method} ${r.path} -> ${res.statusCode}`);
+      if (res.statusCode === 400 || res.statusCode === 422) {
+        const again = await b.req(r.method, url, r.method === 'GET' ? undefined : validBody(r), {
+          csrf: r.method !== 'GET',
+        });
+        if (again.statusCode !== 403)
+          bad.push(`${r.method} ${r.path} valid body -> ${again.statusCode}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
+/** Smallest valid body per admin write route, so the 403 is proven even when validation runs first. */
+function validBody(r: { method: string; path: string }): unknown {
+  if (r.path === '/api/v1/users/invites') return { email: 'c@example.test' };
+  if (r.path.startsWith('/api/v1/users/')) return { isActive: true };
+  if (r.path === '/api/v1/fx/rates') return { currency: 'EUR', date: '2026-01-01', perUsd: '0.9' };
+  if (r.path === '/api/v1/backups/settings') return { enabled: false };
+  if (r.path === '/api/v1/backups/restore' || r.path === '/api/v1/backups/restore/preview')
+    return { fileName: 'x.ledgerbak', passphrase: 'x' };
+  return {};
+}
+
 describe('user B with user A ids', () => {
   it('gets 404 (never 2xx, never 403) on every :id route and changes nothing', async () => {
     const before = await snapshot(a);
     const bad: string[] = [];
     for (const r of listRoutes()) {
-      if (!r.path.includes(':') || r.path.includes('/settings/currencies/:code')) continue;
+      if (!r.path.includes(':') || r.path.includes('/settings/currencies/:code') || isAdminRoute(r))
+        continue;
       const kind = kindOf(r.path);
       if (!kind) continue;
       const url =

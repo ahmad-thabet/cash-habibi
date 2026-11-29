@@ -50,9 +50,9 @@ listed below.
 
 1. **Manual FX rates are written to the shared table.** `POST /fx/rates` stores a manual rate that every user's
    reports then use, and `/export/json` includes all manual rates. With one user this is harmless. With members it
-   would let one person change another's converted totals. Fix, delivered with roles in #109: manual rate writes,
-   `/fx/refresh` and currency list edits are admin only. No other cross-user read or write was found: the suite
+   would let one person change another's converted totals. Fixed in #109: manual rate writes and
+   `/fx/refresh` are admin only (a member gets 403; covered by the suite). No other cross-user read or write was found: the suite
    passes for every route.
-2. Backups and restore were instance-wide with no role check. Same fix: admin only in #109.
+2. Backups and restore were instance-wide with no role check. Fixed in #109: every `/backups*` route is admin only.
 
 No real data was used. Fixtures are fake generated rows.

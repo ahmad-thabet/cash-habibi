@@ -8,6 +8,7 @@ export interface User {
   weekendDays: number[];
   weekStartsOn: number;
   totpEnabled?: boolean;
+  role?: 'admin' | 'member';
 }
 
 export class ApiError extends Error {
