@@ -333,17 +333,7 @@ export function sampleLedgerCsv(today: DateStr = '2026-06-15'): string {
     const notes = rand() < 0.3 ? '' : rand() < 0.5 ? noteEn : noteAr;
     const tags = rand() < 0.15 ? (income ? 'work' : pick(['food', 'home', 'fun'] as const)) : '';
     rows.push(
-      [
-        d,
-        amount,
-        income ? 'income' : 'expense',
-        account,
-        currency,
-        category,
-        payee,
-        notes,
-        tags,
-      ]
+      [d, amount, income ? 'income' : 'expense', account, currency, category, payee, notes, tags]
         .map(esc)
         .join(','),
     );
@@ -518,7 +508,7 @@ export type QifDateOrder = 'dmy' | 'mdy' | 'ymd';
 function qifDate(raw: string, order: QifDateOrder): DateStr | null {
   const m = /^\s*(\d{1,4})\s*[/.\-'\s]\s*(\d{1,2})\s*[/.\-'\s]\s*(\d{1,4})\s*$/.exec(raw);
   if (!m) return null;
-  let [a, b, c] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const [a, b, c] = [Number(m[1]), Number(m[2]), Number(m[3])];
   let y: number, mo: number, d: number;
   if (order === 'dmy') [d, mo, y] = [a, b, c];
   else if (order === 'mdy') [mo, d, y] = [a, b, c];
@@ -526,7 +516,8 @@ function qifDate(raw: string, order: QifDateOrder): DateStr | null {
   if (y < 100) y += y < 70 ? 2000 : 1900;
   if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
   const dt = new Date(Date.UTC(y, mo - 1, d));
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d)
+    return null;
   return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}` as DateStr;
 }
 
@@ -557,7 +548,13 @@ export function parseQif(text: string, order: QifDateOrder): StatementParse {
       errors.push({ line: start, message: 'unreadable amount' });
       return;
     }
-    rows.push({ date, amount: amt, name: c.payee ?? null, memo: c.memo ?? null, ref: c.ref ?? null });
+    rows.push({
+      date,
+      amount: amt,
+      name: c.payee ?? null,
+      memo: c.memo ?? null,
+      ref: c.ref ?? null,
+    });
     void line;
   };
   lines.forEach((raw, i) => {
@@ -594,15 +591,28 @@ export function parseCamt053(text: string): CamtParse {
   const rows: StatementRow[] = [];
   const errors: StatementParse['errors'] = [];
   const get = (block: string, name: string): string | null => {
-    const m = new RegExp(`<(?:\\w+:)?${name}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${name}>`, 'i').exec(block);
+    const m = new RegExp(
+      `<(?:\\w+:)?${name}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${name}>`,
+      'i',
+    ).exec(block);
     return m ? m[1]!.replace(/<[^>]+>/g, '').trim() : null;
   };
   const un = (s: string | null) =>
     s === null
       ? null
-      : s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+      : s
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+          .replace(/&apos;/g, "'")
+          .replace(/&amp;/g, '&');
   if (!/<(?:\w+:)?Document[\s>]/i.test(text)) {
-    return { rows, errors: [{ line: 1, message: 'not a CAMT document' }], currency: null, closingBalance: null };
+    return {
+      rows,
+      errors: [{ line: 1, message: 'not a CAMT document' }],
+      currency: null,
+      closingBalance: null,
+    };
   }
   let currency: string | null = null;
   const re = /<(?:\w+:)?Ntry(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?Ntry>/gi;
@@ -613,11 +623,16 @@ export function parseCamt053(text: string): CamtParse {
     const b = m[1]!;
     const amtM = /<(?:\w+:)?Amt(?:\s+Ccy="([A-Za-z]{3})")?[^>]*>([^<]*)</i.exec(b);
     const ind = get(b, 'CdtDbtInd');
-    const dateRaw = get(b.replace(/<(?:\w+:)?ValDt[\s\S]*?<\/(?:\w+:)?ValDt>/i, ''), 'Dt') ?? get(get(b, 'ValDt') ?? '', 'Dt');
+    const dateRaw =
+      get(b.replace(/<(?:\w+:)?ValDt[\s\S]*?<\/(?:\w+:)?ValDt>/i, ''), 'Dt') ??
+      get(get(b, 'ValDt') ?? '', 'Dt');
     const d = dateRaw ? /^(\d{4})-(\d{2})-(\d{2})/.exec(dateRaw) : null;
     const amt = amtM ? amtM[2]!.trim() : '';
     if (!amtM || !/^\d+(\.\d+)?$/.test(amt) || (ind !== 'CRDT' && ind !== 'DBIT') || !d) {
-      errors.push({ line: n, message: 'entry is missing a valid amount, debit/credit indicator or date' });
+      errors.push({
+        line: n,
+        message: 'entry is missing a valid amount, debit/credit indicator or date',
+      });
       continue;
     }
     if (amtM[1]) currency ??= amtM[1].toUpperCase();

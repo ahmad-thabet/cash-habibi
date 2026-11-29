@@ -3,9 +3,13 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
-## v1.9.0
+## v1.10.0
 
 - Investments: adding a stock split now shows the units before and after and asks you to confirm, notes saved prices that may already be split-adjusted, and keeps lots and total cost correct under every cost basis method (#121)
+- Imports: QIF and CAMT.053 statement files go through the same preview, duplicate check, rules and revert as CSV and OFX; QIF asks you to choose the date order and never guesses (#120)
+
+## v1.9.0
+
 
 - Webhooks: signed outgoing webhooks for new transactions, committed imports, scheduled payments due and budget alerts, with a delivery log, retries, automatic switch-off after repeated failures and a test button. Opt-in, off until you add one (#112)
 
