@@ -15,6 +15,9 @@ const schema = z
         (k) => /^[A-Za-z0-9+/_-]+={0,2}$/.test(k) && Buffer.from(k, 'base64').length === 32,
         'must be a base64 encoded 32-byte key (generate one with: openssl rand -base64 32)',
       ),
+    // #100: in-app backups are written under this folder (a sub-folder per setting). Mount it as a volume.
+    BACKUP_DIR: z.string().default('./data/backups'),
+    APP_VERSION: z.string().default('unknown'),
     ATTACHMENTS_DIR: z.string().default('./data/attachments'),
     ATTACHMENT_MAX_BYTES: z.coerce
       .number()

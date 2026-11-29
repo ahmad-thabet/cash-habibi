@@ -323,10 +323,13 @@ export async function previewImport(
     );
   rows = await markDuplicates(db, acc, rows);
   let rulesSummary:
-    | { matched: number; unmatched: number; skipped: number; conflicting: number }
-    | undefined;
+    { matched: number; unmatched: number; skipped: number; conflicting: number } | undefined;
   if (input.importRulesEnabled) {
-    const applied = applyRules(rows, await loadEnabledRules(db, userId), await loadCategoryMap(db, userId));
+    const applied = applyRules(
+      rows,
+      await loadEnabledRules(db, userId),
+      await loadCategoryMap(db, userId),
+    );
     rows = applied.rows;
     rulesSummary = {
       matched: applied.matched,
@@ -434,7 +437,12 @@ export async function previewTemplateImport(
       return asError(r, `Account "${acc.name}" does not accept transactions`);
     if (r.currency !== acc.currency) {
       try {
-        const c = convert(money(BigInt(r.amount!), r.currency!), acc.currency, r.postedDate!, rateTable);
+        const c = convert(
+          money(BigInt(r.amount!), r.currency!),
+          acc.currency,
+          r.postedDate!,
+          rateTable,
+        );
         r.foreignAmount = r.amount;
         r.foreignCurrency = r.currency;
         r.amount = c.result.amount.toString();
@@ -726,7 +734,11 @@ export async function commitImport(
     // Re-apply rules at commit (rules may have changed since the preview); an explicit row override wins.
     let categoryByLine = new Map<number, string | null>();
     if (opts.importRulesEnabled) {
-      const applied = applyRules(rows, await loadEnabledRules(d, userId), await loadCategoryMap(d, userId));
+      const applied = applyRules(
+        rows,
+        await loadEnabledRules(d, userId),
+        await loadCategoryMap(d, userId),
+      );
       rows = applied.rows;
       categoryByLine = new Map(
         applied.rows.map((r) => [r.line, r.rule.categoryId] as [number, string | null]),

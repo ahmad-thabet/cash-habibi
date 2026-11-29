@@ -1388,3 +1388,71 @@ export const dismissedRecurring = pgTable(
     }),
   ],
 );
+
+/** #100: in-app backup settings (one row per user). The passphrase is stored encrypted with ENCRYPTION_KEY, never returned. */
+export const backupSettings = pgTable(
+  'backup_settings',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    userId: uuid('user_id').primaryKey().notNull(),
+    enabled: boolean().default(false).notNull(),
+    frequency: text().default('daily').notNull(),
+    retention: integer().default(7).notNull(),
+    directory: text().default('').notNull(),
+    encrypt: boolean().default(true).notNull(),
+    passphrase: jsonb(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'backup_settings_user_id_fkey',
+    }).onDelete('cascade'),
+    check(
+      'backup_settings_frequency_check',
+      sql`frequency = ANY (ARRAY['daily'::text, 'weekly'::text])`,
+    ),
+    check('backup_settings_retention_check', sql`retention >= 1 AND retention <= 365`),
+  ],
+);
+
+/** #100: history of backup attempts (status, size, failure reason). */
+export const backupRuns = pgTable(
+  'backup_runs',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    kind: text().notNull(),
+    status: text().notNull(),
+    fileName: text('file_name'),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }),
+    encrypted: boolean().default(true).notNull(),
+    error: text(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).notNull(),
+    finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'string' }),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'backup_runs_user_id_fkey',
+    }).onDelete('cascade'),
+    check(
+      'backup_runs_kind_check',
+      sql`kind = ANY (ARRAY['scheduled'::text, 'manual'::text, 'safety'::text])`,
+    ),
+    check('backup_runs_status_check', sql`status = ANY (ARRAY['ok'::text, 'failed'::text])`),
+    index('backup_runs_user_started_idx').on(table.userId, table.startedAt),
+  ],
+);

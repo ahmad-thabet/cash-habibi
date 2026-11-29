@@ -12,6 +12,7 @@ import {
   setPageTheme,
   type PageThemes as PageThemesMap,
 } from '../theme';
+import { BackupsSettings } from './Backups';
 import { useCategories, useCurrencies, useImportRules, type ImportRule } from './data';
 
 interface Flags {
@@ -1008,6 +1009,7 @@ export function SettingsPage() {
       {me.data ? <TwoFactor user={me.data} /> : null}
       <Channels />
       <Providers />
+      <BackupsSettings />
       <About />
     </div>
   );

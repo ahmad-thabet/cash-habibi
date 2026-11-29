@@ -28,7 +28,9 @@ COPY --from=build /repo/apps/api/drizzle ./apps/api/drizzle
 COPY --from=build /repo/apps/api/node_modules ./apps/api/node_modules
 COPY --from=build /repo/apps/web/dist ./apps/web/dist
 ENV WEB_DIST=/app/apps/web/dist
-RUN addgroup -S ledger && adduser -S ledger -G ledger && mkdir -p /data/attachments && chown ledger:ledger /data/attachments
+# pg_dump for in-app backups (ADR 0021); matches the postgres:16 database image.
+RUN apk add --no-cache postgresql16-client
+RUN addgroup -S ledger && adduser -S ledger -G ledger && mkdir -p /data/attachments /data/backups && chown ledger:ledger /data/attachments /data/backups
 USER ledger
 WORKDIR /app/apps/api
 EXPOSE 3000
