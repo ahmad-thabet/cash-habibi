@@ -1689,5 +1689,5 @@ export const authSettings = pgTable(
     allowedEmailDomain: text('allowed_email_domain'),
     localLoginDisabled: boolean('local_login_disabled').default(false).notNull(),
   },
-  (table) => [check('auth_settings_single_row', sql`id = 1`)],
+  () => [check('auth_settings_single_row', sql`id = 1`)],
 );
