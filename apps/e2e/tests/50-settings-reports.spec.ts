@@ -23,7 +23,7 @@ test.describe('settings, transfers and reports', () => {
   test('providers locked off by the server show as disabled with the hint', async ({ page }) => {
     // The e2e server runs with every provider env flag off (hermetic tests), so all four
     // checkboxes must render unchecked, disabled and labelled with the server-lock hint.
-    await page.goto('/settings');
+    await page.goto('/settings#data');
     for (const name of [/Frankfurter/, /open\.er-api\.com/, /Yahoo Finance/, /CoinGecko/]) {
       const box = page.getByRole('checkbox', { name });
       await expect(box).toBeDisabled();

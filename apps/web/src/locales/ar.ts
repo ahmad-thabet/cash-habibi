@@ -825,6 +825,12 @@ const ar = {
   receiptCheckTotal: 'تحقق من الإجمالي: لم يكن محددًا بوضوح',
   receiptMissingTotal: 'لم يتم العثور على إجمالي، أدخله بنفسك',
   receiptCurrencyDiffers: 'يبدو الإيصال بعملة {{found}} لكن الحساب بعملة {{account}}',
+  settingsTab_general: 'عام',
+  settingsTab_rules: 'الفئات والقواعد',
+  settingsTab_notifications: 'الإشعارات',
+  settingsTab_security: 'الأمان',
+  settingsTab_data: 'البيانات',
+  settingsTab_advanced: 'متقدم',
   navActivity: 'النشاط',
   activityTitle: 'النشاط',
   activityNote:

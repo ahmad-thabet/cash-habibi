@@ -840,6 +840,12 @@ const en = {
   receiptCheckTotal: 'Check the total: it was not clearly marked',
   receiptMissingTotal: 'No total found, enter it yourself',
   receiptCurrencyDiffers: 'The receipt looks like {{found}} but the account is {{account}}',
+  settingsTab_general: 'General',
+  settingsTab_rules: 'Categories and rules',
+  settingsTab_notifications: 'Notifications',
+  settingsTab_security: 'Security',
+  settingsTab_data: 'Data',
+  settingsTab_advanced: 'Advanced',
   navActivity: 'Activity',
   activityTitle: 'Activity',
   activityNote:

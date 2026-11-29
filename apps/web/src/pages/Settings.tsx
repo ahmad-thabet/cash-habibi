@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage, type User } from '../api';
 import { denseInputClass, smallButtonClass } from './Field';
@@ -15,6 +15,7 @@ import {
 import { BackupsSettings } from './Backups';
 import { AccessTokensSettings } from './AccessTokens';
 import { SecuritySettings } from './Security';
+import { TabList } from './TabList';
 import { WebhooksSettings } from './Webhooks';
 import { SsoSettings } from './Sso';
 import { UsersSettings } from './Users';
@@ -998,35 +999,103 @@ function About() {
   );
 }
 
+const TAB_KEY = 'ledger.settingsTab';
+const TAB_IDS = ['general', 'rules', 'notifications', 'security', 'data', 'advanced'] as const;
+type TabId = (typeof TAB_IDS)[number];
+const isTab = (v: string | null | undefined): v is TabId => TAB_IDS.includes(v as TabId);
+
+/** A deep link (#security) wins, then the tab last opened in this browser, then the first tab. */
+function initialTab(): TabId {
+  const hash = window.location.hash.slice(1);
+  if (isTab(hash)) return hash;
+  try {
+    const saved = localStorage.getItem(TAB_KEY);
+    if (isTab(saved)) return saved;
+  } catch {
+    /* storage blocked */
+  }
+  return 'general';
+}
+
 export function SettingsPage() {
   const { t } = useTranslation();
+  const [tab, setTab] = useState<TabId>(initialTab);
   const me = useQuery({
     queryKey: ['me'],
     queryFn: () => api<User & { totpEnabled?: boolean }>('GET', '/me'),
   });
+  const choose = (id: string) => {
+    if (!isTab(id)) return;
+    setTab(id);
+    window.history.replaceState(null, '', `#${id}`);
+    try {
+      localStorage.setItem(TAB_KEY, id);
+    } catch {
+      /* storage blocked: the tab still works */
+    }
+  };
+  const admin = me.data?.role === 'admin';
+  // Every panel stays mounted and only the active one is shown, so unsaved edits survive a tab switch.
+  const panel = (id: TabId, body: ReactNode) => (
+    <div hidden={tab !== id} className="space-y-4">
+      {body}
+    </div>
+  );
   return (
     <div className="space-y-4 p-4">
       <h1 className="text-2xl font-bold text-fg">{t('settingsTitle')}</h1>
-      <LanguagePicker />
-      <PageThemes />
-      <Categories />
-      <CurrencySettings />
-      <ImportRulesSettings />
-      {me.data ? <TwoFactor user={me.data} /> : null}
-      <SecuritySettings />
-      {me.data ? <SsoSettings user={me.data} /> : null}
-      <AccessTokensSettings />
-      <WebhooksSettings />
-      <Channels />
-      <Providers />
-      {me.data?.role === 'admin' ? (
-        <>
-          <UsersSettings meId={me.data.id} />
-          <BackupsSettings />
-          <RestoreSettings />
-        </>
-      ) : null}
-      <About />
+      <TabList
+        label={t('settingsTitle')}
+        active={tab}
+        onChange={choose}
+        tabs={TAB_IDS.map((id) => ({ id, label: t(`settingsTab_${id}`) }))}
+      >
+        {panel(
+          'general',
+          <>
+            <LanguagePicker />
+            <PageThemes />
+            <CurrencySettings />
+          </>,
+        )}
+        {panel(
+          'rules',
+          <>
+            <Categories />
+            <ImportRulesSettings />
+          </>,
+        )}
+        {panel('notifications', <Channels />)}
+        {panel(
+          'security',
+          <>
+            {me.data ? <TwoFactor user={me.data} /> : null}
+            <SecuritySettings />
+            {me.data ? <SsoSettings user={me.data} /> : null}
+            <AccessTokensSettings />
+          </>,
+        )}
+        {panel(
+          'data',
+          <>
+            <Providers />
+            {admin ? (
+              <>
+                <BackupsSettings />
+                <RestoreSettings />
+              </>
+            ) : null}
+          </>,
+        )}
+        {panel(
+          'advanced',
+          <>
+            <WebhooksSettings />
+            {admin && me.data ? <UsersSettings meId={me.data.id} /> : null}
+            <About />
+          </>,
+        )}
+      </TabList>
     </div>
   );
 }
