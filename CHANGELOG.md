@@ -10,6 +10,7 @@ section matching the new tag into the GitHub release notes.
 - Settings: split into tabs (General, Categories and rules, Notifications, Security, Data, Advanced) that can be linked to directly and are remembered in this browser; nothing about the settings themselves changed (#143)
 - Collapsible sections: a shared component (accessible heading button, state remembered per browser, expand/collapse all, alert marker while folded) ready for pages with long stacked sections (#142)
 - Landing page: signed-out visitors at / see a plain front page (tagline, feature list, privacy and open-source notes, sign-in link, English and Arabic) that loads nothing from other sites; deep links still go to sign-in (#128)
+- Amount fields: typed or pasted amounts accept Arabic-Indic digits and common separators, parse as exact integer minor units for every currency, and unclear input such as "1,5" is refused instead of silently read as 15; the parser now lives in the shared core package with tests (#129)
 
 ## v1.10.0
 
