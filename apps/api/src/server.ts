@@ -8,6 +8,7 @@ import { runReminders } from './services/notifications.js';
 import { runBudgetAlerts } from './services/budgetAlerts.js';
 import { runFxRefreshJob, runPriceRefreshJob } from './services/jobs.js';
 import { runGeneration } from './services/scheduled.js';
+import { runBackupJob } from './services/backup.js';
 
 export async function start(): Promise<void> {
   const config = loadConfig();
@@ -41,7 +42,12 @@ export async function start(): Promise<void> {
     runPriceRefreshJob(database.db, config).catch((err: unknown) =>
       app.log.error({ err }, 'scheduled price refresh failed'),
     );
-  const tick = () => void generate().then(snapshot).then(remind).then(alerts).then(fx).then(price);
+  const backup = () =>
+    runBackupJob(database.db, config).catch((err: unknown) =>
+      app.log.error({ err }, 'scheduled backup failed'),
+    );
+  const tick = () =>
+    void generate().then(snapshot).then(remind).then(alerts).then(fx).then(price).then(backup);
   tick();
   const timer = setInterval(tick, 60 * 60 * 1000);
   const stop = async () => {

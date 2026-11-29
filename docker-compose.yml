@@ -27,6 +27,7 @@ services:
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY (openssl rand -base64 32)}
       ATTACHMENTS_DIR: /data/attachments
+      BACKUP_DIR: /data/backups
       SMTP_URL: ${SMTP_URL:-}
       SMTP_FROM: ${SMTP_FROM:-ledger@localhost}
       FX_FRANKFURTER_ENABLED: ${FX_FRANKFURTER_ENABLED:-true}
@@ -47,6 +48,7 @@ services:
       - '${APP_PORT:-3000}:3000'
     volumes:
       - ledger-attachments:/data/attachments
+      - ledger-backups:/data/backups
   backup:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -90,5 +92,6 @@ services:
 volumes:
   ledger-db:
   ledger-attachments:
+  ledger-backups:
   garage-meta:
   garage-data:

@@ -25,7 +25,7 @@ describe('backup file format (#100)', () => {
     expect(() => decodeBackup(f, 'nope')).toThrow(/Wrong passphrase/);
     expect(() => decodeBackup(f, null)).toThrow(/passphrase is required/);
     const t = Buffer.from(f);
-    t[t.length - 1] ^= 1;
+    t.writeUInt8(t[t.length - 1]! ^ 1, t.length - 1);
     expect(() => decodeBackup(t, 'correct horse battery')).toThrow(/Wrong passphrase or damaged/);
   });
   it('round-trips unencrypted and refuses non-backup files', () => {

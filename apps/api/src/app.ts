@@ -23,6 +23,7 @@ import { configureCrypto } from './services/crypto.js';
 import { notificationRoutes } from './routes/notifications.js';
 import { senders } from './services/notifications.js';
 import { settingsRoutes } from './routes/settings.js';
+import { backupRoutes } from './routes/backups.js';
 import { attachmentRoutes } from './routes/attachments.js';
 import { createStorage } from './services/storage.js';
 import { investmentRoutes } from './routes/investments.js';
@@ -156,6 +157,7 @@ export async function buildApp({
   senders.smtpUrl = config.SMTP_URL;
   senders.from = config.SMTP_FROM;
   await app.register(settingsRoutes, { prefix: '/api/v1', database, config });
+  await app.register(backupRoutes, { prefix: '/api/v1', database, config });
   await app.register(notificationRoutes, { prefix: '/api/v1', database });
   await app.register(attachmentRoutes, {
     prefix: '/api/v1',
