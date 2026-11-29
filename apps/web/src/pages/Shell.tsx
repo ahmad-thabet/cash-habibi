@@ -199,8 +199,31 @@ export function Shell({ email }: { email: string }) {
     </div>
   );
 
+  // On navigation: move focus to the page heading and put it in the document title.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const h = document.querySelector<HTMLElement>('main h1');
+      if (h) {
+        h.tabIndex = -1;
+        h.focus({ preventScroll: true });
+        document.title = `${h.textContent ?? ''} · Ledger`.trim();
+      }
+    }, 50);
+    return () => window.clearTimeout(id);
+  }, [pathname]);
+
   return (
     <div className="flex min-h-screen">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-ink"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main-content')?.focus();
+        }}
+      >
+        {t('skipToContent')}
+      </a>
       {/* Desktop sidebar */}
       <aside className="vt-nav sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col border-e border-edge/40 bg-panel/60 lg:flex">
         <div className="px-4 pb-2 pt-5">
@@ -362,7 +385,7 @@ export function Shell({ email }: { email: string }) {
         </header>
 
         {/* Workspace */}
-        <main className="vt-main min-w-0 flex-1">
+        <main id="main-content" tabIndex={-1} className="vt-main min-w-0 flex-1 outline-none">
           <div key={pathname} className="page-enter mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
             <Outlet />
           </div>

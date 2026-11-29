@@ -998,6 +998,7 @@ const en = {
   widgetReset: 'Reset to default',
   widgetResetConfirm: 'Remove all extra widgets and go back to the default dashboard?',
   noDescription: '(no description)',
+  skipToContent: 'Skip to content',
 } as const;
 
 export default en;
