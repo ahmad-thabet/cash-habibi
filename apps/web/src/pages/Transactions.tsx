@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage, upload } from '../api';
 import { today } from '../dates';
 import { formatMinor, parseMajor, effectiveRate } from '../money';
+import { BulkEditBar, BulkEditHistory } from './BulkEdit';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { HistoryManageTabs } from './Tabs';
 import { useAccounts, useCategories, useDigits, type Tx } from './data';
@@ -104,6 +105,8 @@ export function TransactionsPage() {
   const [q, setQ] = useState(initialQ.q ?? '');
   const [error, setError] = useState<string | null>(null);
   const [openAtt, setOpenAtt] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [lastIdx, setLastIdx] = useState<number | null>(null);
   // The toolbar's global search lands here through the ?q= param.
   useEffect(() => {
     if (typeof initialQ.q === 'string') setQ(initialQ.q);
@@ -169,6 +172,36 @@ export function TransactionsPage() {
     });
   };
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const toggle = (idx: number, on: boolean, range: boolean) => {
+    const next = new Set(selected);
+    const [from, to] =
+      range && lastIdx !== null ? [Math.min(lastIdx, idx), Math.max(lastIdx, idx)] : [idx, idx];
+    for (let i = from; i <= to; i++) {
+      const row = items[i];
+      if (row) {
+        if (on) next.add(row.id);
+        else next.delete(row.id);
+      }
+    }
+    setSelected(next);
+    setLastIdx(idx);
+  };
+  /** Fetches every row matching the filters, up to the 500 cap of one bulk edit. */
+  const selectMatching = async () => {
+    const ids: string[] = [];
+    let cursor = '';
+    while (ids.length < 500) {
+      const p = new URLSearchParams({ limit: '200' });
+      if (accountId) p.set('accountId', accountId);
+      if (q) p.set('q', q);
+      if (cursor) p.set('cursor', cursor);
+      const page = await api<Page>('GET', `/transactions?${p}`);
+      ids.push(...page.items.map((i) => i.id));
+      if (!page.nextCursor) break;
+      cursor = page.nextCursor;
+    }
+    setSelected(new Set(ids.slice(0, 500)));
+  };
 
   const submitTransfer = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -215,172 +248,215 @@ export function TransactionsPage() {
       <HistoryManageTabs
         history={
           <>
-      <div className="flex flex-wrap gap-3">
-        <select
-          aria-label={t('filterByAccount')}
-          value={accountId}
-          onChange={(e) => setAccountId(e.target.value)}
-          className={inputClass + ' !mt-0 max-w-xs'}
-        >
-          <option value="">{t('allAccounts')}</option>
-          {(accounts.data ?? []).map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
-        <input
-          aria-label={t('search')}
-          placeholder={t('search')}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className={inputClass + ' !mt-0 max-w-xs'}
-        />
-      </div>
-      <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
-        {items.map((tx) => (
-          <li key={tx.id} className="p-4 transition hover:bg-white/[0.02]">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="font-medium text-fg">
-                  {tx.description ??
-                    (tx.transferId
-                      ? t('transferRole', { role: tx.transferRole })
-                      : t('transaction'))}
-                </div>
-                <div className="text-xs text-faint">
-                  {tx.postedDate} · {accName.get(tx.accountId)} ·{' '}
-                  {tx.categoryId
-                    ? catName.get(tx.categoryId)
-                    : tx.splits.length
-                      ? t('split')
-                      : tx.transferId
-                        ? t('transfer')
-                        : t('uncategorised')}
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <span
-                  className={`font-mono tabular-nums ${tx.amount.startsWith('-') ? 'text-fg' : 'text-ok'}`}
-                >
-                  {formatMinor(tx.amount, digits(tx.currency))} {tx.currency}
-                </span>
-                <button
-                  onClick={() => setOpenAtt(openAtt === tx.id ? null : tx.id)}
-                  className="text-xs text-faint underline decoration-faint underline-offset-2 hover:text-fg"
-                  aria-expanded={openAtt === tx.id}
-                  aria-label={t('attachmentsFor', { name: tx.description ?? t('transaction') })}
-                >
-                  {t('attachments')}
-                </button>
-                <button
-                  onClick={() => del.mutate(tx.id)}
-                  className="text-xs text-faint underline decoration-faint underline-offset-2 hover:text-crit"
-                  aria-label={t('deleteItem', { name: tx.description ?? t('transaction') })}
-                >
-                  {t('delete')}
-                </button>
-              </div>
+            <div className="flex flex-wrap gap-3">
+              <select
+                aria-label={t('filterByAccount')}
+                value={accountId}
+                onChange={(e) => setAccountId(e.target.value)}
+                className={inputClass + ' !mt-0 max-w-xs'}
+              >
+                <option value="">{t('allAccounts')}</option>
+                {(accounts.data ?? []).map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                aria-label={t('search')}
+                placeholder={t('search')}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                className={inputClass + ' !mt-0 max-w-xs'}
+              />
             </div>
-            {openAtt === tx.id && <Attachments txId={tx.id} />}
-          </li>
-        ))}
-        {!list.isPending && items.length === 0 && (
-          <li className="p-4 text-faint">{t('noTransactions')}</li>
-        )}
-      </ul>
-      {list.hasNextPage && (
-        <button
-          onClick={() => list.fetchNextPage()}
-          className="rounded-lg border border-edge/60 px-3 py-1.5 text-sm text-sub transition hover:border-edge hover:text-fg"
-        >
-          {t('loadMore')}
-        </button>
-      )}
+            {items.length > 0 && (
+              <label className="flex items-center gap-2 text-sm text-sub">
+                <input
+                  type="checkbox"
+                  checked={selected.size > 0 && items.every((i) => selected.has(i.id))}
+                  onChange={(e) =>
+                    setSelected(e.target.checked ? new Set(items.map((i) => i.id)) : new Set())
+                  }
+                />
+                {t('bulkSelectAllLoaded')}
+              </label>
+            )}
+            {selected.size > 0 && (
+              <BulkEditBar
+                ids={[...selected]}
+                total={Math.max(items.length, selected.size) + (list.hasNextPage ? 1 : 0)}
+                onSelectMatching={selectMatching}
+                onClear={() => setSelected(new Set())}
+              />
+            )}
+            <BulkEditHistory />
+            <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
+              {items.map((tx, idx) => (
+                <li key={tx.id} className="p-4 transition hover:bg-white/[0.02]">
+                  <div className="flex items-center justify-between gap-3">
+                    <input
+                      type="checkbox"
+                      className="shrink-0"
+                      aria-label={t('bulkSelectRow', { name: tx.description ?? t('transaction') })}
+                      checked={selected.has(tx.id)}
+                      onChange={() => undefined}
+                      onClick={(e) => toggle(idx, e.currentTarget.checked, e.shiftKey)}
+                    />
+                    <div className="flex-1">
+                      <div className="font-medium text-fg">
+                        {tx.description ??
+                          (tx.transferId
+                            ? t('transferRole', { role: tx.transferRole })
+                            : t('transaction'))}
+                      </div>
+                      <div className="text-xs text-faint">
+                        {tx.postedDate} · {accName.get(tx.accountId)} ·{' '}
+                        {tx.categoryId
+                          ? catName.get(tx.categoryId)
+                          : tx.splits.length
+                            ? t('split')
+                            : tx.transferId
+                              ? t('transfer')
+                              : t('uncategorised')}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`font-mono tabular-nums ${tx.amount.startsWith('-') ? 'text-fg' : 'text-ok'}`}
+                      >
+                        {formatMinor(tx.amount, digits(tx.currency))} {tx.currency}
+                      </span>
+                      <button
+                        onClick={() => setOpenAtt(openAtt === tx.id ? null : tx.id)}
+                        className="text-xs text-faint underline decoration-faint underline-offset-2 hover:text-fg"
+                        aria-expanded={openAtt === tx.id}
+                        aria-label={t('attachmentsFor', {
+                          name: tx.description ?? t('transaction'),
+                        })}
+                      >
+                        {t('attachments')}
+                      </button>
+                      <button
+                        onClick={() => del.mutate(tx.id)}
+                        className="text-xs text-faint underline decoration-faint underline-offset-2 hover:text-crit"
+                        aria-label={t('deleteItem', { name: tx.description ?? t('transaction') })}
+                      >
+                        {t('delete')}
+                      </button>
+                    </div>
+                  </div>
+                  {openAtt === tx.id && <Attachments txId={tx.id} />}
+                </li>
+              ))}
+              {!list.isPending && items.length === 0 && (
+                <li className="p-4 text-faint">{t('noTransactions')}</li>
+              )}
+            </ul>
+            {list.hasNextPage && (
+              <button
+                onClick={() => list.fetchNextPage()}
+                className="rounded-lg border border-edge/60 px-3 py-1.5 text-sm text-sub transition hover:border-edge hover:text-fg"
+              >
+                {t('loadMore')}
+              </button>
+            )}
           </>
         }
         manage={
           <>
-      <form onSubmit={submit} className={`${panelClass} space-y-3`}>
-        <h2 className="font-semibold text-fg">{t('addTransaction')}</h2>
-        <label className="block text-sm font-medium text-sub">
-          {t('account')}
-          <select name="accountId" required className={inputClass}>
-            {txAccounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} ({a.currency})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm font-medium text-sub">
-          {t('type')}
-          <select name="direction" className={inputClass}>
-            <option value="out">{t('expense')}</option>
-            <option value="in">{t('income')}</option>
-          </select>
-        </label>
-        <Field label={t('amount')} name="amount" inputMode="decimal" required />
-        <Field label={t('date')} name="postedDate" type="date" required defaultValue={today()} />
-        <Field label={t('description')} name="description" maxLength={500} />
-        <label className="block text-sm font-medium text-sub">
-          {t('category')}
-          <select name="categoryId" className={inputClass}>
-            <option value="">{t('none')}</option>
-            {(categories.data ?? [])
-              .filter((c) => !c.parentId || true)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.kind})
-                </option>
-              ))}
-          </select>
-        </label>
-        {error && (
-          <p role="alert" className="text-sm text-crit">
-            {error}
-          </p>
-        )}
-        <button className={buttonClass} disabled={create.isPending}>
-          {t('addTransaction')}
-        </button>
-      </form>
-      <form onSubmit={submitTransfer} className={`${panelClass} space-y-3`}>
-        <h2 className="font-semibold text-fg">{t('transferTitle')}</h2>
-        <label className="block text-sm font-medium text-sub">
-          {t('fromAccount')}
-          <select name="fromAccountId" required className={inputClass}>
-            {txAccounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} ({a.currency})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm font-medium text-sub">
-          {t('toAccount')}
-          <select name="toAccountId" required className={inputClass}>
-            {txAccounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} ({a.currency})
-              </option>
-            ))}
-          </select>
-        </label>
-        <Field label={t('amountSent')} name="outAmount" inputMode="decimal" required />
-        <Field label={t('amountReceived')} name="inAmount" inputMode="decimal" required />
-        <Field
-          label={t('feeOptional')}
-          name="feeAmount"
-          inputMode="decimal"
-          hint={t('transferFeeNote')}
-        />
-        <Field label={t('date')} name="transferDate" type="date" required defaultValue={today()} />
-        <Field label={t('description')} name="transferDescription" maxLength={500} />
-        <button className={buttonClass} disabled={transfer.isPending}>
-          {t('addTransfer')}
-        </button>
-      </form>
+            <form onSubmit={submit} className={`${panelClass} space-y-3`}>
+              <h2 className="font-semibold text-fg">{t('addTransaction')}</h2>
+              <label className="block text-sm font-medium text-sub">
+                {t('account')}
+                <select name="accountId" required className={inputClass}>
+                  {txAccounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} ({a.currency})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-medium text-sub">
+                {t('type')}
+                <select name="direction" className={inputClass}>
+                  <option value="out">{t('expense')}</option>
+                  <option value="in">{t('income')}</option>
+                </select>
+              </label>
+              <Field label={t('amount')} name="amount" inputMode="decimal" required />
+              <Field
+                label={t('date')}
+                name="postedDate"
+                type="date"
+                required
+                defaultValue={today()}
+              />
+              <Field label={t('description')} name="description" maxLength={500} />
+              <label className="block text-sm font-medium text-sub">
+                {t('category')}
+                <select name="categoryId" className={inputClass}>
+                  <option value="">{t('none')}</option>
+                  {(categories.data ?? [])
+                    .filter((c) => !c.parentId || true)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.kind})
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {error && (
+                <p role="alert" className="text-sm text-crit">
+                  {error}
+                </p>
+              )}
+              <button className={buttonClass} disabled={create.isPending}>
+                {t('addTransaction')}
+              </button>
+            </form>
+            <form onSubmit={submitTransfer} className={`${panelClass} space-y-3`}>
+              <h2 className="font-semibold text-fg">{t('transferTitle')}</h2>
+              <label className="block text-sm font-medium text-sub">
+                {t('fromAccount')}
+                <select name="fromAccountId" required className={inputClass}>
+                  {txAccounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} ({a.currency})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-medium text-sub">
+                {t('toAccount')}
+                <select name="toAccountId" required className={inputClass}>
+                  {txAccounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} ({a.currency})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Field label={t('amountSent')} name="outAmount" inputMode="decimal" required />
+              <Field label={t('amountReceived')} name="inAmount" inputMode="decimal" required />
+              <Field
+                label={t('feeOptional')}
+                name="feeAmount"
+                inputMode="decimal"
+                hint={t('transferFeeNote')}
+              />
+              <Field
+                label={t('date')}
+                name="transferDate"
+                type="date"
+                required
+                defaultValue={today()}
+              />
+              <Field label={t('description')} name="transferDescription" maxLength={500} />
+              <button className={buttonClass} disabled={transfer.isPending}>
+                {t('addTransfer')}
+              </button>
+            </form>
           </>
         }
       />
