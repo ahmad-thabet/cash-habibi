@@ -5,7 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.8.0
 
-- Backups: scheduled in-app backups (daily or weekly) encrypted with a separate passphrase, retention, status and failure alerts in Settings. Restore follows (#100, part 1)
+- Backups: scheduled in-app backups (daily or weekly) encrypted with a separate passphrase, retention, status and failure alerts in Settings. Restore from a backup file with a preview, typed confirmation and an automatic safety backup (#100)
 - Investments: dividends and realized gains by year per position (weighted-average cost basis), with CSV export and event drilldown (#104)
 - Reports: income and savings rate by month, quarter or year, with income by category and payee, dividends toggle (on by default) and CSV export (#103)
 - Scheduled: detected recurring payments. Finds weekly, monthly and yearly expenses you pay but have not scheduled, with yearly cost per currency; review and add prefills the form, dismiss hides one (restorable); nothing is created silently (#102)

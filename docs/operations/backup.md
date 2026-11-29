@@ -6,6 +6,10 @@ Settings, Backups: turn on a daily or weekly backup, choose how many to keep and
 
 A `.ledgerbak` file holds the database only. Attachment files are not included (or are in S3): copy the attachments volume too. There is no built-in cloud upload: copy the backup folder offsite yourself, for example with `rsync` or `rclone` on a schedule. Keep `ENCRYPTION_KEY` with your backups, stored separately, since import mappings and notification settings inside the database are encrypted with it. See ADR 0021 for the design.
 
+### Restore in the app
+
+Settings, Restore from a backup: pick a file from the backup folder (copy a file there first if it came from elsewhere), enter the passphrase, check the preview (date, version, counts), type `RESTORE` and confirm. Ledger first writes a safety backup (`ledger-<time>-safety.ledgerbak`, never pruned), then replaces the whole database and runs any newer migrations. A backup from a newer Ledger version is refused. You sign in again afterwards. The clearing and loading happen in one transaction, so a failed restore changes nothing. Restore needs the same `ENCRYPTION_KEY` as when the backup was made, and attachment files are restored separately.
+
 ## What runs (compose `backup` service)
 
 The `backup` service in `docker-compose.yml` writes a `pg_dump` custom-format file to `BACKUP_DIR` (default `./backups`) at start and every 24 hours, and deletes dumps older than `BACKUP_KEEP_DAYS` (14). A dump is written to a temporary name and renamed only when it completes, so a half-written file is never mistaken for a backup.

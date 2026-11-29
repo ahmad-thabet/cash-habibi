@@ -255,6 +255,28 @@ const en = {
   backupKind_manual: 'manual',
   backupKind_safety: 'safety',
   saved: 'Saved',
+  restoreTitle: 'Restore from a backup',
+  restoreIntro:
+    'Pick a backup file from the backup folder. To restore a file from elsewhere, copy it into that folder first. Ledger takes a safety backup of the current data before it replaces anything.',
+  restoreNoFiles: 'No backup files in the backup folder yet',
+  restoreFile: 'Backup file',
+  restoreChoose: 'Choose a file',
+  restorePreview: 'Check this backup',
+  restoreMade: 'Made {{date}} by Ledger {{version}}',
+  restoreWarn_newerSchema:
+    'This backup was made by a newer version of Ledger. Update Ledger first.',
+  restoreWarn_encryptionKey:
+    'The restored data needs the same ENCRYPTION_KEY that was in use when the backup was made.',
+  restoreWarn_attachments:
+    'Attachment files are not part of the backup. Restore that volume separately.',
+  restoreWarn_replacesAll:
+    'Restoring replaces ALL current data, and you will need to sign in again.',
+  restoreWrongPass: 'Wrong passphrase or damaged backup file',
+  restoreTypeConfirm: 'Type RESTORE to confirm',
+  restoreNow: 'Replace all data with this backup',
+  restoreRunning: 'Restoring',
+  restoreDone: 'Restored. A safety backup of the previous data was saved as {{file}}.',
+  restoreReload: 'Reload',
   noRules: 'No rules yet.',
   addScheduled: 'Add scheduled payment',
   direction: 'Direction',
