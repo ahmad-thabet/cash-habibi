@@ -121,7 +121,7 @@ function pgRun(cmd: string, args: string[], input?: Buffer): Promise<string> {
 /**
  * Replaces the whole database with a backup. Order: typed confirmation, newer-schema refusal, passphrase check,
  * archive check, automatic safety backup of the current state, then wipe and load. Older backups are migrated
- * forward afterwards. If the load fails after the wipe, the safety backup named in the error is the way back.
+ * forward afterwards. The wipe and load run in one transaction, so a failed load changes nothing.
  */
 export async function restoreBackup(
   database: Database,
@@ -153,24 +153,23 @@ export async function restoreBackup(
   const safety = await createBackup(db, config, userId, 'safety');
   if (safety.status !== 'ok')
     throw new HttpError(500, `Restore stopped: the safety backup failed (${safety.error})`);
-  const client = await database.pool.connect();
+  // One transaction: clear the old schemas and load the dump, so a failure leaves the current data untouched.
+  // The dump is converted to SQL and loaded with psql, which also lets a newer pg_dump client talk to this server.
   try {
-    await client.query('drop schema if exists drizzle cascade');
-    await client.query('drop schema if exists public cascade');
-    await client.query('create schema public');
-  } finally {
-    client.release();
-  }
-  try {
+    const sqlText = (await pgRun('pg_restore', ['--no-owner', '-f', '-'], dump))
+      .split('\n')
+      .filter((l) => l !== 'SET transaction_timeout = 0;')
+      .join('\n');
+    const script = `drop schema if exists drizzle cascade;\ndrop schema if exists public cascade;\ncreate schema public;\n${sqlText}`;
     await pgRun(
-      'pg_restore',
-      ['--no-owner', '--exit-on-error', `--dbname=${config.DATABASE_URL}`],
-      dump,
+      'psql',
+      ['-X', '-q', '--single-transaction', '-v', 'ON_ERROR_STOP=1', '-f', '-', config.DATABASE_URL],
+      Buffer.from(script, 'utf8'),
     );
   } catch (e) {
     throw new HttpError(
       500,
-      `Restore failed after clearing the database. Restore the safety backup ${safety.fileName} from the backup folder. ${(e as Error).message}`,
+      `Restore failed and nothing was changed. A safety backup was saved as ${safety.fileName}. ${(e as Error).message}`,
     );
   }
   await runMigrations(database.pool);
