@@ -216,6 +216,14 @@ const en = {
   incomeUncategorized: 'Uncategorized',
   incomeSavingsNote:
     'Savings rate is net divided by income, shown as a dash when income is zero. Transfers between your accounts are excluded, investment buys and sells are not expenses, and refunds reduce expenses. Dividends are net of fees.',
+  invYearlyTitle: 'Realized gains and dividends by year',
+  invYearlyCsv: 'Export yearly CSV',
+  invYearlyEmpty: 'No investment activity in {{year}}',
+  invYearlyNote:
+    'Weighted-average cost basis. Information only, not tax advice. Amounts are in each account currency.',
+  proceeds: 'Proceeds',
+  fees: 'Fees',
+  year: 'Year',
   noRules: 'No rules yet.',
   addScheduled: 'Add scheduled payment',
   direction: 'Direction',
