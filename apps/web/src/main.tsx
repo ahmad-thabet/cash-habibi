@@ -17,7 +17,7 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
-import { StrictMode, useEffect } from 'react';
+import { StrictMode, Suspense, lazy, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useTranslation } from 'react-i18next';
 import { fetchMe } from './api';
@@ -48,6 +48,8 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
 });
 
+const Landing = lazy(() => import('./pages/Landing'));
+
 function Protected() {
   const { t } = useTranslation();
   const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
@@ -56,7 +58,14 @@ function Protected() {
     if (lng === 'ar' || lng === 'en') void setLanguage(lng as Lang);
   }, [me.data?.locale]);
   if (me.isPending) return <p className="p-6">{t('loading')}</p>;
-  if (!me.data) return <Navigate to="/login" />;
+  if (!me.data)
+    return window.location.pathname === '/' ? (
+      <Suspense fallback={<p className="p-6">{t('loading')}</p>}>
+        <Landing />
+      </Suspense>
+    ) : (
+      <Navigate to="/login" />
+    );
   return <Shell email={me.data.email} />;
 }
 
