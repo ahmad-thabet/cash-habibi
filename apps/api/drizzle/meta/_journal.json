@@ -99,6 +99,13 @@
       "when": 1795915900435,
       "tag": "0013_bulk_edit",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795916439252,
+      "tag": "0014_savings_goals",
+      "breakpoints": true
     }
   ]
 }
