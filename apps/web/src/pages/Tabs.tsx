@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { TabList } from './TabList';
 
 /**
  * History/Manage tab switch for pages that both list records and add them:
@@ -8,26 +9,18 @@ import { useTranslation } from 'react-i18next';
  */
 export function HistoryManageTabs(props: { history: ReactNode; manage: ReactNode }) {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<'history' | 'manage'>('history');
-  const btn = (id: 'history' | 'manage', label: string) => (
-    <button
-      role="tab"
-      aria-selected={tab === id}
-      onClick={() => setTab(id)}
-      className={`rounded-lg px-3 py-1.5 text-sm transition ${
-        tab === id ? 'bg-white/10 font-medium text-fg' : 'text-faint hover:text-fg'
-      }`}
-    >
-      {label}
-    </button>
-  );
+  const [tab, setTab] = useState('history');
   return (
-    <>
-      <div role="tablist" aria-label={t('pageSections')} className="flex gap-1">
-        {btn('history', t('historyTab'))}
-        {btn('manage', t('manageTab'))}
-      </div>
+    <TabList
+      label={t('pageSections')}
+      active={tab}
+      onChange={setTab}
+      tabs={[
+        { id: 'history', label: t('historyTab') },
+        { id: 'manage', label: t('manageTab') },
+      ]}
+    >
       {tab === 'history' ? props.history : props.manage}
-    </>
+    </TabList>
   );
 }
