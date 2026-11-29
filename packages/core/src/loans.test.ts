@@ -133,3 +133,57 @@ describe('payoff planner (#113)', () => {
     expect(r.months).toBeNull();
   });
 });
+
+import { amortizeVariable, rateSensitivity } from './loans.js';
+
+describe('variable-rate loans (#122), hand-checked fake loan', () => {
+  const loan = {
+    principal: 120000n,
+    annualRateBp: 1200,
+    payment: 40000n,
+    startDate: '2026-01-15',
+    changes: [],
+    mode: 'keep_payment' as const,
+  };
+  it('matches the fixed schedule with no changes', () => {
+    const v = amortizeVariable(loan);
+    expect(v.rows.map((r) => r.interest)).toEqual([1200n, 812n, 420n, 24n]);
+    expect(v.totalInterest).toBe(2456n);
+    expect(v.rows.at(-1)!.balance).toBe(0n);
+  });
+  it('keep_payment: a rate rise changes interest from the effective date', () => {
+    const v = amortizeVariable({
+      ...loan,
+      changes: [{ effective: '2026-03-01', annualRateBp: 2400 }],
+    });
+    expect(v.rows.map((r) => r.interest)).toEqual([1200n, 1624n, 856n, 74n]);
+    expect(v.rates).toEqual([1200, 2400, 2400, 2400]);
+    expect(v.totalInterest).toBe(3754n);
+    expect(v.rows.at(-1)!.balance).toBe(0n);
+  });
+  it('keep_term: the payment rises so the loan still ends on month 4', () => {
+    const v = amortizeVariable({
+      ...loan,
+      mode: 'keep_term',
+      changes: [{ effective: '2026-03-01', annualRateBp: 2400 }],
+    });
+    expect(v.months).toBe(4);
+    expect(v.rows[1]!.payment).toBe(28157n); // 81200 at 2% a month over the 3 months left, rounded up
+    expect(v.rows.at(-1)!.balance).toBe(0n);
+  });
+  it('rejects negative rates and flags a payment that cannot cover interest', () => {
+    expect(() =>
+      amortizeVariable({ ...loan, changes: [{ effective: '2026-03-01', annualRateBp: -1 }] }),
+    ).toThrow();
+    const v = amortizeVariable({
+      ...loan,
+      changes: [{ effective: '2026-03-01', annualRateBp: 120000 }],
+    });
+    expect(v.neverPaysOff).toBe(true);
+  });
+  it('sensitivity shows the extra interest of a rise', () => {
+    const s = rateSensitivity(loan, '2026-03-01', 1200);
+    expect(s.extraInterest).toBe(1298n);
+    expect(s.monthsDifference).toBe(0);
+  });
+});
