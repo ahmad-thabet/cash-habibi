@@ -99,6 +99,7 @@ describe('import_rules migration (0009)', () => {
   it('rolls back by dropping only the new table, and re-applies cleanly', async () => {
     // Newest migration first: 0015, 0014, 0013, 0012, 0011 and 0010 sit on top of 0009, so their down files run first.
     for (const name of [
+      '0015_multi_user',
       '0014_savings_goals',
       '0013_bulk_edit',
       '0012_backup_runs',
