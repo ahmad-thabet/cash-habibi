@@ -5,6 +5,8 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.9.0
 
+- Loans: optional terms on loan, mortgage, credit card and other liability accounts (principal, rate, term or payment, start, payment day). Amortization schedule computed at read time in integer minor units (final payment absorbs the remainder), ahead or behind against actual payments, extra monthly and one-time what-if (months and interest saved), a "never pays off" warning, and a snowball, avalanche or custom payoff planner per currency (#113)
+
 - API: personal access tokens (prefix `ldg_pat_`, read or read-write, optional expiry, shown once, stored hashed, last-used time, revoke any time). Bearer auth on `/api/v1` sees only the owner's data, cannot manage users, tokens, SSO, backups or shared FX, stops at once for a deactivated user, and is rate limited per token (`TOKEN_RATE_LIMIT_MAX`). OpenAPI documents bearer auth (#111)
 
 - SSO: sign in with any OpenID Connect provider (authorization code with PKCE, state and nonce; ID token signature, issuer, audience, expiry and nonce checked). Off unless SSO_ENABLED=true. Accounts link by issuer plus subject, never by email alone; first sign-in matches a verified email or auto-provisions a member (admin can turn that off, or limit by email domain). Admin settings with an encrypted client secret, "Disable local login" with lockout protection and a LOCAL_LOGIN_FORCE break-glass variable (#110)

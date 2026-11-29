@@ -163,6 +163,13 @@ export const accounts = pgTable(
     isArchived: boolean('is_archived').default(false).notNull(),
     sortOrder: integer('sort_order').default(0).notNull(),
     notes: text(),
+    // #113: optional loan terms. All null means the account has none.
+    loanPrincipal: bigint('loan_principal', { mode: 'bigint' }),
+    loanRateBp: integer('loan_rate_bp'),
+    loanTermMonths: integer('loan_term_months'),
+    loanPayment: bigint('loan_payment', { mode: 'bigint' }),
+    loanStartDate: date('loan_start_date'),
+    loanPaymentDay: smallint('loan_payment_day'),
   },
   (table) => [
     foreignKey({
