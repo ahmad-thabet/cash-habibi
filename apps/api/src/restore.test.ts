@@ -64,10 +64,15 @@ describe('restore (#100)', () => {
 
     const files = await send('GET', `${API}/backups/files`, undefined, 200);
     expect(files[0].fileName).toBe(run.fileName);
-    const pv = await send('POST', `${API}/backups/restore/preview`, {
-      fileName: run.fileName,
-      passphrase: PASS,
-    });
+    const pv = await send(
+      'POST',
+      `${API}/backups/restore/preview`,
+      {
+        fileName: run.fileName,
+        passphrase: PASS,
+      },
+      200,
+    );
     expect(pv).toMatchObject({ canRestore: true, passphraseOk: true, newerThanApp: false });
     expect(pv.header.counts.accounts).toBe(1);
 
@@ -110,9 +115,14 @@ describe('restore (#100)', () => {
       null,
     );
     writeFileSync(join(dir, 'ledger-20990101T000000Z.ledgerbak'), newer);
-    const pv = await send('POST', `${API}/backups/restore/preview`, {
-      fileName: 'ledger-20990101T000000Z.ledgerbak',
-    });
+    const pv = await send(
+      'POST',
+      `${API}/backups/restore/preview`,
+      {
+        fileName: 'ledger-20990101T000000Z.ledgerbak',
+      },
+      200,
+    );
     expect(pv).toMatchObject({ newerThanApp: true, canRestore: false });
     await send(
       'POST',
