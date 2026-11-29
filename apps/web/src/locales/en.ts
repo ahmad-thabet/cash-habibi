@@ -846,6 +846,9 @@ const en = {
   settingsTab_security: 'Security',
   settingsTab_data: 'Data',
   settingsTab_advanced: 'Advanced',
+  collapsedAlert: 'This section has something that needs attention',
+  expandAll: 'Expand all',
+  collapseAll: 'Collapse all',
   navActivity: 'Activity',
   activityTitle: 'Activity',
   activityNote:

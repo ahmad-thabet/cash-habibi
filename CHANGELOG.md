@@ -8,6 +8,7 @@ section matching the new tag into the GitHub release notes.
 - Fonts are now bundled with the app (Plus Jakarta Sans, JetBrains Mono, IBM Plex Sans Arabic, all OFL) instead of loaded from Google Fonts, so the app makes no third-party requests and Arabic text gets a matching font (#126)
 - Tabs: the History/Manage switch is now a standard accessible tabs component with arrow keys (mirrored in Arabic), Home/End, and a labelled panel (#126)
 - Settings: split into tabs (General, Categories and rules, Notifications, Security, Data, Advanced) that can be linked to directly and are remembered in this browser; nothing about the settings themselves changed (#143)
+- Collapsible sections: a shared component (accessible heading button, state remembered per browser, expand/collapse all, alert marker while folded) ready for pages with long stacked sections (#142)
 
 ## v1.10.0
 

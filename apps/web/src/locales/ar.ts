@@ -831,6 +831,9 @@ const ar = {
   settingsTab_security: 'الأمان',
   settingsTab_data: 'البيانات',
   settingsTab_advanced: 'متقدم',
+  collapsedAlert: 'يوجد في هذا القسم ما يحتاج إلى انتباه',
+  expandAll: 'توسيع الكل',
+  collapseAll: 'طي الكل',
   navActivity: 'النشاط',
   activityTitle: 'النشاط',
   activityNote:
