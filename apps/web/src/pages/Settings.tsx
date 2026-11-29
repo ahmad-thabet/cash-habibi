@@ -13,6 +13,7 @@ import {
   type PageThemes as PageThemesMap,
 } from '../theme';
 import { BackupsSettings } from './Backups';
+import { RestoreSettings } from './Restore';
 import { useCategories, useCurrencies, useImportRules, type ImportRule } from './data';
 
 interface Flags {
@@ -1010,6 +1011,7 @@ export function SettingsPage() {
       <Channels />
       <Providers />
       <BackupsSettings />
+      <RestoreSettings />
       <About />
     </div>
   );
