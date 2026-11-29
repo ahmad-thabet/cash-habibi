@@ -3,6 +3,10 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.9.0
+
+- Security: cross-user isolation audit and automated test suite. Two fake users, every route probed with the other user's ids (404, no change, no leak), anonymous access checked, and CI fails when a new route is not covered. Inventory and findings in docs/isolation-audit.md (#108)
+
 ## v1.8.0
 
 - Goals: savings goals linked to one or more accounts, with a progress bar and text, projected finish from the trailing 3-month trend (or "No progress trend yet"), the monthly amount needed for a target date, converted at read time with missing rates flagged, archive instead of delete (#105)
