@@ -39,6 +39,8 @@ const TOKEN_DENIED = [
   // Sharing is session-only: tokens never grant, revoke or read shared accounts.
   /^\/api\/v1\/shared(\/|$)/,
   /^\/api\/v1\/accounts\/[^/]+\/shares(\/|$)/,
+  // Receipt scanning is a session-only UI flow.
+  /^\/api\/v1\/receipts(\/|$)/,
 ];
 const tokenMayNot = (method: string, url: string): boolean => {
   const path = url.split('?')[0] ?? '';
