@@ -134,6 +134,13 @@
       "when": 1795922422404,
       "tag": "0018_loan_terms",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795923630919,
+      "tag": "0019_dashboard_layouts",
+      "breakpoints": true
     }
   ]
 }

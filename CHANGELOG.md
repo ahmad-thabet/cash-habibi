@@ -5,6 +5,8 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.9.0
 
+- Dashboard: optional extra widgets below the usual dashboard (goals, recent transactions, upcoming scheduled payments, income and savings rate, portfolio allocation). Add, remove and reorder with buttons, saved per user, reset to default with a confirmation. The default dashboard is unchanged. Each widget has its own loading, empty and error state (#114)
+
 - Loans: optional terms on loan, mortgage, credit card and other liability accounts (principal, rate, term or payment, start, payment day). Amortization schedule computed at read time in integer minor units (final payment absorbs the remainder), ahead or behind against actual payments, extra monthly and one-time what-if (months and interest saved), a "never pays off" warning, and a snowball, avalanche or custom payoff planner per currency (#113)
 
 - API: personal access tokens (prefix `ldg_pat_`, read or read-write, optional expiry, shown once, stored hashed, last-used time, revoke any time). Bearer auth on `/api/v1` sees only the owner's data, cannot manage users, tokens, SSO, backups or shared FX, stops at once for a deactivated user, and is rate limited per token (`TOKEN_RATE_LIMIT_MAX`). OpenAPI documents bearer auth (#111)

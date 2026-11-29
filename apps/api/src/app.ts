@@ -39,6 +39,7 @@ import { taxonomyRoutes } from './routes/taxonomy.js';
 import { transactionRoutes } from './routes/transactions.js';
 import { authRoutes } from './routes/auth.js';
 import { ssoRoutes } from './routes/sso.js';
+import { dashboardLayoutRoutes } from './routes/dashboardLayout.js';
 import { loanRoutes } from './routes/loans.js';
 import { accessTokenRoutes } from './routes/accessTokens.js';
 import { healthRoutes } from './routes/health.js';
@@ -154,6 +155,7 @@ export async function buildApp({
   await app.register(healthRoutes, { database });
   await app.register(authRoutes, { prefix: '/api/v1', config, database });
   await app.register(ssoRoutes, { prefix: '/api/v1', config, database });
+  await app.register(dashboardLayoutRoutes, { prefix: '/api/v1', database });
   await app.register(loanRoutes, { prefix: '/api/v1', database });
   await app.register(accessTokenRoutes, { prefix: '/api/v1', database });
   for (const plugin of [

@@ -1730,3 +1730,25 @@ export const accessTokens = pgTable(
     }).onDelete('cascade'),
   ],
 );
+
+/** #114: a user's chosen extra dashboard widgets, in order. No row means the default dashboard. */
+export const dashboardLayouts = pgTable(
+  'dashboard_layouts',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    userId: uuid('user_id').primaryKey().notNull(),
+    widgets: jsonb().$type<string[]>().default([]).notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'dashboard_layouts_user_id_fkey',
+    }).onDelete('cascade'),
+  ],
+);
