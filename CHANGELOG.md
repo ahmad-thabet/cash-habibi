@@ -5,6 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
 
+- Test gate: a unit test fails when a component uses a physical left/right style utility instead of the logical one, so layouts keep mirroring in Arabic (#125)
 - Test gate: an end-to-end check fails if any page, signed in or out, in English or Arabic, requests a non-same-origin resource (#125)
 - App shell: skip-to-content link, focus moves to the page heading on navigation, and the document title follows the page (#127)
 - Fonts are now bundled with the app (Plus Jakarta Sans, JetBrains Mono, IBM Plex Sans Arabic, all OFL) instead of loaded from Google Fonts, so the app makes no third-party requests and Arabic text gets a matching font (#126)
