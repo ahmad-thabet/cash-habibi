@@ -194,3 +194,39 @@ describe('parseLedgerTemplate', () => {
     expect(rows.every((r) => r.error === null)).toBe(true);
   });
 });
+
+import { parseQif, parseCamt053 } from './importing.js';
+
+describe('parseQif', () => {
+  const qif = '!Type:Bank\nD03/04/2026\nT-12.50\nPDemo Shop\nMlunch\n^\nD15/04/2026\nT1,000.00\nPSalary\n^\nDbad\nT1\n^\nD01/02/2026\n^\n';
+  it('uses the chosen date order and reports bad rows', () => {
+    const dmy = parseQif(qif, 'dmy');
+    expect(dmy.rows.map((r) => [r.date, r.amount])).toEqual([['2026-04-03', '-12.50'], ['2026-04-15', '1000.00']]);
+    expect(dmy.errors).toHaveLength(2);
+    expect(parseQif(qif, 'mdy').rows[0]!.date).toBe('2026-03-04');
+    expect(parseQif(qif, 'mdy').errors.length).toBe(3);
+  });
+  it('does not crash on junk', () => {
+    expect(parseQif('garbage\n\u0000', 'dmy').rows).toEqual([]);
+  });
+});
+
+describe('parseCamt053', () => {
+  const xml = `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt>
+<Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">90.00</Amt><CdtDbtInd>CRDT</CdtDbtInd></Bal>
+<Ntry><Amt Ccy="EUR">10.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><BookgDt><Dt>2026-05-02</Dt></BookgDt><ValDt><Dt>2026-05-03</Dt></ValDt><NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Demo &amp; Co</Nm></Cdtr></RltdPties><RmtInf><Ustrd>fake</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
+<Ntry><Amt Ccy="EUR">5.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-05-04</Dt></BookgDt></Ntry>
+<Ntry><Amt Ccy="EUR">x</Amt><CdtDbtInd>CRDT</CdtDbtInd></Ntry>
+</Stmt></BkToCstmrStmt></Document>`;
+  it('maps indicators, booking date and balance', () => {
+    const r = parseCamt053(xml);
+    expect(r.rows.map((x) => [x.date, x.amount])).toEqual([['2026-05-02', '-10.00'], ['2026-05-04', '5.00']]);
+    expect(r.rows[0]!.name).toBe('Demo & Co');
+    expect(r.errors).toHaveLength(1);
+    expect(r.currency).toBe('EUR');
+    expect(r.closingBalance).toBe('90.00');
+  });
+  it('rejects non-CAMT', () => {
+    expect(parseCamt053('<x/>').errors).toHaveLength(1);
+  });
+});
