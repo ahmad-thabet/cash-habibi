@@ -15,6 +15,7 @@ import {
   type InvestmentEvent,
   type InvestmentEventType,
   type Position,
+  yearlyActivity,
 } from '@ledger/core';
 import type { Db } from '../db/client.js';
 import {
@@ -882,5 +883,80 @@ export async function allocation(
         pct: pctOf(value, total),
       }))
       .sort(desc),
+  };
+}
+
+/** Realized gains and dividends for one calendar year, per account and instrument, in account currency (weighted-average cost basis). */
+export async function yearlySummary(db: Conn, userId: string, year: number, accountId?: string) {
+  const evs = await listEvents(db, userId, { accountId, to: `${year}-12-31` });
+  const groups = new Map<string, EventRow[]>();
+  for (const e of evs) {
+    const k = `${e.accountId}|${e.instrumentId}`;
+    (groups.get(k) ?? groups.set(k, []).get(k)!).push(e);
+  }
+  const accIds = [...new Set(evs.map((e) => e.accountId))];
+  const instIds = [...new Set(evs.map((e) => e.instrumentId))];
+  const accs = new Map(
+    (accIds.length ? await db.select().from(accounts).where(inArray(accounts.id, accIds)) : []).map(
+      (a) => [a.id, a],
+    ),
+  );
+  const insts = new Map(
+    (instIds.length
+      ? await db.select().from(instruments).where(inArray(instruments.id, instIds))
+      : []
+    ).map((a) => [a.id, a]),
+  );
+  const rows = [];
+  const totals = new Map<
+    string,
+    Record<'proceeds' | 'costBasis' | 'fees' | 'realized' | 'dividends', bigint>
+  >();
+  for (const [k, list] of groups) {
+    const [aid, iid] = k.split('|') as [string, string];
+    const y = yearlyActivity(list.sort(byReplay).map(toCore), year);
+    if (!y.active) continue;
+    const acc = accs.get(aid)!;
+    const t = totals.get(acc.currency) ?? {
+      proceeds: 0n,
+      costBasis: 0n,
+      fees: 0n,
+      realized: 0n,
+      dividends: 0n,
+    };
+    for (const f of ['proceeds', 'costBasis', 'fees', 'realized', 'dividends'] as const)
+      t[f] += y[f];
+    totals.set(acc.currency, t);
+    rows.push({
+      accountId: aid,
+      accountName: acc.name,
+      currency: acc.currency,
+      instrumentId: iid,
+      symbol: insts.get(iid)!.symbol,
+      name: insts.get(iid)!.name,
+      proceeds: y.proceeds.toString(),
+      costBasis: y.costBasis.toString(),
+      fees: y.fees.toString(),
+      realized: y.realized.toString(),
+      dividends: y.dividends.toString(),
+    });
+  }
+  rows.sort(
+    (a, b) => a.accountName.localeCompare(b.accountName) || a.symbol.localeCompare(b.symbol),
+  );
+  return {
+    year,
+    method: 'weighted-average',
+    rows,
+    totals: [...totals.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([currency, t]) => ({
+        currency,
+        proceeds: t.proceeds.toString(),
+        costBasis: t.costBasis.toString(),
+        fees: t.fees.toString(),
+        realized: t.realized.toString(),
+        dividends: t.dividends.toString(),
+      })),
   };
 }

@@ -123,3 +123,41 @@ export function costOfQuantity(p: Pick<Position, 'quantity' | 'costBasis'>, q: b
       ? p.costBasis
       : divRoundHalfAwayFromZero(p.costBasis * q, p.quantity);
 }
+
+export interface YearlyActivity {
+  /** Sell proceeds before fees. */
+  proceeds: bigint;
+  /** Weighted-average cost basis of the units sold. */
+  costBasis: bigint;
+  /** Sell fees plus stand-alone fee events. */
+  fees: bigint;
+  realized: bigint;
+  /** Dividends net of fees. */
+  dividends: bigint;
+  /** True when anything happened in the year. */
+  active: boolean;
+}
+
+/**
+ * One calendar year of realized activity. Derived as the difference between two replays of the
+ * same events, so the yearly figures cannot disagree with the all-time position figures.
+ */
+export function yearlyActivity(events: readonly InvestmentEvent[], year: number): YearlyActivity {
+  const end = computePosition(events, `${year}-12-31`);
+  const start = computePosition(events, `${year - 1}-12-31`);
+  const inYear = events.filter((e) => e.tradeDate.startsWith(`${year}-`));
+  const sells = inYear.filter((e) => e.type === 'sell');
+  const proceeds = sells.reduce((s, e) => s + (e.grossAmount ?? 0n), 0n);
+  const sellFees = sells.reduce((s, e) => s + (e.feeAmount ?? 0n), 0n);
+  const realized = end.realizedPnl - start.realizedPnl;
+  const feeEvents = end.fees - start.fees;
+  const dividends = end.dividends - start.dividends;
+  return {
+    proceeds,
+    costBasis: proceeds - sellFees - realized,
+    fees: sellFees + feeEvents,
+    realized,
+    dividends,
+    active: sells.length > 0 || feeEvents !== 0n || inYear.some((e) => e.type === 'dividend'),
+  };
+}

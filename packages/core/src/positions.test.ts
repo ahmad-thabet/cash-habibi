@@ -5,6 +5,7 @@ import {
   marketValue,
   parseQty,
   unrealizedPnl,
+  yearlyActivity,
   type InvestmentEvent,
 } from './positions.js';
 import { money } from './money.js';
@@ -138,5 +139,33 @@ describe('hand-computed buy, sell, split, dividend scenario', () => {
     expect(a2.costBasis).toBe(0n);
     expect(b.costBasis).toBe(moved);
     expect(moved).toBe(165375n);
+  });
+});
+
+describe('yearlyActivity', () => {
+  const ev: InvestmentEvent[] = [
+    {
+      type: 'buy',
+      tradeDate: '2025-03-01',
+      quantity: q('10'),
+      grossAmount: 10000n,
+      feeAmount: 100n,
+    },
+    { type: 'sell', tradeDate: '2025-06-01', quantity: q('4'), grossAmount: 6000n, feeAmount: 50n },
+    { type: 'dividend', tradeDate: '2026-02-01', grossAmount: 300n, feeAmount: 30n },
+    { type: 'sell', tradeDate: '2026-05-01', quantity: q('6'), grossAmount: 9000n, feeAmount: 90n },
+  ];
+  it('splits realized gain and dividends by year and matches the all-time totals', () => {
+    const a = yearlyActivity(ev, 2025);
+    const b = yearlyActivity(ev, 2026);
+    expect(a.proceeds).toBe(6000n);
+    expect(a.realized).toBe(6000n - 50n - 4040n); // basis 10100 x 4/10
+    expect(a.costBasis).toBe(4040n);
+    expect(b.dividends).toBe(270n);
+    expect(b.costBasis).toBe(6060n);
+    const all = computePosition(ev);
+    expect(a.realized + b.realized).toBe(all.realizedPnl);
+    expect(a.dividends + b.dividends).toBe(all.dividends);
+    expect(yearlyActivity(ev, 2024).active).toBe(false);
   });
 });

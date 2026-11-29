@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { todayIn } from '@ledger/core';
+import { defaultCurrencies, todayIn } from '@ledger/core';
 import {
   currencyCode,
   dateStr,
@@ -30,6 +30,7 @@ import {
   patchEvent,
   patchInstrument,
   performance,
+  yearlySummary,
 } from '../services/investments.js';
 import { getProviderSettings } from '../services/providers.js';
 import { listPrices, refreshPrices, setPrice } from '../services/prices.js';
@@ -274,6 +275,62 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
         req.query.asOf ?? todayIn(me.timezone),
         req.query.accountId,
       );
+    },
+  );
+  const yearQ = z.object({
+    year: z.coerce.number().int().min(1970).max(2200).optional(),
+    accountId: uuidStr.optional(),
+  });
+  r.get(
+    '/investments/yearly',
+    { schema: { tags, security: sessionSecurity, querystring: yearQ } },
+    async (req) => {
+      const me = requireUser(req);
+      const year = req.query.year ?? Number(todayIn(me.timezone).slice(0, 4));
+      return yearlySummary(db, me.id, year, req.query.accountId);
+    },
+  );
+  r.get(
+    '/investments/yearly.csv',
+    { schema: { tags, security: sessionSecurity, querystring: yearQ } },
+    async (req, reply) => {
+      const me = requireUser(req);
+      const year = req.query.year ?? Number(todayIn(me.timezone).slice(0, 4));
+      const y = await yearlySummary(db, me.id, year, req.query.accountId);
+      const major = (v: string, cur: string) => {
+        const digits = defaultCurrencies.digits(cur);
+        const neg = v.startsWith('-');
+        const raw = (neg ? v.slice(1) : v).padStart(digits + 1, '0');
+        return digits === 0 ? v : `${neg ? '-' : ''}${raw.slice(0, -digits)}.${raw.slice(-digits)}`;
+      };
+      const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
+      const lines = [
+        [
+          'account',
+          'symbol',
+          'currency',
+          'proceeds',
+          'cost_basis',
+          'fees',
+          'realized',
+          'dividends',
+        ].join(','),
+      ];
+      for (const x of y.rows)
+        lines.push(
+          [
+            esc(x.accountName),
+            esc(x.symbol),
+            x.currency,
+            ...(['proceeds', 'costBasis', 'fees', 'realized', 'dividends'] as const).map((f) =>
+              major(x[f], x.currency),
+            ),
+          ].join(','),
+        );
+      return reply
+        .header('content-disposition', `attachment; filename="investments-${year}.csv"`)
+        .type('text/csv; charset=utf-8')
+        .send(lines.join('\n') + '\n');
     },
   );
   r.get(
