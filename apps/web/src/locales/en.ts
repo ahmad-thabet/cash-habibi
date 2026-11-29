@@ -224,7 +224,7 @@ const en = {
   proceeds: 'Proceeds',
   fees: 'Fees',
   year: 'Year',
-  backupSave: 'Save backup settings',
+  backupSave: 'Apply backup settings',
   backupsTitle: 'Backups',
   backupsScope:
     'A backup file holds the database only. Attachment files are not included: copy the attachments volume too, and keep ENCRYPTION_KEY with your backups.',
