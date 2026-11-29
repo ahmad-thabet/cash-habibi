@@ -131,6 +131,7 @@ export function Shell({ email }: { email: string }) {
     { to: '/investments', label: t('navInvestments'), icon: ICONS.investments },
     { to: '/reports', label: t('navReports'), icon: ICONS.reports },
     { to: '/goals', label: t('navGoals'), icon: ICONS.goals },
+    { to: '/loans', label: t('navLoans'), icon: ICONS.accounts },
     { to: '/people', label: t('navPeople'), icon: ICONS.people },
     { to: '/settings', label: t('navSettings'), icon: ICONS.settings },
     { to: '/import', label: t('navImport'), icon: ICONS.import },

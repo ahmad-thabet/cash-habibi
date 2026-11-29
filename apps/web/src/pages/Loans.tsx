@@ -1,0 +1,416 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { api, apiErrorMessage } from '../api';
+import { formatMinor, parseMajor } from '../money';
+import { buttonClass, Field, inputClass, panelClass } from './Field';
+import { useAccounts, useDigits, type Account } from './data';
+
+const DEBT = new Set(['loan', 'mortgage', 'credit_card', 'other_liability']);
+
+interface Row {
+  n: number;
+  date: string;
+  payment: string;
+  interest: string;
+  principal: string;
+  balance: string;
+}
+interface Plan {
+  terms: {
+    principal: string;
+    annualRateBp: number;
+    termMonths: number | null;
+    payment: string | null;
+    startDate: string;
+    paymentDay: number;
+  } | null;
+  currency?: string;
+  monthlyPayment?: string;
+  currentBalance?: string | null;
+  neverPaysOff?: boolean;
+  months?: number;
+  totalInterest?: string;
+  schedule?: Row[];
+  comparison: {
+    scheduledPaid: string;
+    actualPaid: string;
+    difference: string;
+    status: string;
+  } | null;
+  whatIf: {
+    neverPaysOff: boolean;
+    monthsSaved: number;
+    interestSaved: string;
+    months: number;
+  } | null;
+  scheduledPaymentDraft?: { amount: string; dayOfMonth: number; startDate: string | null };
+}
+interface Payoff {
+  currency: string;
+  insufficient: boolean;
+  minimums: string;
+  neverPaysOff: boolean;
+  months: number | null;
+  totalInterest: string;
+  payoff: { id: string; month: number | null; date: string | null; interest: string }[];
+}
+
+function LoanCard({ a }: { a: Account }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const digits = useDigits()(a.currency);
+  const money = (m: string) => `${formatMinor(m, digits)} ${a.currency}`;
+  const [error, setError] = useState<string | null>(null);
+  const [extra, setExtra] = useState('');
+  const [once, setOnce] = useState('');
+  const [open, setOpen] = useState(false);
+  const extraMinor = parseMajor(extra || '0', digits) ?? '0';
+  const onceMinor = parseMajor(once || '0', digits) ?? '0';
+  const plan = useQuery({
+    queryKey: ['loan-plan', a.id, extraMinor, onceMinor],
+    queryFn: () =>
+      api<Plan>(
+        'GET',
+        `/accounts/${a.id}/loan-plan?extraMonthly=${extraMinor.replace('-', '')}&oneTime=${onceMinor.replace('-', '')}`,
+      ),
+  });
+  const save = useMutation({
+    mutationFn: (b: object) => api('PUT', `/accounts/${a.id}/loan-terms`, b),
+    onSuccess: async () => {
+      setError(null);
+      await qc.invalidateQueries({ queryKey: ['loan-plan', a.id] });
+    },
+    onError: (e) => setError(apiErrorMessage(e, t('failed'))),
+  });
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const principal = parseMajor(String(f.get('principal')), digits);
+    const pay = String(f.get('payment') ?? '').trim();
+    const payment = pay ? parseMajor(pay, digits) : null;
+    const term = Number(f.get('termMonths'));
+    const rate = Math.round(Number(f.get('ratePct')) * 100);
+    if (!principal || (pay && !payment) || !Number.isFinite(rate)) {
+      setError(t('loanInvalid'));
+      return;
+    }
+    save.mutate({
+      principal,
+      annualRateBp: rate,
+      termMonths: term > 0 ? term : null,
+      payment,
+      startDate: String(f.get('startDate')),
+      paymentDay: Number(f.get('paymentDay')),
+    });
+  };
+  const p = plan.data;
+  const tm = p?.terms ?? null;
+  return (
+    <li className={`${panelClass} space-y-3`}>
+      <h2 className="font-semibold text-fg">{a.name}</h2>
+      {error && (
+        <p role="alert" className="text-sm text-crit">
+          {error}
+        </p>
+      )}
+      {plan.isPending && <p className="text-sm text-faint">{t('loadingEllipsis')}</p>}
+      {plan.isError && (
+        <p role="alert" className="text-sm text-crit">
+          {t('failed')}
+        </p>
+      )}
+      {p && !tm && <p className="text-sm text-faint">{t('loanNoTerms')}</p>}
+      {p && tm && (
+        <div className="space-y-2 text-sm">
+          <p className="text-sub">
+            {t('loanSummary', {
+              payment: money(p.monthlyPayment ?? '0'),
+              months: p.months ?? 0,
+              interest: money(p.totalInterest ?? '0'),
+            })}
+          </p>
+          {p.neverPaysOff && (
+            <p role="alert" className="font-medium text-crit">
+              {t('loanNever')}
+            </p>
+          )}
+          {p.comparison && (
+            <p className="text-sub">
+              {t(`loanStatus_${p.comparison.status}`, {
+                amount: money(p.comparison.difference.replace('-', '')),
+              })}
+            </p>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Field
+              label={t('loanExtraMonthly')}
+              value={extra}
+              onChange={(e) => setExtra(e.target.value)}
+              inputMode="decimal"
+            />
+            <Field
+              label={t('loanExtraOnce')}
+              value={once}
+              onChange={(e) => setOnce(e.target.value)}
+              inputMode="decimal"
+            />
+          </div>
+          {p.whatIf && (
+            <p role="status" className="font-medium text-ok">
+              {p.whatIf.neverPaysOff
+                ? t('loanNever')
+                : t('loanSaved', {
+                    months: p.whatIf.monthsSaved,
+                    interest: money(p.whatIf.interestSaved),
+                  })}
+            </p>
+          )}
+          {p.scheduledPaymentDraft && (
+            <p className="text-faint">
+              {t('loanDraft', {
+                amount: money(p.scheduledPaymentDraft.amount),
+                day: p.scheduledPaymentDraft.dayOfMonth,
+              })}{' '}
+              <Link to="/scheduled" className="text-brand underline underline-offset-2">
+                {t('loanOpenScheduled')}
+              </Link>
+            </p>
+          )}
+          {(p.schedule?.length ?? 0) > 0 && (
+            <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+              <summary className="cursor-pointer font-medium text-sub">{t('loanSchedule')}</summary>
+              <div className="overflow-x-auto">
+                <table className="mt-2 w-full text-xs">
+                  <thead>
+                    <tr className="text-start text-faint">
+                      <th scope="col" className="text-start">
+                        #
+                      </th>
+                      <th scope="col" className="text-start">
+                        {t('date')}
+                      </th>
+                      <th scope="col" className="text-end">
+                        {t('loanPayment')}
+                      </th>
+                      <th scope="col" className="text-end">
+                        {t('loanInterest')}
+                      </th>
+                      <th scope="col" className="text-end">
+                        {t('loanPrincipal')}
+                      </th>
+                      <th scope="col" className="text-end">
+                        {t('loanBalance')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {open &&
+                      p.schedule?.map((r) => (
+                        <tr key={r.n}>
+                          <td>{r.n}</td>
+                          <td>{r.date}</td>
+                          <td className="text-end">{formatMinor(r.payment, digits)}</td>
+                          <td className="text-end">{formatMinor(r.interest, digits)}</td>
+                          <td className="text-end">{formatMinor(r.principal, digits)}</td>
+                          <td className="text-end">{formatMinor(r.balance, digits)}</td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          )}
+        </div>
+      )}
+      {p && (
+        <details>
+          <summary className="cursor-pointer text-sm font-medium text-sub">
+            {t('loanEditTerms')}
+          </summary>
+          <form onSubmit={submit} className="mt-2 space-y-2" key={tm ? 'set' : 'new'}>
+            <Field
+              label={t('loanOriginal')}
+              name="principal"
+              required
+              inputMode="decimal"
+              defaultValue={tm ? formatMinor(tm.principal, digits).replace(/,/g, '') : ''}
+            />
+            <Field
+              label={t('loanRatePct')}
+              name="ratePct"
+              required
+              inputMode="decimal"
+              defaultValue={tm ? String(tm.annualRateBp / 100) : ''}
+            />
+            <Field
+              label={t('loanTerm')}
+              name="termMonths"
+              type="number"
+              min={1}
+              max={1200}
+              defaultValue={tm?.termMonths ?? ''}
+            />
+            <Field
+              label={t('loanPaymentOpt')}
+              name="payment"
+              inputMode="decimal"
+              defaultValue={tm?.payment ? formatMinor(tm.payment, digits).replace(/,/g, '') : ''}
+            />
+            <Field
+              label={t('loanStart')}
+              name="startDate"
+              type="date"
+              required
+              defaultValue={tm?.startDate ?? ''}
+            />
+            <Field
+              label={t('loanDay')}
+              name="paymentDay"
+              type="number"
+              min={1}
+              max={31}
+              required
+              defaultValue={tm?.paymentDay ?? 1}
+            />
+            <button className={buttonClass} disabled={save.isPending}>
+              {t('save')}
+            </button>
+          </form>
+        </details>
+      )}
+    </li>
+  );
+}
+
+function PayoffPlanner({ debts }: { debts: Account[] }) {
+  const { t } = useTranslation();
+  const digitsOf = useDigits();
+  const [error, setError] = useState<string | null>(null);
+  const [res, setRes] = useState<Payoff | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const cur = debts.find((d) => d.id === picked[0])?.currency ?? 'USD';
+  const run = useMutation({
+    mutationFn: (b: object) => api<Payoff>('POST', '/loans/payoff-plan', b),
+    onSuccess: (r) => {
+      setError(null);
+      setRes(r);
+    },
+    onError: (e) => {
+      setRes(null);
+      setError(apiErrorMessage(e, t('failed')));
+    },
+  });
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const monthly = parseMajor(String(f.get('monthly')), digitsOf(cur));
+    if (!monthly || picked.length === 0) {
+      setError(t('loanInvalid'));
+      return;
+    }
+    const strategy = String(f.get('strategy'));
+    run.mutate({
+      accountIds: picked,
+      monthly,
+      strategy,
+      ...(strategy === 'custom' ? { order: picked } : {}),
+    });
+  };
+  const money = (m: string) =>
+    `${formatMinor(m, digitsOf(res?.currency ?? cur))} ${res?.currency ?? cur}`;
+  return (
+    <section className={`${panelClass} space-y-3`} aria-labelledby="payoff-title">
+      <h2 id="payoff-title" className="font-semibold text-fg">
+        {t('payoffTitle')}
+      </h2>
+      <p className="text-sm text-faint">{t('payoffNote')}</p>
+      {error && (
+        <p role="alert" className="text-sm text-crit">
+          {error}
+        </p>
+      )}
+      <form onSubmit={submit} className="space-y-2">
+        <fieldset className="space-y-1">
+          <legend className="text-sm font-medium text-sub">{t('payoffDebts')}</legend>
+          {debts.map((d) => (
+            <label key={d.id} className="flex items-center gap-2 text-sm text-fg">
+              <input
+                type="checkbox"
+                checked={picked.includes(d.id)}
+                onChange={(e) =>
+                  setPicked(e.target.checked ? [...picked, d.id] : picked.filter((x) => x !== d.id))
+                }
+              />
+              {d.name} ({d.currency})
+            </label>
+          ))}
+        </fieldset>
+        <Field label={t('payoffMonthly')} name="monthly" required inputMode="decimal" />
+        <label className="block text-sm font-medium text-sub">
+          {t('payoffStrategy')}
+          <select name="strategy" className={inputClass} defaultValue="avalanche">
+            <option value="avalanche">{t('payoffAvalanche')}</option>
+            <option value="snowball">{t('payoffSnowball')}</option>
+            <option value="custom">{t('payoffCustom')}</option>
+          </select>
+        </label>
+        <button className={buttonClass} disabled={run.isPending}>
+          {t('payoffRun')}
+        </button>
+      </form>
+      {res && (
+        <div role="status" className="space-y-1 text-sm">
+          {res.insufficient ? (
+            <p className="font-medium text-crit">
+              {t('payoffInsufficient', { min: money(res.minimums) })}
+            </p>
+          ) : res.neverPaysOff ? (
+            <p className="font-medium text-crit">{t('loanNever')}</p>
+          ) : (
+            <>
+              <p className="text-fg">
+                {t('payoffResult', { months: res.months ?? 0, interest: money(res.totalInterest) })}
+              </p>
+              <ul className="text-sub">
+                {res.payoff.map((p) => (
+                  <li key={p.id}>
+                    {debts.find((d) => d.id === p.id)?.name}: {p.date ?? t('loanNever')} (
+                    {money(p.interest)})
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function LoansPage() {
+  const { t } = useTranslation();
+  const accounts = useAccounts(false);
+  const debts = (accounts.data ?? []).filter((a) => DEBT.has(a.type));
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-bold text-fg">{t('loansTitle')}</h1>
+      {accounts.isPending && <p className="text-sm text-faint">{t('loadingEllipsis')}</p>}
+      {accounts.isError && (
+        <p role="alert" className="text-sm text-crit">
+          {t('failed')}
+        </p>
+      )}
+      {accounts.data && debts.length === 0 && (
+        <p className="text-sm text-faint">{t('loansEmpty')}</p>
+      )}
+      <ul className="space-y-3">
+        {debts.map((a) => (
+          <LoanCard key={a.id} a={a} />
+        ))}
+      </ul>
+      {debts.length > 0 && <PayoffPlanner debts={debts} />}
+    </div>
+  );
+}
