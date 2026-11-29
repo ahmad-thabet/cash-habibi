@@ -170,6 +170,8 @@ export const accounts = pgTable(
     loanPayment: bigint('loan_payment', { mode: 'bigint' }),
     loanStartDate: date('loan_start_date'),
     loanPaymentDay: smallint('loan_payment_day'),
+    // #122: what a rate change does: keep the payment (term moves) or keep the term (payment moves).
+    loanRateMode: text('loan_rate_mode').default('keep_payment').notNull(),
   },
   (table) => [
     foreignKey({
@@ -1842,5 +1844,31 @@ export const webhookDeliveries = pgTable(
     }).onDelete('cascade'),
     index('webhook_deliveries_webhook_idx').on(table.webhookId, table.createdAt),
     check('webhook_deliveries_status_check', sql`status = ANY (ARRAY['ok'::text, 'failed'::text])`),
+  ],
+);
+
+/** #122: dated rate changes for a variable-rate loan. No rows means the loan keeps its initial rate. */
+export const loanRateChanges = pgTable(
+  'loan_rate_changes',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    accountId: uuid('account_id').notNull(),
+    effectiveDate: date('effective_date').notNull(),
+    annualRateBp: integer('annual_rate_bp').notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.accountId],
+      foreignColumns: [accounts.id],
+      name: 'loan_rate_changes_account_id_fkey',
+    }).onDelete('cascade'),
+    unique('loan_rate_changes_account_date_key').on(table.accountId, table.effectiveDate),
+    check('loan_rate_changes_rate_check', sql`annual_rate_bp >= 0 AND annual_rate_bp <= 100000`),
   ],
 );

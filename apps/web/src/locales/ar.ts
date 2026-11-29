@@ -818,6 +818,18 @@ const ar = {
   loanPaymentOpt: 'القسط الشهري (اختياري إن أدخلت مدة)',
   loanStart: 'تاريخ البداية',
   loanDay: 'يوم الدفع من الشهر',
+  loanRateChanges: 'تغييرات السعر',
+  loanRateChangesHint:
+    'أضف تواريخ تغيّر السعر السنوي. يُعاد حساب الجدول من الرصيد المتبقي عند كل تاريخ.',
+  loanRateFrom: 'من تاريخ',
+  loanAddRateChange: 'إضافة تغيير في السعر',
+  loanRateMode: 'عند تغيّر السعر',
+  loanModePayment: 'إبقاء الدفعة (تتغير المدة)',
+  loanModeTerm: 'إبقاء المدة (تتغير الدفعة)',
+  loanSensitivity: 'إذا ارتفع السعر بمقدار (نقاط مئوية)',
+  loanSensitivityResult:
+    'الدفعة من {{first}} إلى {{last}}، {{months}} شهرًا، فوائد إضافية {{extra}}.',
+  payoffFutureRate: 'سعر {{names}} سيتغير لاحقًا. تستخدم الخطة سعر اليوم، لذا فهي تقدير لها.',
   loanInvalid: 'تحقق من المبالغ وحاول مرة أخرى.',
   payoffTitle: 'مخطط سداد الديون',
   payoffNote:

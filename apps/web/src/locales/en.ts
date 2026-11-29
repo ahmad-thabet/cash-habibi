@@ -834,6 +834,19 @@ const en = {
   loanPaymentOpt: 'Monthly payment (optional if you enter a term)',
   loanStart: 'Start date',
   loanDay: 'Payment day of month',
+  loanRateChanges: 'Rate changes',
+  loanRateChangesHint:
+    'Add the dates when the yearly rate changes. The schedule recalculates from the balance left on each date.',
+  loanRateFrom: 'From date',
+  loanAddRateChange: 'Add a rate change',
+  loanRateMode: 'When the rate changes',
+  loanModePayment: 'Keep the payment (the term changes)',
+  loanModeTerm: 'Keep the term (the payment changes)',
+  loanSensitivity: 'If the rate rises by (percentage points)',
+  loanSensitivityResult:
+    'Payment from {{first}} to {{last}}, {{months}} months, {{extra}} more interest.',
+  payoffFutureRate:
+    "The rate of {{names}} changes later. The plan uses today's rate, so it is an estimate for those.",
   loanInvalid: 'Check the amounts and try again.',
   payoffTitle: 'Debt payoff planner',
   payoffNote:
