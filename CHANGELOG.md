@@ -3,6 +3,10 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.11.0
+
+- Fonts are now bundled with the app (Plus Jakarta Sans, JetBrains Mono, IBM Plex Sans Arabic, all OFL) instead of loaded from Google Fonts, so the app makes no third-party requests and Arabic text gets a matching font (#126)
+
 ## v1.10.0
 
 - Receipts: optional local OCR (compose profile "ocr", RECEIPT_OCR_ENABLED, off by default) reads a receipt photo or PDF on your server and prefills the add-transaction form for review, flagging unsure fields; the original is attached when you save (#119)
