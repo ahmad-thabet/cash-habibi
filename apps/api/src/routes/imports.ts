@@ -1,3 +1,4 @@
+import { emitWebhook } from '../services/webhooks.js';
 import { and, desc, eq } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -303,6 +304,11 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
       const res = await commitImport(db, requireUser(req).id, req.params.id, {
         importRulesEnabled: config.IMPORT_RULES_ENABLED,
         overrides: req.body?.overrides ?? {},
+      });
+      emitWebhook(db, requireUser(req).id, 'import.committed', {
+        batchId: req.params.id,
+        imported: res.imported,
+        autoMatched: res.autoMatched,
       });
       return { batch: batchDto(res.batch), imported: res.imported, autoMatched: res.autoMatched };
     },

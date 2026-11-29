@@ -1784,3 +1784,63 @@ export const costBasisSettings = pgTable(
     ),
   ],
 );
+
+/** #112: outgoing webhooks. The signing secret is encrypted with the owner's key and shown once. */
+export const webhooks = pgTable(
+  'webhooks',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    url: text().notNull(),
+    secret: jsonb().notNull(),
+    events: jsonb().$type<string[]>().default([]).notNull(),
+    enabled: boolean().default(true).notNull(),
+    consecutiveFailures: integer('consecutive_failures').default(0).notNull(),
+    disabledReason: text('disabled_reason'),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'webhooks_user_id_fkey',
+    }).onDelete('cascade'),
+    index('webhooks_user_id_idx').on(table.userId),
+  ],
+);
+
+/** #112: delivery log. Only the last 50 per webhook are kept. */
+export const webhookDeliveries = pgTable(
+  'webhook_deliveries',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    webhookId: uuid('webhook_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    event: text().notNull(),
+    status: text().notNull(),
+    responseCode: integer('response_code'),
+    durationMs: integer('duration_ms').notNull(),
+    attempts: integer().notNull(),
+    error: text(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.webhookId],
+      foreignColumns: [webhooks.id],
+      name: 'webhook_deliveries_webhook_id_fkey',
+    }).onDelete('cascade'),
+    index('webhook_deliveries_webhook_idx').on(table.webhookId, table.createdAt),
+    check('webhook_deliveries_status_check', sql`status = ANY (ARRAY['ok'::text, 'failed'::text])`),
+  ],
+);
