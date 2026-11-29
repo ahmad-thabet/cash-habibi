@@ -1518,3 +1518,59 @@ export const bulkEditItems = pgTable(
     primaryKey({ columns: [table.batchId, table.transactionId], name: 'bulk_edit_items_pkey' }),
   ],
 );
+
+/** #105: a savings goal. Progress comes from the linked accounts' balances, converted at read time. */
+export const savingsGoals = pgTable(
+  'savings_goals',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    name: text().notNull(),
+    targetAmount: bigint('target_amount', { mode: 'bigint' }).notNull(),
+    currency: text().notNull(),
+    targetDate: date('target_date'),
+    isArchived: boolean('is_archived').default(false).notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'savings_goals_user_id_fkey',
+    }),
+    check('savings_goals_target_positive', sql`target_amount > 0`),
+    index('savings_goals_user_idx').on(table.userId),
+  ],
+);
+
+export const savingsGoalAccounts = pgTable(
+  'savings_goal_accounts',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    goalId: uuid('goal_id').notNull(),
+    accountId: uuid('account_id').notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.goalId],
+      foreignColumns: [savingsGoals.id],
+      name: 'savings_goal_accounts_goal_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.accountId],
+      foreignColumns: [accounts.id],
+      name: 'savings_goal_accounts_account_id_fkey',
+    }),
+    primaryKey({ columns: [table.goalId, table.accountId], name: 'savings_goal_accounts_pkey' }),
+  ],
+);

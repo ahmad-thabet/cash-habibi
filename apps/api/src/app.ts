@@ -23,6 +23,7 @@ import { configureCrypto } from './services/crypto.js';
 import { notificationRoutes } from './routes/notifications.js';
 import { senders } from './services/notifications.js';
 import { settingsRoutes } from './routes/settings.js';
+import { goalRoutes } from './routes/goals.js';
 import { backupRoutes } from './routes/backups.js';
 import { attachmentRoutes } from './routes/attachments.js';
 import { createStorage } from './services/storage.js';
@@ -145,6 +146,7 @@ export async function buildApp({
     taxonomyRoutes,
     scheduledRoutes,
     transactionRoutes,
+    goalRoutes,
     dashboardRoutes,
   ])
     await app.register(plugin, { prefix: '/api/v1', database });

@@ -5,6 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.8.0
 
+- Goals: savings goals linked to one or more accounts, with a progress bar and text, projected finish from the trailing 3-month trend (or "No progress trend yet"), the monthly amount needed for a target date, converted at read time with missing rates flagged, archive instead of delete (#105)
 - Transactions: bulk edit. Select rows (shift-click ranges, or all matching up to 500), then set category or payee and add or remove a tag after a confirm step. Transfers and splits are skipped and reported; every batch can be undone, and rows edited since are left alone (#101)
 - Backups: scheduled in-app backups (daily or weekly) encrypted with a separate passphrase, retention, status and failure alerts in Settings. Restore from a backup file with a preview, typed confirmation and an automatic safety backup (#100)
 - Investments: dividends and realized gains by year per position (weighted-average cost basis), with CSV export and event drilldown (#104)

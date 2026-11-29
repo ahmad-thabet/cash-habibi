@@ -19,6 +19,7 @@ import { ToastProvider } from './toast';
 import { AccountsPage } from './pages/Accounts';
 import { DashboardPage } from './pages/Dashboard';
 import { ImportPage } from './pages/Import';
+import { GoalsPage } from './pages/Goals';
 import { ReportsPage } from './pages/Reports';
 import { PeoplePage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
@@ -72,6 +73,7 @@ const routeTree = root.addChildren([
         component: InvestmentsPage,
       }),
       createRoute({ getParentRoute: () => shell, path: '/reports', component: ReportsPage }),
+      createRoute({ getParentRoute: () => shell, path: '/goals', component: GoalsPage }),
       createRoute({ getParentRoute: () => shell, path: '/people', component: PeoplePage }),
       createRoute({ getParentRoute: () => shell, path: '/settings', component: SettingsPage }),
     ]);
