@@ -24,6 +24,10 @@ const PUBLIC = new Set([
   'POST /api/v1/auth/login',
   'GET /api/v1/auth/invite/:token',
   'POST /api/v1/auth/invite/accept',
+  // SSO (#110): redirects and the login-button config; each checks its own state, and 404s unless SSO_ENABLED.
+  'GET /api/v1/auth/sso/config',
+  'GET /api/v1/auth/sso/start',
+  'GET /api/v1/auth/sso/callback',
   // Static CSV templates with no user data, and logout (ends the caller's own session, if any).
   'GET /api/v1/import-template.csv',
   'GET /api/v1/people-import-template.csv',
@@ -60,10 +64,11 @@ const KIND: [RegExp, string][] = [
 ];
 /** Kinds with no cheap fixture: probed with an unknown id only (404 either way), listed so it is explicit. */
 const NO_FIXTURE = new Set(['import']);
-/** Account management, backups and the shared FX table: administrators only (a member gets 403). */
+/** Account management, backups, SSO settings and the shared FX table: administrators only (a member gets 403). */
 const isAdminRoute = (r: { method: string; path: string }) =>
   r.path.startsWith('/api/v1/users') ||
   r.path.startsWith('/api/v1/backups') ||
+  r.path.startsWith('/api/v1/auth/sso/settings') ||
   (r.method === 'POST' && ['/api/v1/fx/rates', '/api/v1/fx/refresh'].includes(r.path));
 const UNKNOWN = '019f0000-0000-7000-8000-00000000dead';
 
@@ -343,6 +348,9 @@ describe('admin-only routes', () => {
 function validBody(r: { method: string; path: string }): unknown {
   if (r.path === '/api/v1/users/invites') return { email: 'c@example.test' };
   if (r.path.startsWith('/api/v1/users/')) return { isActive: true };
+  if (r.path === '/api/v1/auth/sso/settings' && r.method === 'PUT')
+    return { issuer: 'https://idp.example.test', clientId: 'x', clientSecret: 'x' };
+  if (r.path === '/api/v1/auth/sso/settings/test') return { issuer: 'https://idp.example.test' };
   if (r.path === '/api/v1/fx/rates') return { currency: 'EUR', date: '2026-01-01', perUsd: '0.9' };
   if (r.path === '/api/v1/backups/settings') return { enabled: false };
   if (r.path === '/api/v1/backups/restore' || r.path === '/api/v1/backups/restore/preview')

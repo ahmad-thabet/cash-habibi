@@ -9,6 +9,7 @@ import { currencies, users } from '../db/schema.js';
 import { csrfSecret, requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
 import { appCrypto } from '../services/crypto.js';
+import { localLoginAllowed } from '../services/sso.js';
 import { acceptInvite, inviteInfo } from '../services/users.js';
 import { checkSecondFactor } from '../services/totp.js';
 import { newRecoveryCodes, newTotpSecret, otpauthUrl, verifyTotp } from '../services/totp.js';
@@ -121,6 +122,8 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
       },
     },
     async (req, reply) => {
+      if (!(await localLoginAllowed(db, config)))
+        throw new HttpError(403, 'Local login is disabled. Sign in with SSO.');
       const user = await authenticate(db, req.body.email, req.body.password);
       if (!user) throw new HttpError(401, 'Invalid email or password');
       if (user.totpEnabledAt) {

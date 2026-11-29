@@ -57,7 +57,9 @@ Server-side flags hard-disable a provider for everyone; the Settings toggles onl
 
 ## Security tuning
 
-| Variable                  | Default    | Description                                   |
-| ------------------------- | ---------- | --------------------------------------------- |
-| `LOGIN_RATE_LIMIT_MAX`    | `5`        | Login attempts allowed per window per client. |
-| `LOGIN_RATE_LIMIT_WINDOW` | `1 minute` | Rate-limit window (Fastify duration syntax).  |
+| Variable                  | Default    | Description                                                                                             |
+| ------------------------- | ---------- | ------------------------------------------------------------------------------------------------------- |
+| `LOGIN_RATE_LIMIT_MAX`    | `5`        | Login attempts allowed per window per client.                                                           |
+| `LOGIN_RATE_LIMIT_WINDOW` | `1 minute` | Rate-limit window (Fastify duration syntax).                                                            |
+| `SSO_ENABLED`             | `false`    | Turns on OpenID Connect sign-in (see docs/sso.md). Nothing is reachable until an admin sets a provider. |
+| `LOCAL_LOGIN_FORCE`       | `false`    | Break-glass: `true` re-enables password login even if an admin disabled it.                             |
