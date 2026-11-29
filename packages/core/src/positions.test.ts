@@ -3,6 +3,7 @@ import {
   computePosition,
   costOfQuantity,
   marketValue,
+  openLots,
   parseQty,
   unrealizedPnl,
   yearlyActivity,
@@ -221,5 +222,18 @@ describe('cost-basis methods (fictional DEMOA)', () => {
     const nf = computePosition(base, undefined, 'specific');
     expect(nf.realizedPnl).toBe(1990n);
     expect(nf.fifoFallbacks).toBe(1);
+  });
+});
+
+describe('openLots', () => {
+  it('lists lots with units left after fifo sells, keeping original indexes', () => {
+    const q = (n: number) => parseQty(String(n));
+    const evs: InvestmentEvent[] = [
+      { type: 'buy', tradeDate: '2024-01-01', quantity: q(10), grossAmount: 1000n },
+      { type: 'buy', tradeDate: '2024-02-01', quantity: q(10), grossAmount: 2000n },
+      { type: 'sell', tradeDate: '2024-03-01', quantity: q(15), grossAmount: 3000n },
+    ];
+    const lots = openLots(evs);
+    expect(lots).toEqual([{ index: 1, date: '2024-02-01', quantity: q(5), cost: 1000n }]);
   });
 });

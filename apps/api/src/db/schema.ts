@@ -730,6 +730,8 @@ export const investmentEvents = pgTable(
     fxRate: numeric('fx_rate', { precision: 20, scale: 10 }),
     cashTransactionId: uuid('cash_transaction_id'),
     notes: text(),
+    /** #115: specific-lot picks for a sell, [{lot, quantity}]. Null means no allocation (FIFO fallback). */
+    lotAllocations: jsonb('lot_allocations').$type<{ lot: number; quantity: string }[] | null>(),
   },
   (table) => [
     foreignKey({
@@ -1750,5 +1752,35 @@ export const dashboardLayouts = pgTable(
       foreignColumns: [users.id],
       name: 'dashboard_layouts_user_id_fkey',
     }).onDelete('cascade'),
+  ],
+);
+
+/** #115: how cost basis is calculated, per user, with optional per-account overrides. No row = average. */
+export const costBasisSettings = pgTable(
+  'cost_basis_settings',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    userId: uuid('user_id').primaryKey().notNull(),
+    defaultMethod: text('default_method').default('average').notNull(),
+    accountOverrides: jsonb('account_overrides')
+      .$type<Record<string, string>>()
+      .default({})
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'cost_basis_settings_user_id_fkey',
+    }).onDelete('cascade'),
+    check(
+      'cost_basis_settings_method_check',
+      sql`default_method = ANY (ARRAY['average'::text, 'fifo'::text, 'specific'::text])`,
+    ),
   ],
 );

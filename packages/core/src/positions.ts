@@ -54,6 +54,16 @@ export type CostBasisMethod = 'average' | 'fifo' | 'specific';
 interface Lot {
   qty: bigint;
   cost: bigint;
+  /** Acquisition date. */
+  date: DateStr;
+}
+
+/** An open lot as shown to the user; `index` is what a specific-lot allocation refers to. */
+export interface OpenLot {
+  index: number;
+  date: DateStr;
+  quantity: bigint;
+  cost: bigint;
 }
 
 export const emptyPosition = (): Position => ({
@@ -122,6 +132,25 @@ export function computePosition(
   asOf?: DateStr,
   method: CostBasisMethod = 'average',
 ): Position {
+  return replay(events, asOf, method).p;
+}
+
+/** Lots with units left after replaying with `method` (the basis for choosing lots to sell). */
+export function openLots(
+  events: readonly InvestmentEvent[],
+  asOf?: DateStr,
+  method: CostBasisMethod = 'fifo',
+): OpenLot[] {
+  return replay(events, asOf, method)
+    .lots.map((l, index) => ({ index, date: l.date, quantity: l.qty, cost: l.cost }))
+    .filter((l) => l.quantity > 0n);
+}
+
+function replay(
+  events: readonly InvestmentEvent[],
+  asOf: DateStr | undefined,
+  method: CostBasisMethod,
+): { p: Position; lots: Lot[] } {
   const sorted = events
     .map((e, i) => ({ e, i }))
     .filter(({ e }) => !asOf || e.tradeDate <= asOf)
@@ -141,7 +170,7 @@ export function computePosition(
         const cost = need(e.grossAmount, 'grossAmount', e.type) + fee;
         p.quantity += qty;
         p.costBasis += cost;
-        lots.push({ qty, cost });
+        lots.push({ qty, cost, date: e.tradeDate });
         break;
       }
       case 'sell':
@@ -181,7 +210,7 @@ export function computePosition(
     }
   }
   if (fallbacks > 0) p.fifoFallbacks = fallbacks;
-  return p;
+  return { p, lots };
 }
 
 /** quantity x price in instrument-currency minor units (round once). */

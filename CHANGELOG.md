@@ -5,6 +5,8 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.9.0
 
+- Investments: choose how cost basis is calculated (weighted average, FIFO or specific lot) per user, with per-account overrides. Positions and realized gains are recomputed at read time and events are never edited; changing the method shows a before and after comparison. Sells can pick lots, and sells without a pick use FIFO and are flagged (#115)
+
 - Dashboard: optional extra widgets below the usual dashboard (goals, recent transactions, upcoming scheduled payments, income and savings rate, portfolio allocation). Add, remove and reorder with buttons, saved per user, reset to default with a confirmation. The default dashboard is unchanged. Each widget has its own loading, empty and error state (#114)
 
 - Loans: optional terms on loan, mortgage, credit card and other liability accounts (principal, rate, term or payment, start, payment day). Amortization schedule computed at read time in integer minor units (final payment absorbs the remainder), ahead or behind against actual payments, extra monthly and one-time what-if (months and interest saved), a "never pays off" warning, and a snowball, avalanche or custom payoff planner per currency (#113)
