@@ -96,6 +96,10 @@ export const sessions = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }).notNull(),
     userAgent: text('user_agent'),
     ip: inet(),
+    // #118: last request seen on this session, updated at most every few minutes.
+    lastActiveAt: timestamp('last_active_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     foreignKey({
@@ -1870,5 +1874,35 @@ export const loanRateChanges = pgTable(
     }).onDelete('cascade'),
     unique('loan_rate_changes_account_date_key').on(table.accountId, table.effectiveDate),
     check('loan_rate_changes_rate_check', sql`annual_rate_bp >= 0 AND annual_rate_bp <= 100000`),
+  ],
+);
+
+/** #118: authentication and security history per user, kept 90 days. The IP is shown only to the user it belongs to. */
+export const securityEvents = pgTable(
+  'security_events',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    kind: text().notNull(),
+    userAgent: text('user_agent'),
+    ip: inet(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'security_events_user_id_fkey',
+    }).onDelete('cascade'),
+    index('security_events_user_created_idx').on(table.userId, table.createdAt),
+    check(
+      'security_events_kind_check',
+      sql`kind = ANY (ARRAY['login'::text, 'sso_login'::text, 'login_failed'::text, 'totp_enabled'::text, 'totp_disabled'::text, 'token_created'::text, 'token_revoked'::text, 'session_revoked'::text, 'sessions_revoked'::text, 'forced_sign_out'::text])`,
+    ),
   ],
 );

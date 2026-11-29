@@ -162,6 +162,13 @@
       "when": 1795947761213,
       "tag": "0022_variable_rate_loans",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795948972926,
+      "tag": "0023_session_management",
+      "breakpoints": true
     }
   ]
 }

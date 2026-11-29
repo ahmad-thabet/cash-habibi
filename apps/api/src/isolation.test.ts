@@ -63,6 +63,7 @@ const KIND: [RegExp, string][] = [
   [/^\/api\/v1\/users\/:id/, 'user'],
   [/^\/api\/v1\/access-tokens\/:id/, 'token'],
   [/^\/api\/v1\/webhooks\/:id/, 'webhook'],
+  [/^\/api\/v1\/auth\/sessions\/:id/, 'session'],
 ];
 /** Kinds with no cheap fixture: probed with an unknown id only (404 either way), listed so it is explicit. */
 const NO_FIXTURE = new Set(['import']);
@@ -261,6 +262,7 @@ beforeAll(async () => {
       201,
     )) as { webhook: { id: string } }
   ).webhook.id;
+  F.session = ((await send(a, 'GET', `${API}/auth/sessions`)) as { id: string }[])[0]!.id;
   const batch = (await send(a, 'POST', `${API}/transactions/bulk-edit`, {
     ids: [F.tx],
     payeeId: F.payee,
