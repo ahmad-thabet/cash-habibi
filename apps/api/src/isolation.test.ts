@@ -61,6 +61,7 @@ const KIND: [RegExp, string][] = [
   [/^\/api\/v1\/goals\/:id/, 'goal'],
   [/^\/api\/v1\/notification-channels\/:id/, 'channel'],
   [/^\/api\/v1\/users\/:id/, 'user'],
+  [/^\/api\/v1\/access-tokens\/:id/, 'token'],
 ];
 /** Kinds with no cheap fixture: probed with an unknown id only (404 either way), listed so it is explicit. */
 const NO_FIXTURE = new Set(['import']);
@@ -249,6 +250,7 @@ beforeAll(async () => {
       config: { url: 'https://hooks.example.test/a-private' },
     })
   ).id;
+  F.token = (await post('/access-tokens', { name: 'A token', scope: 'write' })).id;
   const batch = (await send(a, 'POST', `${API}/transactions/bulk-edit`, {
     ids: [F.tx],
     payeeId: F.payee,
@@ -504,6 +506,7 @@ async function snapshot(cl: Client) {
     '/import-profiles',
     '/goals',
     '/notification-channels',
+    '/access-tokens',
     '/transactions/bulk-edits',
   ])
     out[p] = (await cl.req('GET', `${API}${p}`, undefined, { csrf: false })).json();

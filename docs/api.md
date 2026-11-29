@@ -33,3 +33,9 @@ ledger is API-first: the web app uses the same endpoints you can. Everything liv
 | `/attachments`, `/transactions/:id/attachments`                                                                                         | Receipt/invoice upload, download and delete.                                                                                                                                                                                                                                                                                                    |
 
 For exact request/response shapes, query parameters and error codes, use `/api/docs` on your instance. When extending the API, declare the schema on the route and the docs regenerate themselves.
+
+## Access tokens
+
+Create a token in Settings > Access tokens (read only, or read and write; optional expiry). It starts with `ldg_pat_`, is shown once and is stored only as a hash. Send it as `Authorization: Bearer <token>` on `/api/v1`. No cookie or CSRF header is needed.
+
+A token sees only its owner's data. It cannot use the user, backup, sign-in, SSO or access-token endpoints, change the profile, or change the shared FX table. A revoked, expired or unknown token, or one whose owner is deactivated, gets a 401. A read-only token gets 403 on writes. Each token is limited per minute (`TOKEN_RATE_LIMIT_MAX`, default 120) and gets 429 with `Retry-After` beyond it.

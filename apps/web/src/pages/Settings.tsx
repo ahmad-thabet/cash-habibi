@@ -13,6 +13,7 @@ import {
   type PageThemes as PageThemesMap,
 } from '../theme';
 import { BackupsSettings } from './Backups';
+import { AccessTokensSettings } from './AccessTokens';
 import { SsoSettings } from './Sso';
 import { UsersSettings } from './Users';
 import { RestoreSettings } from './Restore';
@@ -1011,6 +1012,7 @@ export function SettingsPage() {
       <ImportRulesSettings />
       {me.data ? <TwoFactor user={me.data} /> : null}
       {me.data ? <SsoSettings user={me.data} /> : null}
+      <AccessTokensSettings />
       <Channels />
       <Providers />
       {me.data?.role === 'admin' ? (

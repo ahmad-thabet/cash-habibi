@@ -63,3 +63,4 @@ Server-side flags hard-disable a provider for everyone; the Settings toggles onl
 | `LOGIN_RATE_LIMIT_WINDOW` | `1 minute` | Rate-limit window (Fastify duration syntax).                                                            |
 | `SSO_ENABLED`             | `false`    | Turns on OpenID Connect sign-in (see docs/sso.md). Nothing is reachable until an admin sets a provider. |
 | `LOCAL_LOGIN_FORCE`       | `false`    | Break-glass: `true` re-enables password login even if an admin disabled it.                             |
+| `TOKEN_RATE_LIMIT_MAX`    | `120`      | Requests per minute allowed for each personal access token.                                             |

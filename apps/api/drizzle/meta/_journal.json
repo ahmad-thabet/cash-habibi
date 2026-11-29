@@ -120,6 +120,13 @@
       "when": 1795921045238,
       "tag": "0016_sso_oidc",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795921843480,
+      "tag": "0017_access_tokens",
+      "breakpoints": true
     }
   ]
 }

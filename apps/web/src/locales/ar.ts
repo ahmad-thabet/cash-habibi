@@ -711,6 +711,25 @@ const ar = {
   ssoErrNo_account: 'لا يوجد حساب لهذه الهوية. اطلب دعوة من المسؤول.',
   ssoErrDisabled: 'هذا الحساب معطّل.',
   ssoErrIdentity_conflict: 'هذا الحساب مرتبط بهوية مختلفة.',
+  tokensTitle: 'رموز الوصول',
+  tokensNote:
+    'اسمح للنصوص البرمجية وأتمتة المنزل باستدعاء الواجهة برمز بدلًا من كلمة المرور. يرى الرمز بياناتك فقط ولا يستطيع إدارة المستخدمين أو الرموز أو الدخول الموحد أو النسخ الاحتياطية.',
+  tokenNever: 'أبدًا',
+  tokenScopeRead: 'قراءة فقط',
+  tokenScopeWrite: 'قراءة وكتابة',
+  tokenLastUsed: 'آخر استخدام',
+  tokenExpires: 'ينتهي',
+  tokenRevoked: 'ملغى',
+  tokenRevoke: 'إلغاء',
+  tokenRevokeAria: 'إلغاء الرمز {{name}}',
+  tokenName: 'اسم الرمز',
+  tokenScope: 'الصلاحية',
+  tokenDays: 'ينتهي بعد (أيام، اختياري)',
+  tokenCreate: 'إنشاء رمز',
+  tokenShownOnce: 'انسخ هذا الرمز الآن. يظهر مرة واحدة فقط.',
+  tokenValue: 'الرمز',
+  tokenCopy: 'نسخ',
+  tokenCopied: 'تم النسخ',
 } as const;
 
 export default ar;
