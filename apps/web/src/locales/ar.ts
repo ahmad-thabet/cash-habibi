@@ -860,6 +860,9 @@ const ar = {
   landingFooter: 'ledger، مالية شخصية مستضافة ذاتيًا.',
   landingNoScript: 'يحتاج هذا التطبيق إلى JavaScript ليعمل.',
   landingLanguage: 'اللغة',
+  amountErr_invalid: 'هذا ليس مبلغًا صالحًا',
+  amountErr_too_many_decimals: 'تسمح هذه العملة بـ {{digits}} خانات عشرية على الأكثر',
+  amountErr_ambiguous: 'غير واضح: استخدم النقطة للكسور، مثل 12.50',
   navActivity: 'النشاط',
   activityTitle: 'النشاط',
   activityNote:

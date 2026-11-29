@@ -7,6 +7,7 @@ import { today } from '../dates';
 import { formatMinor, parseMajor, effectiveRate } from '../money';
 import { BulkEditBar, BulkEditHistory } from './BulkEdit';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
+import { MoneyInput } from './MoneyInput';
 import { ReceiptScan } from './ReceiptScan';
 import { HistoryManageTabs } from './Tabs';
 import { useAccounts, useCategories, useDigits, type Tx } from './data';
@@ -105,6 +106,7 @@ export function TransactionsPage() {
   const [accountId, setAccountId] = useState('');
   const [q, setQ] = useState(initialQ.q ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [addAccId, setAddAccId] = useState('');
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [openAtt, setOpenAtt] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -388,7 +390,12 @@ export function TransactionsPage() {
               />
               <label className="block text-sm font-medium text-sub">
                 {t('account')}
-                <select name="accountId" required className={inputClass}>
+                <select
+                  name="accountId"
+                  required
+                  className={inputClass}
+                  onChange={(e) => setAddAccId(e.target.value)}
+                >
                   {txAccounts.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name} ({a.currency})
@@ -403,7 +410,15 @@ export function TransactionsPage() {
                   <option value="in">{t('income')}</option>
                 </select>
               </label>
-              <Field label={t('amount')} name="amount" inputMode="decimal" required />
+              <MoneyInput
+                label={t('amount')}
+                name="amount"
+                required
+                currency={(txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency}
+                digits={digits(
+                  (txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency ?? 'USD',
+                )}
+              />
               <Field
                 label={t('date')}
                 name="postedDate"

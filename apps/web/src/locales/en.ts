@@ -876,6 +876,9 @@ const en = {
   landingFooter: 'ledger, self-hosted personal finance.',
   landingNoScript: 'This app needs JavaScript to run.',
   landingLanguage: 'Language',
+  amountErr_invalid: 'That is not a valid amount',
+  amountErr_too_many_decimals: 'This currency allows at most {{digits}} decimals',
+  amountErr_ambiguous: 'Unclear: use a dot for decimals, like 12.50',
   navActivity: 'Activity',
   activityTitle: 'Activity',
   activityNote:
