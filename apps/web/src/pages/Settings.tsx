@@ -12,6 +12,8 @@ import {
   setPageTheme,
   type PageThemes as PageThemesMap,
 } from '../theme';
+import { BackupsSettings } from './Backups';
+import { RestoreSettings } from './Restore';
 import { useCategories, useCurrencies, useImportRules, type ImportRule } from './data';
 
 interface Flags {
@@ -33,7 +35,6 @@ const card = 'space-y-3 glass-panel rounded-2xl p-5';
 const msg = (e: unknown) => apiErrorMessage(e, 'Failed');
 
 const PROVIDERS = ['fxFrankfurter', 'fxErapi', 'priceYahoo', 'priceCoingecko'] as const;
-
 
 interface SelectedCurrencies {
   codes: string[];
@@ -975,6 +976,23 @@ function ImportRulesSettings() {
   );
 }
 
+/** AGPL: users of a network service should be able to find the source (#106). */
+const SOURCE_URL = 'https://github.com/ahmad-thabet/personal-finance-tracker';
+function About() {
+  const { t } = useTranslation();
+  return (
+    <section className={card}>
+      <h2 className="text-lg font-semibold">{t('aboutTitle')}</h2>
+      <p className="mt-1 text-sm text-sub">
+        {t('aboutSource')}{' '}
+        <a className="underline" href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
+          {t('aboutSourceLink')}
+        </a>
+      </p>
+    </section>
+  );
+}
+
 export function SettingsPage() {
   const { t } = useTranslation();
   const me = useQuery({
@@ -992,6 +1010,9 @@ export function SettingsPage() {
       {me.data ? <TwoFactor user={me.data} /> : null}
       <Channels />
       <Providers />
+      <BackupsSettings />
+      <RestoreSettings />
+      <About />
     </div>
   );
 }

@@ -417,6 +417,131 @@ export async function cashflow(
   };
 }
 
+// ------------------------------------------------------- income and savings
+export type IncomePeriod = 'month' | 'quarter' | 'year';
+const periodKey = (d: string, p: IncomePeriod) =>
+  p === 'year'
+    ? d.slice(0, 4)
+    : p === 'quarter'
+      ? `${d.slice(0, 4)}-Q${Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1}`
+      : d.slice(0, 7);
+
+/**
+ * Income, expenses and savings rate per period. Income is a positive line in an income
+ * category or uncategorized; expenses follow spending rules (refunds reduce them). Transfers,
+ * adjustments and investment cash legs are excluded. Dividends (net of fees) are added to
+ * income when `dividends` is true. Unconvertible amounts are skipped and their currencies listed.
+ */
+export async function incomeSavings(
+  db: Conn,
+  userId: string,
+  from: string,
+  to: string,
+  currency: string,
+  period: IncomePeriod,
+  dividends: boolean,
+) {
+  await checkCurrency(db, currency);
+  const { conv, missing } = converter(await loadRates(db), currency);
+  const cats = await db.select().from(categories).where(eq(categories.userId, userId));
+  const kind = new Map(cats.map((c) => [c.id, c.kind]));
+  const catName = new Map(cats.map((c) => [c.id, c.name]));
+  const payeeName = new Map(
+    (await db.select().from(payees).where(eq(payees.userId, userId))).map((x) => [x.id, x.name]),
+  );
+  const rows = new Map<string, { income: bigint; dividends: bigint; expense: bigint }>();
+  const row = (d: string) => {
+    const k = periodKey(d, period);
+    let r = rows.get(k);
+    if (!r) rows.set(k, (r = { income: 0n, dividends: 0n, expense: 0n }));
+    return r;
+  };
+  const byCat = new Map<string, bigint>();
+  const byPayee = new Map<string, bigint>();
+  const add = (m: Map<string, bigint>, k: string, v: bigint) => m.set(k, (m.get(k) ?? 0n) + v);
+  let incomplete = false;
+  for (const l of await spendingLines(db, userId, from, to)) {
+    const k = l.categoryId ? kind.get(l.categoryId) : undefined;
+    const isIncome = l.amount > 0n && (k === 'income' || !l.categoryId);
+    const sp = spendOf(l, kind);
+    if (!isIncome && sp === null) continue;
+    const c = conv(isIncome ? l.amount : (sp as bigint), l.currency, l.date);
+    if (c === null) {
+      incomplete = true;
+      continue;
+    }
+    if (isIncome) {
+      row(l.date).income += c;
+      add(byCat, l.categoryId ?? '', c);
+      add(byPayee, l.payeeId ?? '', c);
+    } else row(l.date).expense += c;
+  }
+  if (dividends) {
+    const r = await db.execute<{ d: string; currency: string; net: string }>(sql`
+      select e.trade_date::text d, a.currency, (coalesce(e.gross_amount, 0) - e.fee_amount)::text net
+      from investment_events e join accounts a on a.id = e.account_id
+      where e.user_id = ${userId} and e.type = 'dividend' and a.include_in_net_worth and e.trade_date >= ${from} and e.trade_date <= ${to}`);
+    for (const x of r.rows) {
+      const c = conv(BigInt(x.net), x.currency, x.d);
+      if (c === null) {
+        incomplete = true;
+        continue;
+      }
+      row(x.d).dividends += c;
+    }
+  }
+  const rate = (inc: bigint, exp: bigint) =>
+    inc > 0n ? Number(((inc - exp) * 10000n) / inc) / 100 : null;
+  const periods = [...rows.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, v]) => {
+      const inc = v.income + v.dividends;
+      return {
+        period: key,
+        income: inc.toString(),
+        dividends: v.dividends.toString(),
+        expense: v.expense.toString(),
+        net: (inc - v.expense).toString(),
+        savingsRate: rate(inc, v.expense),
+      };
+    });
+  const tot = [...rows.values()].reduce(
+    (a, v) => ({
+      inc: a.inc + v.income + v.dividends,
+      div: a.div + v.dividends,
+      exp: a.exp + v.expense,
+    }),
+    { inc: 0n, div: 0n, exp: 0n },
+  );
+  const top = (m: Map<string, bigint>, names: Map<string, string>) =>
+    [...m.entries()]
+      .sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0))
+      .map(([id, total]) => ({
+        id: id || null,
+        name: id ? (names.get(id) ?? '') : null,
+        total: total.toString(),
+      }));
+  return {
+    currency,
+    from,
+    to,
+    period,
+    dividends,
+    incomplete,
+    missingRates: [...missing].sort(),
+    totals: {
+      income: tot.inc.toString(),
+      dividends: tot.div.toString(),
+      expense: tot.exp.toString(),
+      net: (tot.inc - tot.exp).toString(),
+      savingsRate: rate(tot.inc, tot.exp),
+    },
+    periods,
+    byCategory: top(byCat, catName),
+    byPayee: top(byPayee, payeeName),
+  };
+}
+
 // ------------------------------------------------------------------- spending
 interface Line {
   txId: string;

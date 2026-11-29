@@ -10,6 +10,9 @@
 - **[Self-hosting](self-hosting.md)** — Docker Compose setup, updates, reverse proxy.
 - **[Configuration reference](configuration.md)** — every environment variable, what it defaults to and when to change it.
 - **[Backup and restore](operations/backup.md)** — pg_dump backup and restore drills.
+- **[Reverse proxy and HTTPS](operations/reverse-proxy.md)** — Caddy and nginx examples, the settings that must match, quick checks.
+- **[Threat model](operations/threat-model.md)** — what ledger protects, and what encryption at rest does and does not do.
+- **[Pre-publication audit](operations/pre-publication-audit.md)** — the checklist and scan to run before the repo goes public.
 - **[Attachment storage](operations/storage.md)** — local disk vs S3-compatible object storage (Garage profile included).
 - **[Import guides](import-guides/README.md)** — per-bank CSV quirks and profiles.
 

@@ -167,17 +167,15 @@ async function writeChildren(
   if (splits) {
     await db.delete(transactionSplits).where(eq(transactionSplits.transactionId, id));
     if (splits.length)
-      await db
-        .insert(transactionSplits)
-        .values(
-          splits.map((s) => ({
-            id: uuidv7(),
-            transactionId: id,
-            categoryId: s.categoryId,
-            amount: s.amount,
-            note: s.note ?? null,
-          })),
-        );
+      await db.insert(transactionSplits).values(
+        splits.map((s) => ({
+          id: uuidv7(),
+          transactionId: id,
+          categoryId: s.categoryId,
+          amount: s.amount,
+          note: s.note ?? null,
+        })),
+      );
   }
   if (tagIds) {
     await db.delete(transactionTags).where(eq(transactionTags.transactionId, id));

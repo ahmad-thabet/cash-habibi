@@ -23,7 +23,8 @@ import {
   uuidStr,
 } from '../common.js';
 import type { Database } from '../db/client.js';
-import { fxRates, paymentOccurrences, scheduledPayments } from '../db/schema.js';
+import { fxRates, paymentOccurrences, payees, scheduledPayments } from '../db/schema.js';
+import { detectedRecurring, setDismissed } from '../services/recurringDetect.js';
 import { requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
 import {
@@ -148,6 +149,45 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
     if (b.startDate && b.endDate && b.endDate < b.startDate)
       throw new HttpError(422, 'End date is before the start date');
   };
+
+  // ---- detected recurring payments (#102)
+  const dismissBody = z
+    .object({ payeeId: z.string().uuid(), currency: z.string().length(3) })
+    .strict();
+  r.get(
+    '/scheduled-payments/detected',
+    {
+      schema: {
+        tags: ['scheduled'],
+        security: sessionSecurity,
+        querystring: z.object({
+          includeDismissed: z
+            .enum(['true', 'false'])
+            .default('false')
+            .transform((v) => v === 'true'),
+        }),
+      },
+    },
+    async (req) => detectedRecurring(db, requireUser(req).id, req.query.includeDismissed),
+  );
+  for (const [path, dismissed] of [
+    ['/scheduled-payments/detected/dismiss', true],
+    ['/scheduled-payments/detected/restore', false],
+  ] as const)
+    r.post(
+      path,
+      { schema: { tags: ['scheduled'], security: sessionSecurity, body: dismissBody } },
+      async (req, reply) => {
+        const me = requireUser(req);
+        const [p] = await db
+          .select({ id: payees.id })
+          .from(payees)
+          .where(and(eq(payees.id, req.body.payeeId), eq(payees.userId, me.id)));
+        if (!p) throw new HttpError(422, 'Unknown payee');
+        await setDismissed(db, me.id, req.body.payeeId, req.body.currency, dismissed);
+        return reply.code(204).send();
+      },
+    );
 
   // ---- rules
   r.get(

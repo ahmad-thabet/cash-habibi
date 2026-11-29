@@ -1356,3 +1356,221 @@ export const budgetAlertLog = pgTable(
     check('budget_alert_log_threshold_check', sql`threshold >= 0 AND threshold <= 1000`),
   ],
 );
+
+/** Recurring-payment suggestions the user dismissed (#102). Keyed by payee and currency. */
+export const dismissedRecurring = pgTable(
+  'dismissed_recurring',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    userId: uuid('user_id').notNull(),
+    payeeId: uuid('payee_id').notNull(),
+    currency: text().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'dismissed_recurring_user_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.payeeId],
+      foreignColumns: [payees.id],
+      name: 'dismissed_recurring_payee_id_fkey',
+    }).onDelete('cascade'),
+    primaryKey({
+      columns: [table.userId, table.payeeId, table.currency],
+      name: 'dismissed_recurring_pkey',
+    }),
+  ],
+);
+
+/** #100: in-app backup settings (one row per user). The passphrase is stored encrypted with ENCRYPTION_KEY, never returned. */
+export const backupSettings = pgTable(
+  'backup_settings',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    userId: uuid('user_id').primaryKey().notNull(),
+    enabled: boolean().default(false).notNull(),
+    frequency: text().default('daily').notNull(),
+    retention: integer().default(7).notNull(),
+    directory: text().default('').notNull(),
+    encrypt: boolean().default(true).notNull(),
+    passphrase: jsonb(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'backup_settings_user_id_fkey',
+    }).onDelete('cascade'),
+    check(
+      'backup_settings_frequency_check',
+      sql`frequency = ANY (ARRAY['daily'::text, 'weekly'::text])`,
+    ),
+    check('backup_settings_retention_check', sql`retention >= 1 AND retention <= 365`),
+  ],
+);
+
+/** #100: history of backup attempts (status, size, failure reason). */
+export const backupRuns = pgTable(
+  'backup_runs',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    kind: text().notNull(),
+    status: text().notNull(),
+    fileName: text('file_name'),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }),
+    encrypted: boolean().default(true).notNull(),
+    error: text(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).notNull(),
+    finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'string' }),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'backup_runs_user_id_fkey',
+    }).onDelete('cascade'),
+    check(
+      'backup_runs_kind_check',
+      sql`kind = ANY (ARRAY['scheduled'::text, 'manual'::text, 'safety'::text])`,
+    ),
+    check('backup_runs_status_check', sql`status = ANY (ARRAY['ok'::text, 'failed'::text])`),
+    index('backup_runs_user_started_idx').on(table.userId, table.startedAt),
+  ],
+);
+
+/** #101: one bulk edit (category, tags, payee) with what it changed, so it can be undone. */
+export const bulkEditBatches = pgTable(
+  'bulk_edit_batches',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    changes: jsonb().notNull(),
+    status: text().default('applied').notNull(),
+    updatedCount: integer('updated_count').notNull(),
+    skippedCount: integer('skipped_count').notNull(),
+    undoneAt: timestamp('undone_at', { withTimezone: true, mode: 'string' }),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'bulk_edit_batches_user_id_fkey',
+    }).onDelete('cascade'),
+    check(
+      'bulk_edit_batches_status_check',
+      sql`status = ANY (ARRAY['applied'::text, 'undone'::text])`,
+    ),
+    index('bulk_edit_batches_user_created_idx').on(table.userId, table.createdAt),
+  ],
+);
+
+/** #101: the before-values of each transaction a bulk edit touched, and its updated_at right after the edit. */
+export const bulkEditItems = pgTable(
+  'bulk_edit_items',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    batchId: uuid('batch_id').notNull(),
+    transactionId: uuid('transaction_id').notNull(),
+    before: jsonb().notNull(),
+    afterUpdatedAt: timestamp('after_updated_at', { withTimezone: true, mode: 'string' }).notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.batchId],
+      foreignColumns: [bulkEditBatches.id],
+      name: 'bulk_edit_items_batch_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.transactionId],
+      foreignColumns: [transactions.id],
+      name: 'bulk_edit_items_transaction_id_fkey',
+    }).onDelete('cascade'),
+    primaryKey({ columns: [table.batchId, table.transactionId], name: 'bulk_edit_items_pkey' }),
+  ],
+);
+
+/** #105: a savings goal. Progress comes from the linked accounts' balances, converted at read time. */
+export const savingsGoals = pgTable(
+  'savings_goals',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    name: text().notNull(),
+    targetAmount: bigint('target_amount', { mode: 'bigint' }).notNull(),
+    currency: text().notNull(),
+    targetDate: date('target_date'),
+    isArchived: boolean('is_archived').default(false).notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'savings_goals_user_id_fkey',
+    }),
+    check('savings_goals_target_positive', sql`target_amount > 0`),
+    index('savings_goals_user_idx').on(table.userId),
+  ],
+);
+
+export const savingsGoalAccounts = pgTable(
+  'savings_goal_accounts',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    goalId: uuid('goal_id').notNull(),
+    accountId: uuid('account_id').notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.goalId],
+      foreignColumns: [savingsGoals.id],
+      name: 'savings_goal_accounts_goal_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.accountId],
+      foreignColumns: [accounts.id],
+      name: 'savings_goal_accounts_account_id_fkey',
+    }),
+    primaryKey({ columns: [table.goalId, table.accountId], name: 'savings_goal_accounts_pkey' }),
+  ],
+);

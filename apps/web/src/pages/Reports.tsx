@@ -11,6 +11,7 @@ import { AllocationSection } from './Allocation';
 import { BudgetAlertsPanel } from './BudgetAlerts';
 import { BudgetYearlySection } from './BudgetYearly';
 import { ForecastSection } from './Forecast';
+import { IncomeSavingsSection } from './IncomeSavings';
 
 interface NwPoint {
   asOf: string;
@@ -409,6 +410,8 @@ export function ReportsPage() {
         </table>
         <p className="mt-1 text-xs text-faint">{t('cashFlowNote')}</p>
       </section>
+
+      <IncomeSavingsSection from={from} to={to} />
 
       <BudgetVsActualSection />
 

@@ -45,14 +45,16 @@ Open <http://localhost:3000>, tap **"First time here? Set up ledger"** and creat
 
 ## Documentation
 
-| Guide                                          | What it covers                                                      |
-| ---------------------------------------------- | ------------------------------------------------------------------- |
-| [Self-hosting](docs/self-hosting.md)           | Configuration, HTTPS, upgrades                                      |
-| [Backup & restore](docs/operations/backup.md)  | JSON/CSV export, restoring, key handling                            |
-| [Storage](docs/operations/storage.md)          | Local disk or S3-compatible (Garage, MinIO, R2, B2) for attachments |
-| [User guide](docs/user-guide.md)               | Day-to-day use, every screen                                        |
-| [Import guides](docs/import-guides/README.md)  | Per-bank CSV mapping recipes                                        |
-| [Plan](docs/plan.md) & [ADRs](docs/decisions/) | The design and why it is the way it is                              |
+| Guide                                                     | What it covers                                                      |
+| --------------------------------------------------------- | ------------------------------------------------------------------- |
+| [Self-hosting](docs/self-hosting.md)                      | Configuration, HTTPS, upgrades                                      |
+| [Backup & restore](docs/operations/backup.md)             | JSON/CSV export, restoring, key handling                            |
+| [Reverse proxy & HTTPS](docs/operations/reverse-proxy.md) | Caddy and nginx examples, required settings                         |
+| [Threat model](docs/operations/threat-model.md)           | What is protected, and the limits of encryption at rest             |
+| [Storage](docs/operations/storage.md)                     | Local disk or S3-compatible (Garage, MinIO, R2, B2) for attachments |
+| [User guide](docs/user-guide.md)                          | Day-to-day use, every screen                                        |
+| [Import guides](docs/import-guides/README.md)             | Per-bank CSV mapping recipes                                        |
+| [Plan](docs/plan.md) & [ADRs](docs/decisions/)            | The design and why it is the way it is                              |
 
 ## Develop
 
@@ -64,7 +66,7 @@ pnpm db:check    # schema and migrations in sync
 pnpm --filter @ledger/e2e exec playwright test   # full e2e suite
 ```
 
-TypeScript everywhere: Fastify 5 + Drizzle + Postgres 16 on the API, React 19 + TanStack + Tailwind 4 on the web, shared money/date logic in `packages/core`. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+TypeScript everywhere: Fastify 5 + Drizzle + Postgres 16 on the API, React 19 + TanStack + Tailwind 4 on the web, shared money/date logic in `packages/core`. Want to see it with data? On an empty instance run `pnpm seed:demo` for a demo owner and two years of fake data. See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 ## License
 

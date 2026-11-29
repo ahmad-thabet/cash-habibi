@@ -217,16 +217,14 @@ export async function patchTransfer(
           .set({ ...shared, amount: -p.feeAmount })
           .where(eq(transactions.id, fee.id));
       else
-        await tx
-          .insert(transactions)
-          .values({
-            ...out,
-            id: uuidv7(),
-            amount: -p.feeAmount,
-            transferRole: 'fee',
-            ...shared,
-            createdAt: now,
-          });
+        await tx.insert(transactions).values({
+          ...out,
+          id: uuidv7(),
+          amount: -p.feeAmount,
+          transferRole: 'fee',
+          ...shared,
+          createdAt: now,
+        });
     } else if (fee) await tx.update(transactions).set(shared).where(eq(transactions.id, fee.id));
     return getTransfer(tx, userId, id);
   });

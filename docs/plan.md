@@ -25,7 +25,7 @@ Known gaps:
 
 Closed since m9:
 
-- Live provider verification (2026-11-28): all four providers exercised end-to-end against the real APIs through the app's refresh routes. Frankfurter and ER-API both returned today's ILS rate (stored with `source` = frankfurter / erapi; ER-API confirmed as the working fallback with Frankfurter disabled), Yahoo returned AAPL daily closes and CoinGecko returned BTC spot, all written to `fx_rates` / `prices`. Note: `api.frankfurter.app` now answers with a 301 to the new host; the client follows it, but the base URL should be updated on the next maintenance pass. Yahoo 429s without a `user-agent` header; the app already sends one.
+- Live provider verification (2026-11-28): all four providers exercised end-to-end against the real APIs through the app's refresh routes. Frankfurter and ER-API both returned today's ILS rate (stored with `source` = frankfurter / erapi; ER-API confirmed as the working fallback with Frankfurter disabled), Yahoo returned daily closes for an equity and CoinGecko returned a crypto spot price, all written to `fx_rates` / `prices`. Note: `api.frankfurter.app` now answers with a 301 to the new host; the client follows it, but the base URL should be updated on the next maintenance pass. Yahoo 429s without a `user-agent` header; the app already sends one.
 
 ---
 

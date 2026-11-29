@@ -11,6 +11,7 @@ import {
   uuidStr,
 } from '../common.js';
 import type { Database } from '../db/client.js';
+import { BULK_EDIT_CAP, bulkEdit, listBulkEdits, undoBulkEdit } from '../services/bulkEdit.js';
 import { requireUser } from '../plugins/session.js';
 import { autoMatchTransaction } from '../services/scheduled.js';
 import {
@@ -305,5 +306,31 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
       await softDelete(db, me.id, t.legs[0]!.id);
       return reply.code(204).send(null);
     },
+  );
+
+  const bulkBody = z.object({
+    ids: z.array(uuidStr).min(1).max(BULK_EDIT_CAP),
+    categoryId: uuidStr.nullable().optional(),
+    payeeId: uuidStr.nullable().optional(),
+    addTagIds: z.array(uuidStr).max(20).optional(),
+    removeTagIds: z.array(uuidStr).max(20).optional(),
+  });
+  r.post(
+    '/transactions/bulk-edit',
+    { schema: { tags: ['transactions'], security: sessionSecurity, body: bulkBody } },
+    async (req) => {
+      const { ids, ...changes } = req.body;
+      return bulkEdit(db, requireUser(req).id, ids, changes);
+    },
+  );
+  r.get(
+    '/transactions/bulk-edits',
+    { schema: { tags: ['transactions'], security: sessionSecurity } },
+    async (req) => listBulkEdits(db, requireUser(req).id),
+  );
+  r.post(
+    '/transactions/bulk-edit/:id/undo',
+    { schema: { tags: ['transactions'], security: sessionSecurity, params: idParam } },
+    async (req) => undoBulkEdit(db, requireUser(req).id, req.params.id),
   );
 };

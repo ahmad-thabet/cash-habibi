@@ -13,7 +13,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:check": "bash scripts/check-migrations.sh"
+    "db:check": "bash scripts/check-migrations.sh",
+    "licenses:generate": "node scripts/gen-licenses.mjs",
+    "seed:demo": "pnpm --filter @ledger/api seed:demo"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

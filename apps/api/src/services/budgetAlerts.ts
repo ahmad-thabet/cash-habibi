@@ -123,10 +123,7 @@ export async function deliver(
  * a channel accepted the message, so a failed delivery is retried next tick; the log survives restarts
  * and the month key resets the state at rollover.
  */
-export async function runBudgetAlerts(
-  db: Db,
-  now: Date = new Date(),
-): Promise<{ sent: number }> {
+export async function runBudgetAlerts(db: Db, now: Date = new Date()): Promise<{ sent: number }> {
   let sent = 0;
   const rows = await db
     .select({ s: budgetAlertSettings, tz: users.timezone })

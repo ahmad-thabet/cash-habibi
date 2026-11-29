@@ -3,6 +3,16 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.8.0
+
+- Goals: savings goals linked to one or more accounts, with a progress bar and text, projected finish from the trailing 3-month trend (or "No progress trend yet"), the monthly amount needed for a target date, converted at read time with missing rates flagged, archive instead of delete (#105)
+- Transactions: bulk edit. Select rows (shift-click ranges, or all matching up to 500), then set category or payee and add or remove a tag after a confirm step. Transfers and splits are skipped and reported; every batch can be undone, and rows edited since are left alone (#101)
+- Backups: scheduled in-app backups (daily or weekly) encrypted with a separate passphrase, retention, status and failure alerts in Settings. Restore from a backup file with a preview, typed confirmation and an automatic safety backup (#100)
+- Investments: dividends and realized gains by year per position (weighted-average cost basis), with CSV export and event drilldown (#104)
+- Reports: income and savings rate by month, quarter or year, with income by category and payee, dividends toggle (on by default) and CSV export (#103)
+- Scheduled: detected recurring payments. Finds weekly, monthly and yearly expenses you pay but have not scheduled, with yearly cost per currency; review and add prefills the form, dismiss hides one (restorable); nothing is created silently (#102)
+- Open-source readiness: `pnpm seed:demo` fills an empty instance with deterministic fake data; code of conduct, PR template and field-based issue forms (issue types, no type labels); reverse proxy and threat-model docs; third-party license listing; a pre-publication audit with a repeatable scan; a "Source code" link in Settings; tests and docs now use fictional tickers only (#106)
+
 ## v1.7.0
 
 - Import rules: dry-run a rule against transaction history from the Settings editor before saving; shows match count and a sample of matches (#93)
@@ -38,3 +48,10 @@ section matching the new tag into the GitHub release notes.
 - Node 26 + vitest 5 migration (#31, #45)
 - People: edit an entry's transaction link in the UI (#46)
 - People: downloadable people-entries CSV import template (#47)
+
+## Earlier history (before v1.5.0)
+
+- v0.1 to v1.0 (milestones m1 to m10): the core product. Money, FX, recurrence and balance logic stored as integer minor units; accounts, transactions and transfers; scheduled payments with weekend shifting and auto-matching; CSV/OFX import with preview and revert; investments; reports; polish with English and Arabic right-to-left; end-to-end tests, background jobs and S3-compatible attachments; optional two-factor.
+- v1.1 to v1.2: follow-up fixes and smaller features on top of v1.0.
+- v1.3.0: people ledger (IOUs) and repayments tied to people with a payoff projection, custom report builder with CSV export, spending-by-month matrix, category rename and merge with budget suggestions, language and light/dark theme settings, import template and sample CSV.
+- v1.4.0: internal clean-up of shared helpers (dates, API security, web styles), no behavior change.

@@ -22,6 +22,7 @@ import {
   budgetVsActual,
   budgetYearly,
   cashflow,
+  incomeSavings,
   createBudget,
   deleteAssertion,
   deleteBudget,
@@ -124,6 +125,70 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
       const q = range(me, req.query);
       bad(q.from, q.to);
       return cashflow(db, me.id, q.from, q.to, q.currency);
+    },
+  );
+  const incQ = rq.extend({
+    period: z.enum(['month', 'quarter', 'year']).default('month'),
+    dividends: z.enum(['true', 'false']).default('true'),
+  });
+  r.get(
+    '/reports/income-savings',
+    { schema: { tags: ['reports'], security: sessionSecurity, querystring: incQ } },
+    async (req) => {
+      const me = requireUser(req);
+      const q = range(me, req.query);
+      bad(q.from, q.to);
+      return incomeSavings(
+        db,
+        me.id,
+        q.from,
+        q.to,
+        q.currency,
+        req.query.period,
+        req.query.dividends === 'true',
+      );
+    },
+  );
+  r.get(
+    '/reports/income-savings.csv',
+    { schema: { tags: ['reports'], security: sessionSecurity, querystring: incQ } },
+    async (req, reply) => {
+      const me = requireUser(req);
+      const q = range(me, req.query);
+      bad(q.from, q.to);
+      const m = await incomeSavings(
+        db,
+        me.id,
+        q.from,
+        q.to,
+        q.currency,
+        req.query.period,
+        req.query.dividends === 'true',
+      );
+      const digits = defaultCurrencies.digits(m.currency);
+      const major = (v: string) => {
+        const neg = v.startsWith('-');
+        const raw = (neg ? v.slice(1) : v).padStart(digits + 1, '0');
+        return `${neg ? '-' : ''}${raw.slice(0, -digits)}.${raw.slice(-digits)}`;
+      };
+      const lines = [
+        ['period', 'income', 'dividends', 'expense', 'net', 'savings_rate_pct'].join(','),
+      ];
+      for (const p of m.periods)
+        lines.push(
+          [
+            p.period,
+            major(p.income),
+            major(p.dividends),
+            major(p.expense),
+            major(p.net),
+            p.savingsRate ?? '',
+          ].join(','),
+        );
+      return reply
+        .header('content-disposition', 'attachment; filename="income-savings.csv"')
+        .type('text/csv; charset=utf-8')
+        .send(lines.join('\n') + '\n');
     },
   );
   r.get(
