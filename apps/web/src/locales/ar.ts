@@ -987,6 +987,7 @@ const ar = {
   hideDetails: 'إخفاء التفاصيل',
   navMore: 'المزيد',
   mainNavigation: 'التنقل الرئيسي',
+  compactRows: 'صفوف مضغوطة',
 } as const;
 
 export default ar;

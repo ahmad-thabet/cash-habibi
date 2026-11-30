@@ -1005,6 +1005,7 @@ const en = {
   hideDetails: 'Hide details',
   navMore: 'More',
   mainNavigation: 'Main navigation',
+  compactRows: 'Compact rows',
 } as const;
 
 export default en;

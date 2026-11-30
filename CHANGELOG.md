@@ -5,6 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
 
+- Transactions: a Compact rows switch (remembered in this browser) for denser lists (part of #131)
 - Loading placeholders and retryable error states now also on Dashboard, Activity, Goals, Shared and People (part of #131)
 - App shell: on phones a bottom tab bar (Dashboard, Accounts, Transactions, Scheduled, More) respects the safe area and opens the full menu from More (part of #127)
 - Transaction amounts show an explicit + or - sign and a small arrow, so colour is never the only cue (part of #131)
