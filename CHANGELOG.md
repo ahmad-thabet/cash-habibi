@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
+- Loans and Investments use the shared loading, empty and error states (part of #131)
 - Add transaction: live summary beside the form with converted value, rate and a missing-rate warning (part of #130)
 
 - Contrast gate: a unit test checks every text colour token against the page and panel colours in both themes for WCAG AA; dark-theme muted text was lightened to pass (#125)

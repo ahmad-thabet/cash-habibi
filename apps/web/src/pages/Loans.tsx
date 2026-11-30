@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
+import { EmptyState, ErrorState, ListSkeleton } from './State';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage } from '../api';
 import { formatMinor, parseMajor } from '../money';
@@ -164,12 +165,8 @@ function LoanCard({ a }: { a: Account }) {
           {error}
         </p>
       )}
-      {plan.isPending && <p className="text-sm text-faint">{t('loadingEllipsis')}</p>}
-      {plan.isError && (
-        <p role="alert" className="text-sm text-crit">
-          {t('failed')}
-        </p>
-      )}
+      {plan.isPending && <ListSkeleton rows={2} />}
+      {plan.isError && <ErrorState error={plan.error} onRetry={() => void plan.refetch()} />}
       {p && !tm && <p className="text-sm text-faint">{t('loanNoTerms')}</p>}
       {p && tm && (
         <div className="space-y-2 text-sm">
@@ -551,15 +548,11 @@ export function LoansPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-fg">{t('loansTitle')}</h1>
-      {accounts.isPending && <p className="text-sm text-faint">{t('loadingEllipsis')}</p>}
+      {accounts.isPending && <ListSkeleton />}
       {accounts.isError && (
-        <p role="alert" className="text-sm text-crit">
-          {t('failed')}
-        </p>
+        <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />
       )}
-      {accounts.data && debts.length === 0 && (
-        <p className="text-sm text-faint">{t('loansEmpty')}</p>
-      )}
+      {accounts.data && debts.length === 0 && <EmptyState message={t('loansEmpty')} />}
       <ul className="space-y-3">
         {debts.map((a) => (
           <LoanCard key={a.id} a={a} />
