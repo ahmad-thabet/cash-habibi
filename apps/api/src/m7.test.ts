@@ -180,6 +180,19 @@ describe('attachments', () => {
         await c.req('GET', `${API}/transactions/${txId}/attachments`, undefined, { csrf: false })
       ).json(),
     ).toHaveLength(1);
+    // #136: an unknown transaction id is a 404, not an empty list.
+    expect(
+      (
+        await c.req(
+          'GET',
+          `${API}/transactions/019f0000-0000-7000-8000-00000000dead/attachments`,
+          undefined,
+          {
+            csrf: false,
+          },
+        )
+      ).statusCode,
+    ).toBe(404);
     await send('DELETE', `${API}/attachments/${a.id}`, undefined, 204);
     expect(
       (await c.req('GET', `${API}/attachments/${a.id}`, undefined, { csrf: false })).statusCode,
