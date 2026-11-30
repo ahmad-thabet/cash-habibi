@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Journey: budget rollover, validation and exact carry-in (#139).
 - Journey: investments buy, sell, dividend, split and cost-basis method switch (#139).
 - Journey: scheduled payment occurrence, auto-match, manual pay, refused double pay (#139).
 - Journey: CSV import preview, commit, re-upload refused, revert (#139).
