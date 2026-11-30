@@ -993,6 +993,11 @@ const ar = {
   clearAllFilters: 'مسح الكل',
   offlineBanner:
     'أنت غير متصل. قد تكون البيانات المعروضة قديمة، ولا يمكن حفظ التغييرات حتى تعود للاتصال.',
+  summary: 'الملخص',
+  summaryEmpty: 'أدخل مبلغًا لعرض الملخص.',
+  summaryRate: 'السعر {{rate}} بتاريخ {{date}}',
+  summaryNoRate: 'لا يوجد سعر صرف من {{from}} إلى {{to}} لهذا التاريخ.',
+  summaryFixRate: 'أضف السعر في الإعدادات',
 } as const;
 
 export default ar;
