@@ -68,6 +68,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @ledger/core build
       - run: pnpm --filter @ledger/api test:ci
+      # A PR that touches migrations also runs the upgrade test (previous tag built from source). The schema
+      # snapshot and down-migration tests are part of the API suite above and run on every PR.
+      - name: Upgrade test when migrations changed
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --depth=1 origin "$BASE_SHA"
+          if git diff --name-only "$BASE_SHA" HEAD | grep -q '^apps/api/drizzle/'; then
+            git fetch --tags --depth=1 origin
+            node scripts/upgrade-test.mjs
+          else
+            echo "no migration changes, upgrade test skipped"
+          fi
       - if: always()
         run: node scripts/ci-summary.mjs >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
