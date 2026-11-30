@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { addDays, todayIn } from '@ledger/core';
+import { addDays } from '@ledger/core';
+import { clock, freezeClock, resetClock, todayIn } from './clock.js';
 import { providers } from './services/prices.js';
 import { runReminders, senders, type Message } from './services/notifications.js';
 import { totpCode } from './services/totp.js';
@@ -213,6 +214,8 @@ describe('reminders', () => {
       openingBalance: '0',
       openingDate: '2026-01-01',
     });
+    // #136: a frozen clock, so the test cannot straddle midnight.
+    freezeClock('2026-03-10T09:00:00Z');
     const today = todayIn('Asia/Amman');
     const due = addDays(today, 3);
     await send('POST', `${API}/scheduled-payments`, {
@@ -238,12 +241,13 @@ describe('reminders', () => {
       expect((await runReminders(env.database.db)).sent).toBe(1);
       expect(got[0]!.title).toContain('Upcoming');
       expect((await runReminders(env.database.db)).sent, 'no repeat').toBe(0);
-      const onDue = new Date(Date.now() + 3 * 86_400_000);
+      const onDue = new Date(clock.ms() + 3 * 86_400_000);
       expect((await runReminders(env.database.db, onDue)).sent).toBe(1);
       expect(got[1]!.title).toContain('Due today');
       expect((await runReminders(env.database.db, onDue)).sent).toBe(0);
     } finally {
       senders.webhook = old;
+      resetClock();
     }
   });
 });
