@@ -421,6 +421,7 @@ export function ReportsPage() {
         <div className="mb-1 flex items-center gap-2">
           <h2 className="font-semibold text-fg">{t('spendingBy')}</h2>
           <select
+            aria-label={t('spendingBy')}
             value={groupBy}
             onChange={(e) => setGroupBy(e.target.value as typeof groupBy)}
             className="rounded-lg border border-edge/60 bg-panel px-2 py-1 text-sm text-fg outline-none focus:border-brand/60"

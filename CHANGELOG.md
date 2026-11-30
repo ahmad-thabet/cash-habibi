@@ -5,6 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
 
+- Accessibility gate: an end-to-end axe scan of key pages in English and Arabic fails on serious or critical issues; fixed light-theme text contrast (faint, accent colours) and the unnamed spending-by select on Reports (#125)
 - App shell: between 768 and 1279px the sidebar becomes an icon rail with tooltips and 44px targets (part of #127)
 - Transactions: a Compact rows switch (remembered in this browser) for denser lists (part of #131)
 - Loading placeholders and retryable error states now also on Dashboard, Activity, Goals, Shared and People (part of #131)
