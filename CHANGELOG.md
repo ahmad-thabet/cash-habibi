@@ -5,6 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
 
+- Transactions: active filters show as removable chips with a count and Clear all (part of #131)
 - Reports: net worth, cash flow, budgets and reconciliation sections can be folded, with the choice remembered in this browser (part of #142)
 - Accessibility gate: an end-to-end axe scan of key pages in English and Arabic fails on serious or critical issues; fixed light-theme text contrast (faint, accent colours) and the unnamed spending-by select on Reports (#125)
 - App shell: between 768 and 1279px the sidebar becomes an icon rail with tooltips and 44px targets (part of #127)
