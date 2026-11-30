@@ -303,6 +303,47 @@ export function TransactionsPage() {
                 className={inputClass + ' !mt-0 max-w-xs'}
               />
             </div>
+            {(accountId || q) && (
+              <div
+                className="flex flex-wrap items-center gap-2"
+                role="group"
+                aria-label={t('activeFilters', { count: (accountId ? 1 : 0) + (q ? 1 : 0) })}
+              >
+                <span className="text-xs text-faint">
+                  {t('activeFilters', { count: (accountId ? 1 : 0) + (q ? 1 : 0) })}
+                </span>
+                {accountId && (
+                  <button
+                    type="button"
+                    onClick={() => setAccountId('')}
+                    className="rounded-full border border-edge/60 px-3 py-1 text-xs text-sub transition hover:border-edge hover:text-fg"
+                  >
+                    {accName.get(accountId) ?? t('account')} <span aria-hidden="true">×</span>
+                    <span className="sr-only">{t('removeFilter')}</span>
+                  </button>
+                )}
+                {q && (
+                  <button
+                    type="button"
+                    onClick={() => setQ('')}
+                    className="rounded-full border border-edge/60 px-3 py-1 text-xs text-sub transition hover:border-edge hover:text-fg"
+                  >
+                    “{q}” <span aria-hidden="true">×</span>
+                    <span className="sr-only">{t('removeFilter')}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountId('');
+                    setQ('');
+                  }}
+                  className="text-xs text-faint underline underline-offset-2 hover:text-fg"
+                >
+                  {t('clearAllFilters')}
+                </button>
+              </div>
+            )}
             {items.length > 0 && (
               <label className="flex items-center gap-2 text-sm text-sub">
                 <input

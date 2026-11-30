@@ -1006,6 +1006,9 @@ const en = {
   navMore: 'More',
   mainNavigation: 'Main navigation',
   compactRows: 'Compact rows',
+  activeFilters: 'Filters: {{count}}',
+  removeFilter: 'remove filter',
+  clearAllFilters: 'Clear all',
 } as const;
 
 export default en;

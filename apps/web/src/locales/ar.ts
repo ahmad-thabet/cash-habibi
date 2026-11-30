@@ -988,6 +988,9 @@ const ar = {
   navMore: 'المزيد',
   mainNavigation: 'التنقل الرئيسي',
   compactRows: 'صفوف مضغوطة',
+  activeFilters: 'عوامل التصفية: {{count}}',
+  removeFilter: 'إزالة التصفية',
+  clearAllFilters: 'مسح الكل',
 } as const;
 
 export default ar;
