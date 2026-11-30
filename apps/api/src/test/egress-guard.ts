@@ -13,8 +13,12 @@ function allowedHosts(): Set<string> {
   for (const h of (process.env.EGRESS_ALLOW ?? '').split(','))
     if (h.trim()) out.add(h.trim().toLowerCase());
   try {
-    if (process.env.TEST_DATABASE_URL)
-      out.add(new URL(process.env.TEST_DATABASE_URL).hostname.toLowerCase());
+    if (process.env.TEST_DATABASE_URL) {
+      const host = new URL(process.env.TEST_DATABASE_URL).hostname.toLowerCase();
+      out.add(host);
+      // The same database's direct (non-pooled) endpoint, which tests needing session locks use.
+      out.add(host.replace('-pooler', ''));
+    }
   } catch {
     /* an unparsable URL just adds nothing */
   }
