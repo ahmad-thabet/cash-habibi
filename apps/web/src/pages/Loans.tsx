@@ -1,3 +1,4 @@
+import { Collapsible } from './Collapsible';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -463,10 +464,7 @@ function PayoffPlanner({ debts }: { debts: Account[] }) {
   const money = (m: string) =>
     `${formatMinor(m, digitsOf(res?.currency ?? cur))} ${res?.currency ?? cur}`;
   return (
-    <section className={`${panelClass} space-y-3`} aria-labelledby="payoff-title">
-      <h2 id="payoff-title" className="font-semibold text-fg">
-        {t('payoffTitle')}
-      </h2>
+    <Collapsible id="loans.payoff" title={t('payoffTitle')}>
       <p className="text-sm text-faint">{t('payoffNote')}</p>
       {error && (
         <p role="alert" className="text-sm text-crit">
@@ -537,7 +535,7 @@ function PayoffPlanner({ debts }: { debts: Account[] }) {
           )}
         </div>
       )}
-    </section>
+    </Collapsible>
   );
 }
 
