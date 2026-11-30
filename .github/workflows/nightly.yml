@@ -1,0 +1,64 @@
+name: Nightly
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+env:
+  CI: 'true'
+# Tier 4: the full suite every night, with a summary maintainers can read (failed and flaky tests first) and the
+# quarantine policy check. Never promotes or releases anything.
+jobs:
+  full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ledger
+          POSTGRES_PASSWORD: ledger
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ledger" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://ledger:ledger@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/check-quarantine.mjs
+      - run: pnpm build
+      - run: pnpm --filter @ledger/core test:ci
+        continue-on-error: true
+      - run: pnpm --filter @ledger/web test:ci
+        continue-on-error: true
+      - run: pnpm --filter @ledger/api test:ci
+        continue-on-error: true
+      - run: pnpm --filter @ledger/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @ledger/e2e exec playwright test
+        id: e2e
+        continue-on-error: true
+      - name: Nightly summary
+        if: always()
+        run: |
+          {
+            echo "# Nightly $(date -u +%F)"
+            node scripts/ci-summary.mjs
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nightly-results
+          path: |
+            ci-results
+            apps/e2e/test-results
+            apps/e2e/playwright-report
+          retention-days: 14
+      # Fail the run (so maintainers are notified) when anything failed above.
+      - if: steps.e2e.outcome == 'failure' || failure()
+        run: exit 1

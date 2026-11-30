@@ -30,4 +30,25 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // No fixed sleeps in tests: wait for a condition (expect.poll, locators, the test clock) instead.
+    files: ['**/*.test.ts', '**/*.test.tsx', 'apps/e2e/tests/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.name='parseFloat']",
+          message: 'No floating point for money.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='waitForTimeout']",
+          message: 'No fixed sleeps in tests. Wait for a condition.',
+        },
+        {
+          selector: "NewExpression[callee.name='Promise'] CallExpression[callee.name='setTimeout']",
+          message: 'No fixed sleeps in tests. Wait for a condition or use the test clock.',
+        },
+      ],
+    },
+  },
 );
