@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Per-route matrix tests: token scopes, session-only areas, admin-only routes, unknown ids (#136).
 - CI runs the upgrade test on PRs that change migrations (#138).
 - Upgrade test from a source-built previous tag, run nightly (#138).
 - Down-migration round trip for every down file and a migration safety check script (#138).
