@@ -20,28 +20,38 @@ await admin.end();
 const url = new URL(adminUrl);
 url.pathname = `/${name}`;
 
-const child = spawn(process.execPath, [path.join(root, 'apps/api/dist/main.js')], {
-  stdio: 'inherit',
-  env: {
-    ...process.env,
-    DATABASE_URL: url.toString(),
-    PORT: '3100',
-    HOST: '127.0.0.1',
-    APP_ORIGIN: 'http://127.0.0.1:3100',
-    SESSION_COOKIE_SECURE: 'false',
-    ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
-    WEB_DIST: path.join(root, 'apps/web/dist'),
-    ATTACHMENTS_DIR: path.join(root, 'apps/e2e/.attachments'),
-    LOGIN_RATE_LIMIT_MAX: '1000',
-    // No outbound provider calls during e2e; rates are arranged through PUT /fx/rates.
-    FX_FRANKFURTER_ENABLED: 'false',
-    FX_ERAPI_ENABLED: 'false',
-    PRICE_YAHOO_ENABLED: 'false',
-    PRICE_COINGECKO_ENABLED: 'false',
-    // #77: import rules UI is exercised by 64-import-rules.spec.ts.
-    IMPORT_RULES_ENABLED: 'true',
+const child = spawn(
+  process.execPath,
+  [
+    '--import',
+    path.join(path.dirname(fileURLToPath(import.meta.url)), 'egress-guard.mjs'),
+    path.join(root, 'apps/api/dist/main.js'),
+  ],
+  {
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      // #135: only loopback and the test database host are reachable from the server.
+      EGRESS_ALLOW: [process.env.EGRESS_ALLOW, url.hostname].filter(Boolean).join(','),
+      DATABASE_URL: url.toString(),
+      PORT: '3100',
+      HOST: '127.0.0.1',
+      APP_ORIGIN: 'http://127.0.0.1:3100',
+      SESSION_COOKIE_SECURE: 'false',
+      ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+      WEB_DIST: path.join(root, 'apps/web/dist'),
+      ATTACHMENTS_DIR: path.join(root, 'apps/e2e/.attachments'),
+      LOGIN_RATE_LIMIT_MAX: '1000',
+      // No outbound provider calls during e2e; rates are arranged through PUT /fx/rates.
+      FX_FRANKFURTER_ENABLED: 'false',
+      FX_ERAPI_ENABLED: 'false',
+      PRICE_YAHOO_ENABLED: 'false',
+      PRICE_COINGECKO_ENABLED: 'false',
+      // #77: import rules UI is exercised by 64-import-rules.spec.ts.
+      IMPORT_RULES_ENABLED: 'true',
+    },
   },
-});
+);
 
 // Drop the throwaway database once the API is down, so repeated runs do not fill the server.
 const dropDb = async () => {
