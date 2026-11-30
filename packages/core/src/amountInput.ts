@@ -23,6 +23,7 @@ export function parseAmountInput(text: string, digits: number): AmountParse {
     neg = true;
     s = s.slice(1);
   }
+  // eslint-disable-next-line no-control-regex -- \u0001 is an internal marker for an ambiguous separator
   if (!/^[\d.,\u0001]+$/.test(s) || !/^\d/.test(s)) return { ok: false, reason: 'invalid' };
   let intPart: string;
   let frac = '';
