@@ -438,6 +438,15 @@ export function Shell({ email }: { email: string }) {
           </div>
         </header>
 
+        {!online && (
+          <div
+            role="status"
+            className="border-b border-warn/40 bg-warn/10 px-4 py-2 text-sm text-warn"
+          >
+            {t('offlineBanner')}
+          </div>
+        )}
+
         {/* Workspace */}
         <main id="main-content" tabIndex={-1} className="vt-main min-w-0 flex-1 outline-none">
           <div key={pathname} className="page-enter mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">

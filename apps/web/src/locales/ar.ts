@@ -991,6 +991,8 @@ const ar = {
   activeFilters: 'عوامل التصفية: {{count}}',
   removeFilter: 'إزالة التصفية',
   clearAllFilters: 'مسح الكل',
+  offlineBanner:
+    'أنت غير متصل. قد تكون البيانات المعروضة قديمة، ولا يمكن حفظ التغييرات حتى تعود للاتصال.',
 } as const;
 
 export default ar;

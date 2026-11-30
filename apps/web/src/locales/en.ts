@@ -1009,6 +1009,8 @@ const en = {
   activeFilters: 'Filters: {{count}}',
   removeFilter: 'remove filter',
   clearAllFilters: 'Clear all',
+  offlineBanner:
+    'You are offline. What you see may be out of date, and changes cannot be saved until you reconnect.',
 } as const;
 
 export default en;
