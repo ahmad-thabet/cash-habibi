@@ -23,40 +23,71 @@ await admin.end();
 const url = new URL(adminUrl);
 url.pathname = `/${name}`;
 
-const child = spawn(
-  process.execPath,
-  [
-    '--import',
-    path.join(path.dirname(fileURLToPath(import.meta.url)), 'egress-guard.mjs'),
-    path.join(root, 'apps/api/dist/main.js'),
-  ],
-  {
-    stdio: 'inherit',
-    env: {
-      ...process.env,
-      // #135: only loopback and the test database host are reachable from the server.
-      EGRESS_ALLOW: [process.env.EGRESS_ALLOW, url.hostname].filter(Boolean).join(','),
-      DATABASE_URL: url.toString(),
-      PORT: port,
-      HOST: '127.0.0.1',
-      APP_ORIGIN: `http://127.0.0.1:${port}`,
-      SESSION_COOKIE_SECURE: 'false',
-      ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
-      WEB_DIST: path.join(root, 'apps/web/dist'),
-      ATTACHMENTS_DIR: path.join(root, `apps/e2e/.attachments${port === '3100' ? '' : '-' + port}`),
-      LOGIN_RATE_LIMIT_MAX: '1000',
-      // #139: backups go to a throwaway directory per server, never into the repository.
-      BACKUP_DIR: path.join(tmpdir(), `ledger-e2e-backups-${name}`),
-      // No outbound provider calls during e2e; rates are arranged through PUT /fx/rates.
-      FX_FRANKFURTER_ENABLED: 'false',
-      FX_ERAPI_ENABLED: 'false',
-      PRICE_YAHOO_ENABLED: 'false',
-      PRICE_COINGECKO_ENABLED: 'false',
-      // #77: import rules UI is exercised by 64-import-rules.spec.ts.
-      IMPORT_RULES_ENABLED: 'true',
-    },
-  },
-);
+const env = {
+  ...process.env,
+  // #135: only loopback and the test database host are reachable from the server.
+  EGRESS_ALLOW: [process.env.EGRESS_ALLOW, url.hostname].filter(Boolean).join(','),
+  DATABASE_URL: url.toString(),
+  PORT: port,
+  HOST: '127.0.0.1',
+  APP_ORIGIN: `http://127.0.0.1:${port}`,
+  SESSION_COOKIE_SECURE: 'false',
+  ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+  WEB_DIST: path.join(root, 'apps/web/dist'),
+  ATTACHMENTS_DIR: path.join(root, `apps/e2e/.attachments${port === '3100' ? '' : '-' + port}`),
+  LOGIN_RATE_LIMIT_MAX: '1000',
+  // #139: backups go to a throwaway directory per server, never into the repository.
+  BACKUP_DIR: path.join(tmpdir(), `ledger-e2e-backups-${name}`),
+  // No outbound provider calls during e2e; rates are arranged through PUT /fx/rates.
+  FX_FRANKFURTER_ENABLED: 'false',
+  FX_ERAPI_ENABLED: 'false',
+  PRICE_YAHOO_ENABLED: 'false',
+  PRICE_COINGECKO_ENABLED: 'false',
+  // #77: import rules UI is exercised by 64-import-rules.spec.ts.
+  IMPORT_RULES_ENABLED: 'true',
+};
+
+// #140: with E2E_IMAGE set, the same journeys run against that built container image (host network, so the
+// database on 127.0.0.1 is reachable) instead of the dev build. The image brings its own web files and paths.
+const IMAGE_VARS = [
+  'DATABASE_URL',
+  'PORT',
+  'APP_ORIGIN',
+  'SESSION_COOKIE_SECURE',
+  'ENCRYPTION_KEY',
+  'LOGIN_RATE_LIMIT_MAX',
+  'FX_FRANKFURTER_ENABLED',
+  'FX_ERAPI_ENABLED',
+  'PRICE_YAHOO_ENABLED',
+  'PRICE_COINGECKO_ENABLED',
+  'IMPORT_RULES_ENABLED',
+];
+const child = process.env.E2E_IMAGE
+  ? spawn(
+      'docker',
+      [
+        'run',
+        '--rm',
+        '--network',
+        'host',
+        '--name',
+        `ledger-e2e-${name}`,
+        ...IMAGE_VARS.flatMap((k) => ['-e', `${k}=${env[k]}`]),
+        '-e',
+        'HOST=127.0.0.1',
+        process.env.E2E_IMAGE,
+      ],
+      { stdio: 'inherit' },
+    )
+  : spawn(
+      process.execPath,
+      [
+        '--import',
+        path.join(path.dirname(fileURLToPath(import.meta.url)), 'egress-guard.mjs'),
+        path.join(root, 'apps/api/dist/main.js'),
+      ],
+      { stdio: 'inherit', env },
+    );
 
 // Drop the throwaway database once the API is down, so repeated runs do not fill the server.
 const dropDb = async () => {
