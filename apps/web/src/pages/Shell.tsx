@@ -173,7 +173,7 @@ export function Shell({ email }: { email: string }) {
     <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
       {groups.map((g) => (
         <div key={g.label} role="group" aria-label={g.label} className="flex flex-col gap-1">
-          <p aria-hidden className="px-3 pb-1 pt-3 text-xs font-semibold text-faint first:pt-0">
+          <p aria-hidden className="px-3 pb-1 pt-5 text-xs font-semibold text-faint first:pt-0">
             {g.label}
           </p>
           {nav
