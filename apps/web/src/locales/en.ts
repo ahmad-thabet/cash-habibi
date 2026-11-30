@@ -1003,6 +1003,8 @@ const en = {
   retry: 'Try again',
   showDetails: 'Show details',
   hideDetails: 'Hide details',
+  navMore: 'More',
+  mainNavigation: 'Main navigation',
 } as const;
 
 export default en;
