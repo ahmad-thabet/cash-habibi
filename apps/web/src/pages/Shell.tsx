@@ -5,7 +5,8 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, resetCsrf } from '../api';
 import { applyTheme, effectiveTheme, getTheme, setTheme, type Theme } from '../theme';
-import type { Dashboard } from './data';
+import { useCurrencies, type Dashboard } from './data';
+import { ErrorState, ListSkeleton } from './State';
 
 type WithVT = Document & { startViewTransition?: (cb: () => void) => void };
 
@@ -90,6 +91,8 @@ export function Shell({ email }: { email: string }) {
   const [drawer, setDrawer] = useState(false);
   const [q, setQ] = useState('');
   const online = useOnline();
+  // Amounts are parsed with each currency's decimal places: never show a page that could guess them.
+  const currencies = useCurrencies();
   const dash = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => api<Dashboard>('GET', '/dashboard'),
@@ -489,7 +492,13 @@ export function Shell({ email }: { email: string }) {
         <main id="main-content" tabIndex={-1} className="vt-main min-w-0 flex-1 outline-none">
           <div key={pathname} className="page-enter mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
             {crumbs}
-            <Outlet />
+            {currencies.data ? (
+              <Outlet />
+            ) : currencies.isError ? (
+              <ErrorState error={currencies.error} onRetry={() => void currencies.refetch()} />
+            ) : (
+              <ListSkeleton />
+            )}
           </div>
         </main>
       </div>
