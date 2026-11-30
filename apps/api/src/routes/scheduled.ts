@@ -5,7 +5,9 @@ import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import {
   addDays,
+  addMonths,
   convert,
+  occurrences,
   defaultCurrencies,
   FxRateNotFoundError,
   money,
@@ -302,6 +304,44 @@ export const scheduledRoutes: FastifyPluginAsync<{ database: Database }> = async
         await regenerate(tx as unknown as typeof db, me, row!);
         return ruleDto(row!);
       });
+    },
+  );
+
+  // Next due dates for a rule being typed into the add form (nothing is saved).
+  r.get(
+    '/scheduled-payments/preview',
+    {
+      schema: {
+        tags: ['scheduled'],
+        security: sessionSecurity,
+        querystring: z.object({
+          frequency: z.enum(['once', 'daily', 'weekly', 'monthly', 'yearly']),
+          startDate: dateStr,
+          weekendAdjustment: z
+            .enum(['none', 'previous_business_day', 'next_business_day'])
+            .default('none'),
+        }),
+        response: { 200: z.object({ dates: z.array(dateStr) }) },
+      },
+    },
+    async (req) => {
+      const me = requireUser(req);
+      const q = req.query;
+      const dates = occurrences(
+        {
+          frequency: q.frequency,
+          intervalCount: 1,
+          byMonthDay: null,
+          byWeekday: null,
+          byMonth: null,
+          startDate: q.startDate,
+          weekendAdjustment: q.weekendAdjustment,
+        },
+        addDays(q.startDate, -7), // a weekend shift can pull the first date just before the start
+        addMonths(q.startDate, 72),
+        me.weekendDays,
+      ).slice(0, 5);
+      return { dates };
     },
   );
 
