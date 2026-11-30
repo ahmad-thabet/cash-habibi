@@ -83,3 +83,12 @@ non-blocking job; `node scripts/check-quarantine.mjs` fails when the owner or ex
 
 Coverage for `packages/core`, `apps/api` and `apps/web` is reported in each job summary and is report-only for now.
 A diff-coverage gate (proposed 90 percent core, 80 percent API) comes after the baseline is known.
+
+## Property and mutation tests
+
+Property tests (`packages/core/src/properties.test.ts`) use a fixed seed and 200 runs per property on every PR;
+the nightly run sets `PROPERTY_RUNS=5000`. A failing run prints its seed and counterexample: copy that case into a
+plain test as a regression. `pnpm --filter @ledger/core mutation` runs mutation testing on the money modules (about a
+minute per file). The nightly run reports the score in its summary; it never blocks. Baseline: `money.ts` 70 percent
+on the first run. Core money paths may not use `parseFloat`, `toFixed` or `Math.round/floor/ceil/trunc` (lint rule);
+the few modules with a documented reason are listed in `eslint.config.mjs`.
