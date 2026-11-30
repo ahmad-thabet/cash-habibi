@@ -22,3 +22,17 @@ test.describe('app shell on a phone (#127)', () => {
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeHidden();
   });
 });
+
+test.describe('app shell on a tablet (#127)', () => {
+  test.use({ viewport: { width: 900, height: 800 } });
+
+  test('icon rail links are labelled and navigate', async ({ page }) => {
+    await login(page);
+    const rail = page.getByRole('complementary', { name: 'Main navigation' });
+    await expect(rail).toBeVisible();
+    await page.screenshot({ path: 'test-results/shell-tablet-en.png' });
+    await rail.getByRole('link', { name: 'Transactions' }).click();
+    await expect(page).toHaveURL(/\/transactions$/);
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeHidden();
+  });
+});

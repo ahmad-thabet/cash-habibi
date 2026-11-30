@@ -5,6 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
 
+- App shell: between 768 and 1279px the sidebar becomes an icon rail with tooltips and 44px targets (part of #127)
 - Transactions: a Compact rows switch (remembered in this browser) for denser lists (part of #131)
 - Loading placeholders and retryable error states now also on Dashboard, Activity, Goals, Shared and People (part of #131)
 - App shell: on phones a bottom tab bar (Dashboard, Accounts, Transactions, Scheduled, More) respects the safe area and opens the full menu from More (part of #127)
