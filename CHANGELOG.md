@@ -5,6 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
 
+- Contrast gate: a unit test checks every text colour token against the page and panel colours in both themes for WCAG AA; dark-theme muted text was lightened to pass (#125)
 - App shell: a clear offline banner says the data may be out of date and nothing can be saved until you reconnect (part of #127)
 - Transactions: active filters show as removable chips with a count and Clear all (part of #131)
 - Reports: net worth, cash flow, budgets and reconciliation sections can be folded, with the choice remembered in this browser (part of #142)
