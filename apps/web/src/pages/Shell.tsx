@@ -263,6 +263,30 @@ export function Shell({ email }: { email: string }) {
         {profile}
       </aside>
 
+      {/* Tablet icon rail (768 to 1279px) */}
+      <aside
+        aria-label={t('mainNavigation')}
+        className="vt-nav sticky top-0 hidden h-screen w-16 shrink-0 flex-col items-center gap-1 border-e border-edge/40 bg-panel/60 py-4 md:flex lg:hidden"
+      >
+        {nav.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            onClick={vtGo(item.to)}
+            activeOptions={{ exact: item.to === '/' }}
+            title={item.label}
+            className="relative grid size-11 place-items-center rounded-xl text-dim transition hover:bg-white/5 hover:text-fg"
+            activeProps={{ className: 'bg-brand/10 text-fg' }}
+          >
+            <Icon d={item.icon} />
+            <span className="sr-only">{item.label}</span>
+            {item.badge ? (
+              <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-crit" aria-hidden />
+            ) : null}
+          </Link>
+        ))}
+      </aside>
+
       {/* Mobile drawer */}
       {drawer ? (
         <div className="fixed inset-0 z-40 lg:hidden">
