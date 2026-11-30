@@ -999,6 +999,10 @@ const en = {
   widgetResetConfirm: 'Remove all extra widgets and go back to the default dashboard?',
   noDescription: '(no description)',
   skipToContent: 'Skip to content',
+  loadFailed: 'Could not load this list.',
+  retry: 'Try again',
+  showDetails: 'Show details',
+  hideDetails: 'Hide details',
 } as const;
 
 export default en;
