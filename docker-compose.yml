@@ -45,6 +45,13 @@ services:
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
       TZ_DEFAULT: ${TZ_DEFAULT:-Asia/Amman}
+    healthcheck:
+      # Readiness: the database answers and every migration is applied (the image also has a /healthz check).
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/readyz || exit 1']
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
     ports:
       - '${APP_PORT:-3000}:3000'
     volumes:
