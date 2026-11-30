@@ -47,4 +47,18 @@ describe('colour tokens meet WCAG AA', () => {
       expect(bad).toEqual([]);
     });
   }
+
+  for (const [name, theme] of [
+    ['dark', dark],
+    ['light', light],
+  ] as const) {
+    it(`${name} theme text on brand fills`, () => {
+      const bad: string[] = [];
+      for (const fill of ['brand', 'brand-deep']) {
+        const r = ratio(theme['on-brand']!, theme[fill]!);
+        if (r < 4.5) bad.push(`on-brand on ${fill}: ${r.toFixed(2)}`);
+      }
+      expect(bad).toEqual([]);
+    });
+  }
 });

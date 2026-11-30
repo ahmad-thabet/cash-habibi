@@ -50,7 +50,7 @@ function Logo() {
       <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand to-brand-deep shadow-lg shadow-brand/30">
         <svg
           viewBox="0 0 24 24"
-          className="size-5 text-white"
+          className="size-5 text-on-brand"
           fill="none"
           stroke="currentColor"
           strokeWidth="2.2"
@@ -413,7 +413,7 @@ export function Shell({ email }: { email: string }) {
                   onChange={(e) => setQ(e.target.value)}
                   aria-label={t('searchGlobal')}
                   placeholder={t('searchGlobal')}
-                  className="w-60 rounded-lg border border-edge/40 bg-panel py-2 pe-3 ps-9 text-sm text-fg placeholder:text-faint outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20 xl:w-96"
+                  className="w-60 rounded-lg border border-edge/40 bg-panel py-2 pe-3 ps-9 text-sm text-fg placeholder:text-faint outline-none transition focus:border-brand focus:ring-2 focus:ring-brand xl:w-96"
                 />
               </div>
             </form>

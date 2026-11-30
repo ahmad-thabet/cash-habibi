@@ -341,7 +341,7 @@ export function DashboardPage({ user }: { user: User }) {
                   aria-pressed={(inspected?.accountId ?? null) === a.accountId}
                   className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
                     (inspected?.accountId ?? null) === a.accountId
-                      ? 'bg-brand-deep text-white'
+                      ? 'bg-brand-deep text-on-brand'
                       : 'bg-panel text-dim hover:text-fg'
                   }`}
                 >
