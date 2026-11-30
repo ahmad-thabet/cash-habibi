@@ -100,3 +100,7 @@ the few modules with a documented reason are listed in `eslint.config.mjs`.
 checks two instances starting together apply each migration once, and runs every `.down.sql` and the up files back.
 `node scripts/check-migrations.mjs` requires a `-- destructive-ok: <reason>` marker on drops, type narrowing and
 NOT NULL additions, and a `.down.sql` (or `-- no-down: <reason>`), for migrations 0026 and later.
+
+`node scripts/upgrade-test.mjs [tag]` (nightly) builds the previous release tag from source in a git worktree (no image
+is published), seeds it with fake data through its own API, starts the current build on the same database and checks
+that no table lost rows and that accounts, transactions and net worth are identical. It needs `TEST_DATABASE_URL`.
