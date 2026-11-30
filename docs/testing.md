@@ -151,3 +151,7 @@ Journeys do not retry yet: raise `retries` to 1 once CI shows they are stable.
 - **Secrets:** `scripts/audit-scan.sh --diff BASE` scans a PR's commits; the weekly run scans the full history.
 - **Image:** `scripts/image-check.sh IMAGE` checks non-root, healthcheck, no baked-in secrets and records the size; Trivy fails on a critical vulnerability with a fix and lists high ones.
 - **SBOM:** `release-on-main.yml` attaches a CycloneDX SBOM of the lockfile to each release.
+
+### Release verification (`.github/workflows/release-verify.yml`)
+
+On a PR to `main`: the release image is built and checked (`scripts/image-check.sh`), then the `@smoke` journeys and the backup journey run against containers of that image (`E2E_IMAGE=ledger:release`, see `apps/e2e/scripts/start-server.mjs`). The upgrade test replaces the previous release, built from source, with this commit on seeded data. `compose-smoke` in `ci.yml` boots the image with Postgres, waits on `/readyz` and runs the backup and restore drill. No image is published, so there is no post-release image pull; `release-on-main.yml` verifies the live deploy instead (`/healthz`, `/readyz`, docs).
