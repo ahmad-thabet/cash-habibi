@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
 import { inject, describe, expect, it } from 'vitest';
@@ -110,4 +110,40 @@ describe('migrations from an empty database', () => {
       await db.drop();
     }
   }, 120_000);
+});
+
+describe('down migrations', () => {
+  it('every down file reverses cleanly and re-applying the up files restores the same schema', async () => {
+    const tags = (
+      JSON.parse(readFileSync(join(migrationsFolder, 'meta', '_journal.json'), 'utf8')) as {
+        entries: { tag: string }[];
+      }
+    ).entries.map((e) => e.tag);
+    const withDown = tags.filter((t) => existsSync(join(migrationsFolder, `${t}.down.sql`)));
+    expect(withDown.length).toBeGreaterThan(0);
+    // Down files must form one contiguous tail of the journal, otherwise the round trip below is not valid.
+    expect(withDown).toEqual(tags.slice(tags.length - withDown.length));
+
+    const db = await emptyDb();
+    const database = createDatabase(db.url);
+    try {
+      await runMigrations(database.pool);
+      const before = await describeSchema(database.pool);
+      for (const tag of [...withDown].reverse()) {
+        await database.pool.query(readFileSync(join(migrationsFolder, `${tag}.down.sql`), 'utf8'));
+      }
+      const down = await describeSchema(database.pool);
+      expect(down.columns.length).toBeLessThan(before.columns.length);
+      for (const tag of withDown) {
+        await database.pool.query(readFileSync(join(migrationsFolder, `${tag}.sql`), 'utf8'));
+      }
+      const after = await describeSchema(database.pool);
+      expect(after.columns).toEqual(before.columns);
+      expect(after.indexes).toEqual(before.indexes);
+      expect(after.constraints).toEqual(before.constraints);
+    } finally {
+      await database.close();
+      await db.drop();
+    }
+  }, 180_000);
 });

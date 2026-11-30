@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Down-migration round trip for every down file and a migration safety check script (#138).
 - Migration tests: schema snapshot from an empty database, concurrent start applies each migration once, duration printed (#138).
 - Known-answer tests with hand-derived numbers (loan, cost-basis methods) and a budget identity property (part of #137)
 - Nightly mutation testing for core (Stryker, report only) and larger nightly property runs (completes #137)
