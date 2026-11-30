@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- E2E journey harness: one server and database per worker, one user per test, API seeding helpers (#139).
 - Reminder test runs on the injectable clock (#136).
 - Concurrent commits or reverts of one import batch answer 409 instead of 500; concurrency tests (#248, #136).
 - Listing attachments of an unknown or deleted transaction now answers 404 instead of an empty list (#136).
