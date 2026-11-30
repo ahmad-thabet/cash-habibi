@@ -981,6 +981,10 @@ const ar = {
   widgetResetConfirm: 'إزالة كل الأدوات الإضافية والعودة إلى لوحة التحكم الافتراضية؟',
   noDescription: '(بلا وصف)',
   skipToContent: 'تخطَّ إلى المحتوى',
+  loadFailed: 'تعذّر تحميل هذه القائمة.',
+  retry: 'حاول مرة أخرى',
+  showDetails: 'عرض التفاصيل',
+  hideDetails: 'إخفاء التفاصيل',
 } as const;
 
 export default ar;

@@ -10,6 +10,7 @@ import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { MoneyInput } from './MoneyInput';
 import { ReceiptScan } from './ReceiptScan';
 import { HistoryManageTabs } from './Tabs';
+import { EmptyState, ErrorState, ListSkeleton } from './State';
 import { useAccounts, useCategories, useDigits, type Tx } from './data';
 
 interface Page {
@@ -364,8 +365,20 @@ export function TransactionsPage() {
                   {openAtt === tx.id && <Attachments txId={tx.id} />}
                 </li>
               ))}
-              {!list.isPending && items.length === 0 && (
-                <li className="p-4 text-faint">{t('noTransactions')}</li>
+              {list.isPending && (
+                <li>
+                  <ListSkeleton />
+                </li>
+              )}
+              {list.isError && (
+                <li className="p-4">
+                  <ErrorState error={list.error} onRetry={() => list.refetch()} />
+                </li>
+              )}
+              {!list.isPending && !list.isError && items.length === 0 && (
+                <li>
+                  <EmptyState message={t('noTransactions')} />
+                </li>
               )}
             </ul>
             {list.hasNextPage && (
