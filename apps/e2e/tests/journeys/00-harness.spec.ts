@@ -2,7 +2,7 @@ import { expect, test, totpCode } from './fixtures';
 
 // #139: proves the journey harness itself. Each test gets its own user; users never see each other's data.
 test.describe('journey harness', () => {
-  test('a fresh user starts empty and is signed in', async ({ user, app }) => {
+  test('a fresh user starts empty and is signed in @smoke', async ({ user, app }) => {
     expect(await user.api.get('/accounts')).toEqual([]);
     await app.goto('/');
     await expect(app.getByTestId('net-worth')).toBeVisible();

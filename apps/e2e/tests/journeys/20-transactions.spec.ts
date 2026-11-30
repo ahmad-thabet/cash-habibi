@@ -8,7 +8,10 @@ const PNG = Buffer.from(
 
 // #139 journey: a split transaction with a tag, category merge and archive, and an attachment that downloads intact.
 test.describe('transactions journey', () => {
-  test('split with a tag, category merge, and an attachment round trip', async ({ user, app }) => {
+  test('split with a tag, category merge, and an attachment round trip @smoke', async ({
+    user,
+    app,
+  }) => {
     const acc = await user.api.post('/accounts', {
       name: 'Journey card',
       type: 'checking',

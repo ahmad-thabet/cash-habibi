@@ -34,7 +34,10 @@ async function preview(user: TestUser, accountId: string, profileId: string) {
 
 // #139 journey: CSV import with a mapping profile: preview with a row error, commit, duplicate re-upload, revert.
 test.describe('import journey', () => {
-  test('preview, commit, duplicates and revert leave exact balances', async ({ user, app }) => {
+  test('preview, commit, duplicates and revert leave exact balances @smoke', async ({
+    user,
+    app,
+  }) => {
     const acc = await user.api.post('/accounts', {
       name: 'Journey bank',
       type: 'checking',
