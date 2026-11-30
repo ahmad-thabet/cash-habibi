@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Parser robustness tests: seeded mutations of CSV and OFX files never crash the readers (part of #136)
 - API contract sweep from the OpenAPI document (never 5xx on bad input, one problem-details error shape) and a fix for a 500 on an impossible month in the spending drilldown (#136, #235)
 - CI tiers (fast checks, API integration, build + e2e smoke, full e2e), nightly run, JUnit job summaries with failed and flaky tests first, coverage report, quarantine policy, no fixed sleeps in tests (#133)
 - Readiness probe now checks that every migration is applied and answers with a status only; probes are documented in OpenAPI; compose healthcheck for the app (#134)
