@@ -96,7 +96,7 @@ export function IncomeSavingsSection({ from, to }: { from: string; to: string })
             </p>
           )}
           <div className="table-wrap">
-            <table className="w-full text-sm font-mono tabular-nums">
+            <table className="stack-sm w-full text-sm font-mono tabular-nums">
               <thead>
                 <tr className="text-start text-xs text-faint">
                   <th>{t('period')}</th>

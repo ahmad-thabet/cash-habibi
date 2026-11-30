@@ -5,6 +5,7 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, resetCsrf } from '../api';
 import { applyTheme, effectiveTheme, getTheme, setTheme, type Theme } from '../theme';
+import { labelStackTables } from '../stacktables';
 import { useCurrencies, type Dashboard } from './data';
 import { ErrorState, ListSkeleton } from './State';
 
@@ -239,6 +240,17 @@ export function Shell({ email }: { email: string }) {
       </div>
     </div>
   );
+
+  // Phone card layout for tables: keep cell labels in step with the header row as rows change.
+  useEffect(() => {
+    const main = document.getElementById('main-content');
+    if (!main) return;
+    const run = () => labelStackTables(main);
+    run();
+    const obs = new MutationObserver(run);
+    obs.observe(main, { childList: true, subtree: true });
+    return () => obs.disconnect();
+  }, [pathname]);
 
   // On navigation: move focus to the page heading and put it in the document title.
   useEffect(() => {

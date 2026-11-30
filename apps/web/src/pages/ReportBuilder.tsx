@@ -365,7 +365,7 @@ export function ReportBuilderSection() {
             <p className="text-faint">{t('noSpending')}</p>
           ) : def.view === 'table' ? (
             <div className="table-wrap">
-              <table className="w-full text-sm font-mono tabular-nums">
+              <table className="stack-sm w-full text-sm font-mono tabular-nums">
                 <tbody>
                   {result.items.map((i) => (
                     <tr key={i.key ?? i.name} className="border-t border-edge/30">

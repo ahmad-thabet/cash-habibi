@@ -151,7 +151,7 @@ function BudgetVsActualSection() {
         </p>
       ) : null}
       <div className="table-wrap">
-        <table className="w-full text-sm font-mono tabular-nums">
+        <table className="stack-sm w-full text-sm font-mono tabular-nums">
           <thead>
             <tr className="text-start text-xs text-faint">
               <th>{t('category')}</th>
@@ -380,7 +380,7 @@ export function ReportsPage() {
 
       <Collapsible id="reports.cashFlow" title={t('cashFlow')}>
         <div className="table-wrap">
-          <table className="w-full text-sm font-mono tabular-nums">
+          <table className="stack-sm w-full text-sm font-mono tabular-nums">
             <thead>
               <tr className="text-start text-xs text-faint">
                 <th>{t('month')}</th>
@@ -446,7 +446,7 @@ export function ReportsPage() {
           <p className="text-faint">{t('noSpending')}</p>
         ) : (
           <div className="table-wrap">
-            <table className="w-full text-sm font-mono tabular-nums">
+            <table className="stack-sm w-full text-sm font-mono tabular-nums">
               <tbody>
                 {spend.data!.items.map((i) => (
                   <tr key={i.key ?? i.name} className="border-t border-edge/30">
@@ -476,7 +476,7 @@ export function ReportsPage() {
         ) : (
           <div className="overflow-x-auto">
             <div className="table-wrap">
-              <table className="w-full text-sm font-mono tabular-nums">
+              <table className="stack-sm w-full text-sm font-mono tabular-nums">
                 <thead>
                   <tr className="text-start text-xs text-faint">
                     <th>{t('category')}</th>
