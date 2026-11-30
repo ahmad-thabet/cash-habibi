@@ -1023,6 +1023,13 @@ const en = {
   schedNoPreview: 'The schedule could not be previewed.',
   profileMenu: 'Profile menu',
   menuSecurity: 'Security and settings',
+  navGroupOverview: 'Overview',
+  navGroupMoney: 'Money',
+  navGroupPlan: 'Plan',
+  navGroupShare: 'Share',
+  navGroupManage: 'Manage',
+  navCollapse: 'Collapse sidebar',
+  navExpand: 'Expand sidebar',
 } as const;
 
 export default en;
