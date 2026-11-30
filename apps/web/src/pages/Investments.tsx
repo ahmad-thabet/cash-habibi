@@ -1,3 +1,4 @@
+import { Collapsible } from './Collapsible';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { EmptyState } from './State';
@@ -271,11 +272,10 @@ export function InvestmentsPage() {
       <AllocationSection />
 
       {perf.data && perf.data.byCurrency.length > 0 && (
-        <section>
-          <h2 className="mb-2 font-semibold text-fg">{t('performance')}</h2>
+        <Collapsible id="investments.performance" title={t('performance')}>
           <div className="grid gap-2 sm:grid-cols-2">
             {perf.data.byCurrency.map((p) => (
-              <div key={p.currency} className="glass-panel rounded-2xl p-4 text-sm">
+              <div key={p.currency} className="rounded-2xl border border-edge/40 p-4 text-sm">
                 <div className="font-medium">{p.currency}</div>
                 <div>
                   {t('costBasis')} {money(p.costBasis, p.currency)}
@@ -293,11 +293,10 @@ export function InvestmentsPage() {
               </div>
             ))}
           </div>
-        </section>
+        </Collapsible>
       )}
 
-      <section>
-        <h2 className="mb-2 font-semibold text-fg">{t('positions')}</h2>
+      <Collapsible id="investments.positions" title={t('positions')}>
         {open.length === 0 ? (
           <EmptyState message={t('noPositions')} />
         ) : (
@@ -360,14 +359,13 @@ export function InvestmentsPage() {
             </table>
           </div>
         )}
-      </section>
+      </Collapsible>
 
       <CostBasisSection />
 
       <InvestmentYearlySection />
 
-      <section>
-        <h2 className="mb-2 font-semibold text-fg">{t('events')}</h2>
+      <Collapsible id="investments.events" title={t('events')}>
         {(events.data?.length ?? 0) === 0 ? (
           <p className="text-faint">{t('noEvents')}</p>
         ) : (
@@ -402,7 +400,7 @@ export function InvestmentsPage() {
             })}
           </ul>
         )}
-      </section>
+      </Collapsible>
 
       <section className="grid gap-6 md:grid-cols-3">
         <form onSubmit={addEvent} className="space-y-2 text-sm">
