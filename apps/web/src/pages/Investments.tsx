@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { EmptyState } from './State';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage } from '../api';
 import { AllocationSection } from './Allocation';
@@ -298,7 +299,7 @@ export function InvestmentsPage() {
       <section>
         <h2 className="mb-2 font-semibold text-fg">{t('positions')}</h2>
         {open.length === 0 ? (
-          <p className="text-faint">{t('noPositions')}</p>
+          <EmptyState message={t('noPositions')} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
