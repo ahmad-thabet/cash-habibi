@@ -16,7 +16,7 @@ const TONE_BG: Record<Tone, string> = {
   crit: 'bg-crit/10 text-crit',
 };
 const TONE_BADGE: Record<Tone, string> = {
-  brand: 'bg-brand/10 text-brand',
+  brand: 'badge-brand bg-brand/10 text-brand',
   ok: 'bg-ok/10 text-ok',
   warn: 'bg-warn/10 text-warn',
   crit: 'bg-crit/10 text-crit',
@@ -38,7 +38,7 @@ function KpiCard({
   testId?: string;
 }) {
   return (
-    <div className="glass-panel rounded-2xl p-4">
+    <div className="glass-panel min-w-0 rounded-2xl p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span className={`grid size-9 place-items-center rounded-xl ${TONE_BG[tone]}`}>
@@ -52,7 +52,11 @@ function KpiCard({
           {badge}
         </span>
       </div>
-      <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-fg" data-testid={testId}>
+      <p
+        dir="ltr"
+        className="mt-3 text-start font-mono text-3xl font-bold tabular-nums text-fg [overflow-wrap:anywhere] sm:text-4xl"
+        data-testid={testId}
+      >
         {value}
       </p>
     </div>
@@ -145,7 +149,7 @@ export function DashboardPage({ user }: { user: User }) {
         </header>
 
         {/* KPI grid */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
           <KpiCard
             icon={
               <SvgIcon d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18" />

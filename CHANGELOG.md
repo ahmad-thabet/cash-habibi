@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
+- Dashboard stat cards: two columns beside the attention rail, 36px values that wrap instead of overflowing, deeper brand badge text in the light theme (part of #132)
 - Add scheduled payment: summary beside the form with the amount and the next five due dates after the weekend rule (part of #130)
 - Report tables (cash flow, budget vs actual, income and savings, cost basis, report builder) turn into labelled cards on phones (part of #131)
 - Fix: pages no longer render before currency decimals are known, which could parse an amount with the wrong decimal places (fixes the flaky happy-path e2e). The e2e server now drops its throwaway database on exit.
