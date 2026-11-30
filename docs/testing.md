@@ -113,3 +113,25 @@ gets a fresh user created through an invite, `user.api` seeds and verifies throu
 `app` is a page already signed in as that user. Use the UI only for the journey under test, and locators by role and
 label. `totpCode()` computes a two-factor code for the 2FA journeys. A new feature adds its journey in a new
 `tests/journeys/NN-name.spec.ts`.
+
+### Journey list and running
+
+| File                         | Journey                                                               |
+| ---------------------------- | --------------------------------------------------------------------- |
+| `00-harness`                 | the harness itself                                                    |
+| `10-accounts-fx`             | three currencies, transfer with fee, missing rate and manual override |
+| `20-transactions`            | splits, tag, category merge, attachment                               |
+| `30-import`                  | CSV import, duplicate re-upload, revert                               |
+| `40-scheduled`               | occurrence, auto-match, manual pay                                    |
+| `50-investments`             | buy, sell, dividend, split, cost-basis switch                         |
+| `60-budgets`                 | rollover and validation                                               |
+| `70-reports`                 | net worth, saved report, CSV downloads                                |
+| `80-multi-user`              | isolation, read-only share, revoke, deactivation                      |
+| `90-two-factor`              | enrol, sign in with a code, recovery codes                            |
+| `95-landing-language-mobile` | signed-out landing, Arabic RTL, phone navigation                      |
+
+Titles tagged `@smoke` run on every PR (sharded in two, Chromium). The nightly run runs every journey on Firefox and
+WebKit and the `@mobile` ones on Pixel 7 and iPhone 14 emulations. Locally: `E2E_JOURNEYS_ONLY=1 npx playwright test`
+runs the journeys without the shared server, and `E2E_PROJECTS=firefox,webkit` picks other browsers. Reminder delivery,
+budget alerts and SSO need an outbound sink, a moved clock or the OIDC double, so they stay in the API suite.
+Journeys do not retry yet: raise `retries` to 1 once CI shows they are stable.

@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 // #139 journeys: the signed-out landing and sign-in with a language switch and RTL, the signed-in language
 // setting persisting on the profile, and the phone layout with its bottom navigation.
 test.describe('landing, language and phone journeys', () => {
-  test('signed-out landing is local-only, switches to Arabic RTL and reaches sign-in', async ({
+  test('signed-out landing is local-only, switches to Arabic RTL and reaches sign-in @smoke', async ({
     browser,
     server,
   }) => {
@@ -43,7 +43,7 @@ test.describe('landing, language and phone journeys', () => {
     await expect(app.locator('html')).toHaveAttribute('dir', 'rtl');
   });
 
-  test('on a phone the bottom navigation moves between pages', async ({
+  test('on a phone the bottom navigation moves between pages @mobile', async ({
     user,
     server,
     browser,

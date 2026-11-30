@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 // #139 journey: accounts in three currencies, a cross-currency transfer with a fee, a missing-rate warning that is
 // never a guessed 1.0, and the admin's manual rate that clears it. Exact minor units, checked through the API.
 test.describe('accounts and FX journey', () => {
-  test('three currencies, transfer with fee, missing rate and manual override', async ({
+  test('three currencies, transfer with fee, missing rate and manual override @smoke', async ({
     user,
     app,
     server,

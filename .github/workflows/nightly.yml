@@ -50,9 +50,15 @@ jobs:
       # Upgrade path: previous tag built from source, seeded through its API, then migrated by this build.
       - run: node scripts/upgrade-test.mjs
         continue-on-error: true
-      - run: pnpm --filter @ledger/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @ledger/e2e exec playwright install --with-deps chromium firefox webkit
       - run: pnpm --filter @ledger/e2e exec playwright test
         id: e2e
+        continue-on-error: true
+      # All journeys on Chromium, Firefox and WebKit, and the phone subset on two mobile emulations.
+      - run: pnpm --filter @ledger/e2e exec playwright test --grep-invert @quarantine
+        env:
+          E2E_PROJECTS: firefox,webkit,mobile-chrome,mobile-safari
+          E2E_JOURNEYS_ONLY: '1'
         continue-on-error: true
       - name: Nightly summary
         if: always()
