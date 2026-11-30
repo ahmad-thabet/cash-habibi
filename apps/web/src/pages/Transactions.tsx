@@ -11,6 +11,7 @@ import { MoneyInput } from './MoneyInput';
 import { ReceiptScan } from './ReceiptScan';
 import { HistoryManageTabs } from './Tabs';
 import { AmountCell } from './AmountCell';
+import { TxSummary } from './TxSummary';
 import { EmptyState, ErrorState, ListSkeleton } from './State';
 import { useAccounts, useCategories, useDigits, type Tx } from './data';
 
@@ -116,6 +117,7 @@ export function TransactionsPage() {
   const [accountId, setAccountId] = useState('');
   const [q, setQ] = useState(initialQ.q ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState({ amount: '', date: today(), dir: 'out' });
   const [addAccId, setAddAccId] = useState('');
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [openAtt, setOpenAtt] = useState<string | null>(null);
@@ -454,75 +456,99 @@ export function TransactionsPage() {
         }
         manage={
           <>
-            <form id="add-tx-form" onSubmit={submit} className={`${panelClass} space-y-3`}>
-              <h2 className="font-semibold text-fg">{t('addTransaction')}</h2>
-              <ReceiptScan
-                formId="add-tx-form"
-                file={receiptFile}
-                onFile={setReceiptFile}
-                digitsFor={digits}
-              />
-              <label className="block text-sm font-medium text-sub">
-                {t('account')}
-                <select
-                  name="accountId"
+            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_384px]">
+              <form
+                id="add-tx-form"
+                onSubmit={submit}
+                onInput={(e) => {
+                  const f = new FormData(e.currentTarget);
+                  setDraft({
+                    amount: String(f.get('amount') ?? ''),
+                    date: String(f.get('postedDate') ?? ''),
+                    dir: String(f.get('direction') ?? 'out'),
+                  });
+                }}
+                className={`${panelClass} space-y-3`}
+              >
+                <h2 className="font-semibold text-fg">{t('addTransaction')}</h2>
+                <ReceiptScan
+                  formId="add-tx-form"
+                  file={receiptFile}
+                  onFile={setReceiptFile}
+                  digitsFor={digits}
+                />
+                <label className="block text-sm font-medium text-sub">
+                  {t('account')}
+                  <select
+                    name="accountId"
+                    required
+                    className={inputClass}
+                    onChange={(e) => setAddAccId(e.target.value)}
+                  >
+                    {txAccounts.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name} ({a.currency})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-sm font-medium text-sub">
+                  {t('type')}
+                  <select name="direction" className={inputClass}>
+                    <option value="out">{t('expense')}</option>
+                    <option value="in">{t('income')}</option>
+                  </select>
+                </label>
+                <MoneyInput
+                  label={t('amount')}
+                  name="amount"
                   required
-                  className={inputClass}
-                  onChange={(e) => setAddAccId(e.target.value)}
-                >
-                  {txAccounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} ({a.currency})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm font-medium text-sub">
-                {t('type')}
-                <select name="direction" className={inputClass}>
-                  <option value="out">{t('expense')}</option>
-                  <option value="in">{t('income')}</option>
-                </select>
-              </label>
-              <MoneyInput
-                label={t('amount')}
-                name="amount"
-                required
+                  currency={(txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency}
+                  digits={digits(
+                    (txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency ?? 'USD',
+                  )}
+                />
+                <Field
+                  label={t('date')}
+                  name="postedDate"
+                  type="date"
+                  required
+                  defaultValue={today()}
+                />
+                <Field label={t('description')} name="description" maxLength={500} />
+                <label className="block text-sm font-medium text-sub">
+                  {t('category')}
+                  <select name="categoryId" className={inputClass}>
+                    <option value="">{t('none')}</option>
+                    {(categories.data ?? [])
+                      .filter((c) => !c.parentId || true)
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.kind})
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                {error && (
+                  <p role="alert" className="text-sm text-crit">
+                    {error}
+                  </p>
+                )}
+                <button className={buttonClass} disabled={create.isPending}>
+                  {t('addTransaction')}
+                </button>
+              </form>
+              <TxSummary
+                amountText={draft.amount}
                 currency={(txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency}
                 digits={digits(
                   (txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency ?? 'USD',
                 )}
+                date={draft.date}
+                expense={draft.dir === 'out'}
+                baseDigits={digits}
               />
-              <Field
-                label={t('date')}
-                name="postedDate"
-                type="date"
-                required
-                defaultValue={today()}
-              />
-              <Field label={t('description')} name="description" maxLength={500} />
-              <label className="block text-sm font-medium text-sub">
-                {t('category')}
-                <select name="categoryId" className={inputClass}>
-                  <option value="">{t('none')}</option>
-                  {(categories.data ?? [])
-                    .filter((c) => !c.parentId || true)
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.kind})
-                      </option>
-                    ))}
-                </select>
-              </label>
-              {error && (
-                <p role="alert" className="text-sm text-crit">
-                  {error}
-                </p>
-              )}
-              <button className={buttonClass} disabled={create.isPending}>
-                {t('addTransaction')}
-              </button>
-            </form>
+            </div>
             <form onSubmit={submitTransfer} className={`${panelClass} space-y-3`}>
               <h2 className="font-semibold text-fg">{t('transferTitle')}</h2>
               <label className="block text-sm font-medium text-sub">
