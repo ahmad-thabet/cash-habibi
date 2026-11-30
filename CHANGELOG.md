@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
+- More space above sidebar group headings (part of #127)
 - Profile menu (language, theme, security and settings, sign out) replaces the stray sign-out button (part of #127)
 - Base Dialog (native modal) and Tooltip components, plus a dev-only /styleguide route not present in production builds (part of #126)
 - Forecast, yearly budget and import preview tables become labelled cards on phones (part of #131)
