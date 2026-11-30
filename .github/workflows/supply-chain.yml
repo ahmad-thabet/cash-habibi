@@ -1,0 +1,63 @@
+name: Supply chain
+# #140: dependency audit with a severity gate, licence check, secret scan, container image checks and scan.
+# Gate: high or critical advisories that have a fix fail. Exceptions go in .github/audit-exceptions.json with a
+# reason and an expiry date; an expired exception fails again. Nothing here tags, merges or publishes.
+on:
+  pull_request:
+  schedule:
+    - cron: '41 3 * * 1' # weekly: full-history secret scan, fresh advisories
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: supply-chain-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node --test scripts/supply-chain.test.mjs
+      - run: node scripts/supply-chain.mjs audit
+      - run: node scripts/supply-chain.mjs licenses
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # The pull request scans only its own commits; the weekly run scans the whole history.
+      - if: github.event_name == 'pull_request'
+        run: scripts/audit-scan.sh --diff "origin/${{ github.base_ref }}"
+      - if: github.event_name != 'pull_request'
+        run: scripts/audit-scan.sh
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          load: true
+          push: false
+          tags: ledger:scan
+          cache-from: type=gha
+      - run: scripts/image-check.sh ledger:scan
+      # Fails on a critical vulnerability that has a fix; the report lists high ones too.
+      - name: Scan the image
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 image \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 ledger:scan | tee -a "$GITHUB_STEP_SUMMARY"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 image \
+            --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet ledger:scan
