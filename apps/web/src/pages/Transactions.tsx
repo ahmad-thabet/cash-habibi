@@ -4,12 +4,13 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage, upload } from '../api';
 import { today } from '../dates';
-import { formatMinor, parseMajor, effectiveRate } from '../money';
+import { parseMajor, effectiveRate } from '../money';
 import { BulkEditBar, BulkEditHistory } from './BulkEdit';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { MoneyInput } from './MoneyInput';
 import { ReceiptScan } from './ReceiptScan';
 import { HistoryManageTabs } from './Tabs';
+import { AmountCell } from './AmountCell';
 import { EmptyState, ErrorState, ListSkeleton } from './State';
 import { useAccounts, useCategories, useDigits, type Tx } from './data';
 
@@ -338,11 +339,11 @@ export function TransactionsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span
-                        className={`font-mono tabular-nums ${tx.amount.startsWith('-') ? 'text-fg' : 'text-ok'}`}
-                      >
-                        {formatMinor(tx.amount, digits(tx.currency))} {tx.currency}
-                      </span>
+                      <AmountCell
+                        minor={tx.amount}
+                        digits={digits(tx.currency)}
+                        currency={tx.currency}
+                      />
                       <button
                         onClick={() => setOpenAtt(openAtt === tx.id ? null : tx.id)}
                         className="text-xs text-faint underline decoration-faint underline-offset-2 hover:text-fg"

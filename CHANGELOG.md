@@ -5,6 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
 
+- Transaction amounts show an explicit + or - sign and a small arrow, so colour is never the only cue (part of #131)
 - Loading, empty and error states: grey placeholder rows while loading, an empty state with an icon and one sentence, and an error state with Try again and expandable detail; applied to Accounts and Transactions (part of #131)
 - Test gate: a unit test fails when a component uses a physical left/right style utility instead of the logical one, so layouts keep mirroring in Arabic (#125)
 - Test gate: an end-to-end check fails if any page, signed in or out, in English or Arabic, requests a non-same-origin resource (#125)
