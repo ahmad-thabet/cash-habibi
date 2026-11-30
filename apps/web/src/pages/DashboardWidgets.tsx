@@ -296,44 +296,6 @@ export function DashboardWidgets({ user }: { user: User }) {
       )}
       {editing && (
         <div className="glass-panel space-y-3 rounded-3xl p-4 text-sm">
-          <ul className="space-y-1">
-            {widgets.map((id, i) => {
-              const title = t(REGISTRY[id]?.title ?? id);
-              return (
-                <li key={id} className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-fg">{title}</span>
-                  <span className="flex gap-3">
-                    <button
-                      type="button"
-                      className={btn}
-                      disabled={i === 0}
-                      aria-label={t('widgetUpAria', { title })}
-                      onClick={() => move(i, -1)}
-                    >
-                      {t('widgetUp')}
-                    </button>
-                    <button
-                      type="button"
-                      className={btn}
-                      disabled={i === widgets.length - 1}
-                      aria-label={t('widgetDownAria', { title })}
-                      onClick={() => move(i, 1)}
-                    >
-                      {t('widgetDown')}
-                    </button>
-                    <button
-                      type="button"
-                      className={btn}
-                      aria-label={t('widgetRemoveAria', { title })}
-                      onClick={() => save.mutate(widgets.filter((x) => x !== id))}
-                    >
-                      {t('widgetRemove')}
-                    </button>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
           {available.length > 0 && (
             <ul className="space-y-1">
               {available.map((id) => {
@@ -374,13 +336,47 @@ export function DashboardWidgets({ user }: { user: User }) {
         {widgets.map((id) => {
           const w = REGISTRY[id];
           if (!w) return null;
+          const i = widgets.indexOf(id);
+          const title = t(w.title);
           return (
             <section
               key={id}
               className="glass-panel min-w-0 overflow-x-auto rounded-3xl p-5"
               aria-label={t(w.title)}
             >
-              <h3 className="mb-3 font-semibold text-fg">{t(w.title)}</h3>
+              <div className="mb-3 flex items-center justify-between gap-2 border-b border-edge/40 pb-2">
+                <h3 className="font-semibold text-fg">{title}</h3>
+                {editing && (
+                  <span className="flex gap-3">
+                    <button
+                      type="button"
+                      className={btn}
+                      disabled={i === 0}
+                      aria-label={t('widgetUpAria', { title })}
+                      onClick={() => move(i, -1)}
+                    >
+                      {t('widgetUp')}
+                    </button>
+                    <button
+                      type="button"
+                      className={btn}
+                      disabled={i === widgets.length - 1}
+                      aria-label={t('widgetDownAria', { title })}
+                      onClick={() => move(i, 1)}
+                    >
+                      {t('widgetDown')}
+                    </button>
+                    <button
+                      type="button"
+                      className={btn}
+                      aria-label={t('widgetRemoveAria', { title })}
+                      onClick={() => save.mutate(widgets.filter((x) => x !== id))}
+                    >
+                      {t('widgetRemove')}
+                    </button>
+                  </span>
+                )}
+              </div>
               <w.Component user={user} />
             </section>
           );
