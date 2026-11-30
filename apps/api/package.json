@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:ci": "vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=../../ci-results/junit-api.xml",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
     "seed:demo": "tsx src/db/seed-demo.ts"

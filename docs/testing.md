@@ -55,3 +55,31 @@ provider starts a double on loopback and points the setting at it.
 `pnpm samples:gen` writes CSV, OFX, QIF and CAMT.053 files to `samples/statements` from a fixed seed.
 `pnpm samples:check` fails if the committed files differ from a fresh run. The importer reads CSV today; the other
 formats are fixtures for future parsers.
+
+## CI tiers and policy
+
+| Tier | What runs                                                                                                                                       | When                            | Required                 |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------ |
+| 1    | lint, typecheck, sample check, quarantine check, migrations check, core and web unit tests (includes English/Arabic key and placeholder parity) | every push and PR               | yes                      |
+| 2    | API integration tests, full build, e2e smoke (sign-up, same-origin, axe)                                                                        | every push and PR               | yes                      |
+| 3    | full e2e, image build, compose smoke                                                                                                            | every push and PR, after tier 2 | yes on release branches  |
+| 4    | everything, every night, with a summary                                                                                                         | nightly (`nightly.yml`)         | no, notifies maintainers |
+
+Local commands: tier 1 `pnpm lint && pnpm typecheck && pnpm --filter @ledger/core test && pnpm --filter @ledger/web test`;
+tier 2 `pnpm --filter @ledger/api test` then the smoke specs with `pnpm --filter @ledger/e2e exec playwright test tests/00-happy-path.spec.ts tests/68-same-origin.spec.ts tests/70-axe.spec.ts`;
+tier 3 `pnpm --filter @ledger/e2e exec playwright test`.
+
+Reading a failure: open the run, then the job summary. It lists failed tests first, then flaky ones, with the
+slowest tests and coverage. Failing e2e jobs keep traces, videos and screenshots as artifacts (7 days).
+
+Adding a test: put it next to the code (`*.test.ts`) or in `apps/e2e/tests` with a number prefix. Use `testkit`
+factories and the doubles. Wait for conditions, never for time: lint bans `waitForTimeout` and sleeping in a
+promise inside tests.
+
+Retries: zero locally. In CI core and web unit tests retry once and a pass after a retry is reported as flaky. API
+and e2e tests never retry (they share one database per run). Fix or quarantine a flaky test: add
+`@quarantine owner=<name> expires=YYYY-MM-DD` to its title. Quarantined e2e tests skip the blocking jobs and run in a
+non-blocking job; `node scripts/check-quarantine.mjs` fails when the owner or expiry is missing or the date passed.
+
+Coverage for `packages/core`, `apps/api` and `apps/web` is reported in each job summary and is report-only for now.
+A diff-coverage gate (proposed 90 percent core, 80 percent API) comes after the baseline is known.
