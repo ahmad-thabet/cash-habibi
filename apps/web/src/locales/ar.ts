@@ -1003,6 +1003,8 @@ const ar = {
   schedNext: 'مواعيد الاستحقاق القادمة',
   schedPickDate: 'اختر أول تاريخ استحقاق لعرض الجدول.',
   schedNoPreview: 'تعذّر عرض معاينة الجدول.',
+  profileMenu: 'قائمة الملف الشخصي',
+  menuSecurity: 'الأمان والإعدادات',
 } as const;
 
 export default ar;
