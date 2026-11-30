@@ -213,7 +213,7 @@ export function Shell({ email }: { email: string }) {
   }, [pathname]);
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-ink"
@@ -224,6 +224,36 @@ export function Shell({ email }: { email: string }) {
       >
         {t('skipToContent')}
       </a>
+      {/* Phone bottom tab bar: main destinations plus More (opens the full menu) */}
+      <nav
+        aria-label={t('mainNavigation')}
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-edge/40 bg-panel/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      >
+        {nav.slice(0, 4).map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            onClick={vtGo(item.to)}
+            activeOptions={{ exact: item.to === '/' }}
+            className="relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-dim"
+            activeProps={{ className: 'text-brand' }}
+          >
+            <Icon d={item.icon} />
+            <span className="max-w-full truncate">{item.label}</span>
+            {item.badge ? (
+              <span className="absolute end-1/4 top-1.5 size-2 rounded-full bg-crit" aria-hidden />
+            ) : null}
+          </Link>
+        ))}
+        <button
+          onClick={() => setDrawer(true)}
+          aria-haspopup="dialog"
+          className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-dim"
+        >
+          <Icon d="M4 6h16M4 12h16M4 18h16" />
+          <span>{t('navMore')}</span>
+        </button>
+      </nav>
       {/* Desktop sidebar */}
       <aside className="vt-nav sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col border-e border-edge/40 bg-panel/60 lg:flex">
         <div className="px-4 pb-2 pt-5">

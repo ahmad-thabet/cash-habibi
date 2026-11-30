@@ -985,6 +985,8 @@ const ar = {
   retry: 'حاول مرة أخرى',
   showDetails: 'عرض التفاصيل',
   hideDetails: 'إخفاء التفاصيل',
+  navMore: 'المزيد',
+  mainNavigation: 'التنقل الرئيسي',
 } as const;
 
 export default ar;
