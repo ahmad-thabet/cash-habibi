@@ -361,7 +361,7 @@ export function ReportsPage() {
             >
               <polyline
                 fill="none"
-                stroke="#047857"
+                className="stroke-ok"
                 strokeWidth="1.5"
                 points={pts.map((p, i) => `${x(i)},${y(p.v)}`).join(' ')}
               />
