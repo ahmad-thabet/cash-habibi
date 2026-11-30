@@ -127,7 +127,7 @@ export function InvestmentYearlySection() {
       ) : q.data.rows.length === 0 ? (
         <p className="text-faint">{t('invYearlyEmpty', { year })}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="table-wrap">
           <table className="w-full text-sm font-mono tabular-nums">
             <thead>
               <tr className="text-start text-xs text-faint">

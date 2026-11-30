@@ -364,20 +364,22 @@ export function ReportBuilderSection() {
           {result.items.length === 0 ? (
             <p className="text-faint">{t('noSpending')}</p>
           ) : def.view === 'table' ? (
-            <table className="w-full text-sm font-mono tabular-nums">
-              <tbody>
-                {result.items.map((i) => (
-                  <tr key={i.key ?? i.name} className="border-t border-edge/30">
-                    <td className={i.parentId ? 'ps-4 text-dim' : ''}>{i.name}</td>
-                    <td className="text-end">{m(i.amount)}</td>
+            <div className="table-wrap">
+              <table className="w-full text-sm font-mono tabular-nums">
+                <tbody>
+                  {result.items.map((i) => (
+                    <tr key={i.key ?? i.name} className="border-t border-edge/30">
+                      <td className={i.parentId ? 'ps-4 text-dim' : ''}>{i.name}</td>
+                      <td className="text-end">{m(i.amount)}</td>
+                    </tr>
+                  ))}
+                  <tr className="border-t border-edge/60 font-medium">
+                    <td>{t('total')}</td>
+                    <td className="text-end">{m(result.total)}</td>
                   </tr>
-                ))}
-                <tr className="border-t border-edge/60 font-medium">
-                  <td>{t('total')}</td>
-                  <td className="text-end">{m(result.total)}</td>
-                </tr>
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
           ) : (
             <div className="space-y-1" role="img" aria-label={t('rbBar')}>
               {result.items.map((i) => {

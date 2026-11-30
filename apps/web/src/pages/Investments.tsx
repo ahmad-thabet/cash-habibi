@@ -301,7 +301,7 @@ export function InvestmentsPage() {
         {open.length === 0 ? (
           <EmptyState message={t('noPositions')} />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="table-wrap">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-start text-xs text-faint">

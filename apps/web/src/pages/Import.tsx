@@ -375,7 +375,7 @@ export function ImportPage() {
               {t('rulesConflicting', { count: preview.summary.rules.conflicting })}
             </p>
           ) : null}
-          <div className="overflow-x-auto">
+          <div className="table-wrap">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-start text-xs text-faint">

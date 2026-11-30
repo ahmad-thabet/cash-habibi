@@ -113,7 +113,7 @@ export function BudgetYearlySection() {
       ) : q.data.budgets.length === 0 ? (
         <p className="text-faint">{t('yearlyEmpty', { year })}</p>
       ) : (
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('yearlyTitle')}>
+        <div className="table-wrap" tabIndex={0} role="region" aria-label={t('yearlyTitle')}>
           <table className="w-full text-xs font-mono tabular-nums">
             <thead>
               <tr>
