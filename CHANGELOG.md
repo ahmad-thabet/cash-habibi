@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Migration tests: schema snapshot from an empty database, concurrent start applies each migration once, duration printed (#138).
 - Known-answer tests with hand-derived numbers (loan, cost-basis methods) and a budget identity property (part of #137)
 - Nightly mutation testing for core (Stryker, report only) and larger nightly property runs (completes #137)
 - Property tests (money round trips, loan payoff to zero, cost-basis methods agree, splits keep cost) with a fixed seed and `PROPERTY_RUNS`, plus a no-floats lint guard for core money paths (part of #137)
