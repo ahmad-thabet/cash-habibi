@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
+- Dashboard widget cards get a header divider and in-card move and remove controls while customizing (part of #132)
 - Static offline page shown when the app shell is not cached; service worker cache bumped to v2 (part of #127)
 - Accent colour is now cyan with a 2px cyan focus ring; text on brand fills uses an on-brand token (part of #126)
 - Design tokens for radius, blur and motion, view transitions off under reduced motion, a reduced-motion e2e gate and a UI contributor guide (part of #125, #126)
