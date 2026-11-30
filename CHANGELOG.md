@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Seeded test kit (`@ledger/core/testkit`): deterministic fake factories and an edge-case catalog (part of #135)
 - Injectable clock for date-dependent API logic (default unchanged) and a test-only clock control route enabled only by TEST_CLOCK_CONTROL=true (part of #135)
 
 ## v1.11.0
