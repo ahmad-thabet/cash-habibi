@@ -33,6 +33,7 @@ import { HttpError } from '../problem.js';
 import { loadRates } from './reports.js';
 import { dedupeHash } from './hash.js';
 import { autoMatchTransaction } from './scheduled.js';
+import { isPgError } from '../common.js';
 import {
   applyRules,
   loadCategoryMap,
@@ -726,7 +727,17 @@ export async function getBatch(db: Db, userId: string, id: string) {
 }
 
 /** Commit atomically: every importable row is inserted in one database transaction or none are. Then auto-match runs. */
-export async function commitImport(
+/** Commits a previewed import. Two commits of one batch at once: one wins, the other gets a 409 (#136). */
+export async function commitImport(...args: Parameters<typeof commitImportOnce>) {
+  try {
+    return await commitImportOnce(...args);
+  } catch (e) {
+    if (isPgError(e, '23505')) throw new HttpError(409, 'This import is already being committed');
+    throw e;
+  }
+}
+
+async function commitImportOnce(
   db: Db,
   userId: string,
   batchId: string,
@@ -887,8 +898,10 @@ export async function revertImport(db: Db, userId: string, batchId: string) {
     const [b] = await tx
       .update(importBatches)
       .set({ status: 'reverted', rowsImported: 0, updatedAt: new Date().toISOString() })
-      .where(eq(importBatches.id, batch.id))
+      .where(and(eq(importBatches.id, batch.id), eq(importBatches.status, 'committed')))
       .returning();
-    return { batch: b!, removed: ids.length };
+    // A concurrent revert got there first: undo this transaction's deletes and answer 409.
+    if (!b) throw new HttpError(409, 'Import is already reverted');
+    return { batch: b, removed: ids.length };
   });
 }
