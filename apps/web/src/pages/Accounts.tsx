@@ -1,3 +1,4 @@
+import { Collapsible } from './Collapsible';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -93,8 +94,7 @@ export function AccountsPage() {
                 )}
               </ul>
               {(accounts.data ?? []).some((a) => a.isArchived) && (
-                <section>
-                  <h2 className="mb-1 font-semibold text-faint">{t('archivedAccounts')}</h2>
+                <Collapsible id="accounts.archived" title={t('archivedAccounts')}>
                   <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
                     {(accounts.data ?? [])
                       .filter((a) => a.isArchived)
@@ -106,7 +106,7 @@ export function AccountsPage() {
                         />
                       ))}
                   </ul>
-                </section>
+                </Collapsible>
               )}
             </>
           )

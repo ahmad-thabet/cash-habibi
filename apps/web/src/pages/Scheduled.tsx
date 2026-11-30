@@ -1,3 +1,4 @@
+import { Collapsible } from './Collapsible';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -310,8 +311,7 @@ export function ScheduledPage() {
                 </ul>
               </section>
             )}
-            <section>
-              <h2 className="mb-2 font-semibold text-fg">{t('upcoming30')}</h2>
+            <Collapsible id="scheduled.upcoming" title={t('upcoming30')}>
               {upcoming.data?.weeks.length === 0 && <p className="text-faint">{t('nothingDue')}</p>}
               {upcoming.data?.weeks.map((w) => (
                 <div key={w.weekStart} className="mb-3">
@@ -324,13 +324,12 @@ export function ScheduledPage() {
                   </ul>
                 </div>
               ))}
-            </section>
+            </Collapsible>
           </>
         }
         manage={
           <>
-            <section>
-              <h2 className="mb-2 font-semibold text-fg">{t('rules')}</h2>
+            <Collapsible id="scheduled.rules" title={t('rules')}>
               <ul className="divide-y divide-edge/30">
                 {(rules.data ?? []).map((r) => (
                   <li key={r.id} className="flex justify-between py-2">
@@ -352,7 +351,7 @@ export function ScheduledPage() {
                 ))}
                 {rules.data?.length === 0 && <li className="py-2 text-faint">{t('noRules')}</li>}
               </ul>
-            </section>
+            </Collapsible>
             <DetectedRecurring
               onAccept={(d) => {
                 setPrefill({ ...d, key: Date.now() });
