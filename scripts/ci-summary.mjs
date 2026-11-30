@@ -78,4 +78,16 @@ for (const d of readdirSync(dir).filter((x) => x.startsWith('coverage-'))) {
     `Coverage ${d.replace('coverage-', '')}: lines ${t.lines.pct}%, branches ${t.branches.pct}%, functions ${t.functions.pct}% (report only)`,
   );
 }
+const mut = path.join(dir, 'mutation-core.json');
+if (existsSync(mut)) {
+  const counts = {};
+  for (const f of Object.values(JSON.parse(readFileSync(mut, 'utf8')).files ?? {}))
+    for (const m of f.mutants ?? []) counts[m.status] = (counts[m.status] ?? 0) + 1;
+  const killed = (counts.Killed ?? 0) + (counts.Timeout ?? 0);
+  const total = killed + (counts.Survived ?? 0) + (counts.NoCoverage ?? 0);
+  lines.push(
+    '',
+    `Mutation score (core, nightly, non-blocking): ${total ? ((killed / total) * 100).toFixed(1) : 'n/a'}% (${killed} of ${total} mutants killed)`,
+  );
+}
 console.log(lines.join('\n'));

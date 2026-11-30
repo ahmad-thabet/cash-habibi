@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker/master/packages/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": [
+    "src/money.ts",
+    "src/fx.ts",
+    "src/loans.ts",
+    "src/positions.ts",
+    "src/reports.ts",
+    "src/forecast.ts",
+    "src/recurrence.ts",
+    "src/amountInput.ts"
+  ],
+  "reporters": ["clear-text", "json"],
+  "jsonReporter": { "fileName": "../../ci-results/mutation-core.json" },
+  "thresholds": { "high": 90, "low": 70, "break": null },
+  "coverageAnalysis": "perTest",
+  "concurrency": 2
+}

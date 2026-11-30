@@ -37,6 +37,11 @@ jobs:
         continue-on-error: true
       - run: pnpm --filter @ledger/web test:ci
         continue-on-error: true
+      # Mutation testing on core: report only, the threshold is set once the baseline trend is known.
+      - run: pnpm --filter @ledger/core mutation
+        continue-on-error: true
+      - run: PROPERTY_RUNS=5000 pnpm --filter @ledger/core exec vitest run src/properties.test.ts
+        continue-on-error: true
       - run: pnpm --filter @ledger/api test:ci
         continue-on-error: true
       - run: pnpm --filter @ledger/e2e exec playwright install --with-deps chromium

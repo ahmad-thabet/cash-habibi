@@ -11,3 +11,4 @@ apps/e2e/test-results/
 # Playwright
 apps/e2e/.attachments/
 ci-results/
+.stryker-tmp/

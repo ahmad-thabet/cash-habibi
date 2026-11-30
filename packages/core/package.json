@@ -23,9 +23,12 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "mutation": "stryker run",
     "test:ci": "vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=../../ci-results/junit-core.xml"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "fast-check": "^4.11.0",
     "vitest": "^5.1.2"
   },
