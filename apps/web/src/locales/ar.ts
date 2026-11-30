@@ -1005,6 +1005,13 @@ const ar = {
   schedNoPreview: 'تعذّر عرض معاينة الجدول.',
   profileMenu: 'قائمة الملف الشخصي',
   menuSecurity: 'الأمان والإعدادات',
+  navGroupOverview: 'نظرة عامة',
+  navGroupMoney: 'المال',
+  navGroupPlan: 'التخطيط',
+  navGroupShare: 'المشاركة',
+  navGroupManage: 'الإدارة',
+  navCollapse: 'طي الشريط الجانبي',
+  navExpand: 'توسيع الشريط الجانبي',
 } as const;
 
 export default ar;

@@ -91,6 +91,23 @@ export function Shell({ email }: { email: string }) {
     applyTheme(effectiveTheme(theme, pathname));
   }, [theme, pathname]);
   const [drawer, setDrawer] = useState(false);
+  // Desktop sidebar collapse is remembered in this browser only.
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('ledger.sidebarCollapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleCollapsed = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem('ledger.sidebarCollapsed', next ? '1' : '0');
+    } catch {
+      /* private mode: the choice just is not remembered */
+    }
+  };
   const [q, setQ] = useState('');
   const online = useOnline();
   // Amounts are parsed with each currency's decimal places: never show a page that could guess them.
@@ -145,26 +162,44 @@ export function Shell({ email }: { email: string }) {
     { to: '/import', label: t('navImport'), icon: ICONS.import },
   ];
 
+  const groups: { label: string; to: string[] }[] = [
+    { label: t('navGroupOverview'), to: ['/'] },
+    { label: t('navGroupMoney'), to: ['/accounts', '/transactions', '/scheduled', '/loans'] },
+    { label: t('navGroupPlan'), to: ['/investments', '/reports', '/goals'] },
+    { label: t('navGroupShare'), to: ['/shared', '/activity', '/people'] },
+    { label: t('navGroupManage'), to: ['/import', '/settings'] },
+  ];
   const navList = (
     <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
-      {nav.map((item) => (
-        <Link
-          key={item.to}
-          to={item.to}
-          onClick={vtGo(item.to)}
-          activeOptions={{ exact: item.to === '/' }}
-          className="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-dim transition hover:bg-white/5 hover:text-fg"
-          activeProps={{ className: 'bg-brand/10 text-fg shadow-[0_0_24px_rgba(59,130,246,0.18)]' }}
-        >
-          <span className="absolute inset-s-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-brand opacity-0 transition group-data-[status=active]:opacity-100" />
-          <Icon d={item.icon} />
-          <span className="flex-1">{item.label}</span>
-          {item.badge ? (
-            <span className="rounded-full bg-crit/90 px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
-              {item.badge}
-            </span>
-          ) : null}
-        </Link>
+      {groups.map((g) => (
+        <div key={g.label} role="group" aria-label={g.label} className="flex flex-col gap-1">
+          <p aria-hidden className="px-3 pb-1 pt-3 text-xs font-semibold text-faint first:pt-0">
+            {g.label}
+          </p>
+          {nav
+            .filter((n) => g.to.includes(n.to))
+            .map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={vtGo(item.to)}
+                activeOptions={{ exact: item.to === '/' }}
+                className="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-dim transition hover:bg-white/5 hover:text-fg"
+                activeProps={{
+                  className: 'bg-brand/10 text-fg shadow-[0_0_24px_rgba(59,130,246,0.18)]',
+                }}
+              >
+                <span className="absolute inset-s-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-brand opacity-0 transition group-data-[status=active]:opacity-100" />
+                <Icon d={item.icon} />
+                <span className="flex-1">{item.label}</span>
+                {item.badge ? (
+                  <span className="rounded-full bg-crit/90 px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+                    {item.badge}
+                  </span>
+                ) : null}
+              </Link>
+            ))}
+        </div>
       ))}
     </nav>
   );
@@ -300,9 +335,31 @@ export function Shell({ email }: { email: string }) {
         </button>
       </nav>
       {/* Desktop sidebar */}
-      <aside className="vt-nav sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col border-e border-edge/40 bg-panel/60 lg:flex">
-        <div className="px-4 pb-2 pt-5">
+      <aside
+        className={`vt-nav sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col border-e border-edge/40 bg-panel/60 ${collapsed ? '' : 'lg:flex'}`}
+      >
+        <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-5">
           <Logo />
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={t('navCollapse')}
+            title={t('navCollapse')}
+            className="rounded-lg border border-edge/60 p-2 text-dim transition hover:text-fg"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="size-4 rtl:rotate-180"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+          </button>
         </div>
         {navList}
         {profile}
@@ -311,8 +368,28 @@ export function Shell({ email }: { email: string }) {
       {/* Tablet icon rail (768 to 1279px) */}
       <aside
         aria-label={t('mainNavigation')}
-        className="vt-nav sticky top-0 hidden h-screen w-16 shrink-0 flex-col items-center gap-1 border-e border-edge/40 bg-panel/60 py-4 md:flex lg:hidden"
+        className={`vt-nav sticky top-0 hidden h-screen w-16 shrink-0 flex-col items-center gap-1 border-e border-edge/40 bg-panel/60 py-4 md:flex ${collapsed ? '' : 'lg:hidden'}`}
       >
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-label={t('navExpand')}
+          title={t('navExpand')}
+          className="mb-2 hidden size-11 place-items-center rounded-xl text-dim transition hover:bg-white/5 hover:text-fg lg:grid"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="size-4 rtl:rotate-180"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
         {nav.map((item) => (
           <Link
             key={item.to}
