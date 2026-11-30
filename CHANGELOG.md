@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
+- Investments positions turn into stacked cards on phones (part of #131)
 - Data tables scroll in their own box with a sticky header row (part of #131)
 - Net worth chart line uses the theme colour token instead of a fixed hex (part of #132)
 - Loans and Investments use the shared loading, empty and error states (part of #131)
