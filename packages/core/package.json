@@ -13,6 +13,10 @@
     "./amount": {
       "types": "./dist/amountInput.d.ts",
       "default": "./dist/amountInput.js"
+    },
+    "./testkit": {
+      "types": "./dist/testkit.d.ts",
+      "default": "./dist/testkit.js"
     }
   },
   "scripts": {
