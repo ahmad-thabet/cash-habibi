@@ -8,8 +8,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { Buffer } from 'node:buffer';
+import { setTimeout } from 'node:timers';
+import { fileURLToPath, URL } from 'node:url';
 import { createRequire } from 'node:module';
+// fetch is a Node global; declare it for the linter.
+/* global fetch */
 
 // pg is a dependency of the API package, not of the repo root.
 const pg = createRequire(
