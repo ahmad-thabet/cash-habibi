@@ -1012,6 +1012,9 @@ const ar = {
   navGroupManage: 'الإدارة',
   navCollapse: 'طي الشريط الجانبي',
   navExpand: 'توسيع الشريط الجانبي',
+  formSections: 'أقسام النموذج',
+  formTabBasic: 'أساسي',
+  formTabAdvanced: 'متقدم',
 } as const;
 
 export default ar;

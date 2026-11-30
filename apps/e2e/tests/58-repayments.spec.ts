@@ -40,6 +40,7 @@ test.describe('scheduled repayments to a person', () => {
     await form.getByLabel('Direction').selectOption('expense');
     await form.getByRole('textbox', { name: 'Amount', exact: true }).fill('100');
     await form.getByLabel('Account').selectOption({ label: `${accName} (ILS)` });
+    await form.getByRole('tab', { name: 'Advanced' }).click();
     await form
       .getByLabel('Repayment schedule with a person (optional)')
       .selectOption({ label: personName });

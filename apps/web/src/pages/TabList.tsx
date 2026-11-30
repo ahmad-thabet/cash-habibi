@@ -53,6 +53,7 @@ export function TabList({
             ref={(el) => {
               refs.current[x.id] = el;
             }}
+            type="button"
             role="tab"
             id={`${base}-tab-${x.id}`}
             aria-selected={active === x.id}
