@@ -1021,6 +1021,8 @@ const en = {
   schedNext: 'Next due dates',
   schedPickDate: 'Pick a first due date to see the schedule.',
   schedNoPreview: 'The schedule could not be previewed.',
+  profileMenu: 'Profile menu',
+  menuSecurity: 'Security and settings',
 } as const;
 
 export default en;

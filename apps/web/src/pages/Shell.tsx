@@ -7,6 +7,7 @@ import { api, resetCsrf } from '../api';
 import { applyTheme, effectiveTheme, getTheme, setTheme, type Theme } from '../theme';
 import { labelStackTables } from '../stacktables';
 import { useCurrencies, type Dashboard } from './data';
+import { ProfileMenu } from './ProfileMenu';
 import { ErrorState, ListSkeleton } from './State';
 
 type WithVT = Document & { startViewTransition?: (cb: () => void) => void };
@@ -218,25 +219,16 @@ export function Shell({ email }: { email: string }) {
             <path d={ICONS.settings} />
           </svg>
         </Link>
-        <button
-          onClick={() => logout.mutate()}
-          aria-label={t('signOut')}
-          title={t('signOut')}
-          className="rounded-lg border border-edge/60 p-2 text-dim transition hover:border-crit/60 hover:text-crit"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-          >
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-          </svg>
-        </button>
+        <ProfileMenu
+          theme={theme}
+          onToggleTheme={() => {
+            const next: Theme = theme === 'dark' ? 'light' : 'dark';
+            setTheme(next);
+            setThemeState(next);
+          }}
+          onSignOut={() => logout.mutate()}
+          onNavigate={() => setDrawer(false)}
+        />
       </div>
     </div>
   );
