@@ -103,6 +103,24 @@ interface TestFixtures {
 
 let seq = 0;
 
+/** Creates another user in the worker's database through an invite (used by multi-user journeys). */
+export async function createUser(server: {
+  url: string;
+  admin: TestUser;
+}): Promise<TestUser & { id: string }> {
+  const email = `u-${Date.now().toString(36)}-${seq++}@example.test`;
+  const invite = (await server.admin.api.post('/users/invites', { email })) as { token: string };
+  const ctx = await pwRequest.newContext({ baseURL: server.url });
+  const api = apiFor(ctx);
+  const created = await api.post('/auth/invite/accept', {
+    token: invite.token,
+    password: PASSWORD,
+    baseCurrency: 'USD',
+    timezone: 'Asia/Amman',
+  });
+  return { id: created.id, email, password: PASSWORD, api, request: ctx };
+}
+
 export const test = base.extend<TestFixtures, WorkerFixtures>({
   server: [
     // eslint-disable-next-line no-empty-pattern
@@ -158,19 +176,10 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
   baseURL: async ({ server }, use) => use(server.url),
 
-  user: async ({ server }, use, testInfo) => {
-    const email = `u${testInfo.workerIndex}-${Date.now().toString(36)}-${seq++}@example.test`;
-    const invite = (await server.admin.api.post('/users/invites', { email })) as { token: string };
-    const ctx = await pwRequest.newContext({ baseURL: server.url });
-    const api = apiFor(ctx);
-    await api.post('/auth/invite/accept', {
-      token: invite.token,
-      password: PASSWORD,
-      baseCurrency: 'USD',
-      timezone: 'Asia/Amman',
-    });
-    await use({ email, password: PASSWORD, api, request: ctx });
-    await ctx.dispose();
+  user: async ({ server }, use) => {
+    const user = await createUser(server);
+    await use(user);
+    await user.request.dispose();
   },
 
   app: async ({ browser, user, server }, use) => {
