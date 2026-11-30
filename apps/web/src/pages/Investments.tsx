@@ -302,7 +302,7 @@ export function InvestmentsPage() {
           <EmptyState message={t('noPositions')} />
         ) : (
           <div className="table-wrap">
-            <table className="w-full text-sm">
+            <table className="stack-sm w-full text-sm">
               <thead>
                 <tr className="text-start text-xs text-faint">
                   <th>{t('account')}</th>
@@ -322,22 +322,38 @@ export function InvestmentsPage() {
                     key={`${p.accountId}${p.instrumentId}`}
                     className="border-t border-edge/30 font-mono tabular-nums"
                   >
-                    <td>{p.accountName}</td>
-                    <td className="font-medium">{p.symbol}</td>
-                    <td className="text-end">{trim(p.quantity)}</td>
-                    <td className="text-end">{money(p.costBasis, p.accountCurrency)}</td>
-                    <td className="text-end" title={p.priceDate ?? ''}>
+                    <td data-label={t('account')}>{p.accountName}</td>
+                    <td data-label={t('symbol')} className="font-medium">
+                      {p.symbol}
+                    </td>
+                    <td data-label={t('qty')} className="text-end">
+                      {trim(p.quantity)}
+                    </td>
+                    <td data-label={t('cost')} className="text-end">
+                      {money(p.costBasis, p.accountCurrency)}
+                    </td>
+                    <td data-label={t('price')} className="text-end" title={p.priceDate ?? ''}>
                       {p.price ? trim(p.price) : '—'}
                     </td>
-                    <td className="text-end">{money(p.marketValue, p.accountCurrency)}</td>
-                    <td className={`text-end ${pnlClass(p.unrealizedPnl)}`}>
+                    <td data-label={t('value')} className="text-end">
+                      {money(p.marketValue, p.accountCurrency)}
+                    </td>
+                    <td
+                      data-label={t('unrealized')}
+                      className={`text-end ${pnlClass(p.unrealizedPnl)}`}
+                    >
                       {money(p.unrealizedPnl, p.accountCurrency)}
                       {p.unrealizedPct ? ` (${p.unrealizedPct}%)` : ''}
                     </td>
-                    <td className={`text-end ${pnlClass(p.realizedPnl)}`}>
+                    <td
+                      data-label={t('realized')}
+                      className={`text-end ${pnlClass(p.realizedPnl)}`}
+                    >
                       {money(p.realizedPnl, p.accountCurrency)}
                     </td>
-                    <td className="text-end">{money(p.dividends, p.accountCurrency)}</td>
+                    <td data-label={t('dividends')} className="text-end">
+                      {money(p.dividends, p.accountCurrency)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
