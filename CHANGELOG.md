@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
+- Design tokens for radius, blur and motion, view transitions off under reduced motion, a reduced-motion e2e gate and a UI contributor guide (part of #125, #126)
 - Dashboard stat cards: two columns beside the attention rail, 36px values that wrap instead of overflowing, deeper brand badge text in the light theme (part of #132)
 - Add scheduled payment: summary beside the form with the amount and the next five due dates after the weekend rule (part of #130)
 - Report tables (cash flow, budget vs actual, income and savings, cost basis, report builder) turn into labelled cards on phones (part of #131)
