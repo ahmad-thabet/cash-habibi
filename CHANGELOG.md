@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
+- JS size budgets (`pnpm --filter @ledger/web budgets`) set from a measured baseline, an off-by-default visual snapshot spec and a doc section (part of #125)
 - Scheduled payment form splits into Basic and Advanced tabs (weekend shifting, repayment person, estimate); tab buttons no longer submit forms (part of #130)
 - More space above sidebar group headings (part of #127)
 - Sidebar items grouped by task (Overview, Money, Plan, Share, Manage) and the desktop sidebar can collapse to the icon rail, remembered in this browser (part of #127)

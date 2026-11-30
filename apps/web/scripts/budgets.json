@@ -1,0 +1,6 @@
+{
+  "_note": "Gzip sizes in bytes. Set from the Nov 30 2026 baseline (shell JS 208319, landing chunk 1017, CSS 9302) plus about 10 percent headroom. Raise a number only with a reason in the pull request.",
+  "shellJs": 230000,
+  "landingChunk": 2000,
+  "css": 11000
+}
