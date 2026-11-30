@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 const BASELINE = 26;
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../apps/api/drizzle');
-const RISKY = /\b(drop\s+(table|column)|alter\s+column\s+\S+\s+(set\s+data\s+)?type|set\s+not\s+null|truncate)\b/i;
+const RISKY =
+  /\b(drop\s+(table|column)|alter\s+column\s+\S+\s+(set\s+data\s+)?type|set\s+not\s+null|truncate)\b/i;
 const bad = [];
 
 for (const f of readdirSync(dir).sort()) {
@@ -18,8 +19,13 @@ for (const f of readdirSync(dir).sort()) {
   if (!m || f.endsWith('.down.sql') || Number(m[1]) < BASELINE) continue;
   const sql = readFileSync(path.join(dir, f), 'utf8');
   if (RISKY.test(sql) && !/--\s*destructive-ok:\s*\S+/.test(sql))
-    bad.push(`${f}: destructive or narrowing change without a "-- destructive-ok: <reason>" marker`);
-  if (!existsSync(path.join(dir, f.replace(/\.sql$/, '.down.sql'))) && !/--\s*no-down:\s*\S+/.test(sql))
+    bad.push(
+      `${f}: destructive or narrowing change without a "-- destructive-ok: <reason>" marker`,
+    );
+  if (
+    !existsSync(path.join(dir, f.replace(/\.sql$/, '.down.sql'))) &&
+    !/--\s*no-down:\s*\S+/.test(sql)
+  )
     bad.push(`${f}: no .down.sql and no "-- no-down: <reason>" marker`);
 }
 if (bad.length) {
