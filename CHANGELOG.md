@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
+- Forecast, yearly budget and import preview tables become labelled cards on phones (part of #131)
 - Offline page is now bilingual (English and Arabic) (part of #127)
 - Dashboard widget cards get a header divider and in-card move and remove controls while customizing (part of #132)
 - Static offline page shown when the app shell is not cached; service worker cache bumped to v2 (part of #127)
