@@ -5,7 +5,7 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, resetCsrf } from '../api';
 import { applyTheme, effectiveTheme, getTheme, setTheme, type Theme } from '../theme';
-import type { Dashboard } from './data';
+import { useCurrencies, type Dashboard } from './data';
 
 type WithVT = Document & { startViewTransition?: (cb: () => void) => void };
 
@@ -34,7 +34,8 @@ const ICONS = {
     'M8 2v4M16 2v4M3 8h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 12v4l2 2',
   investments: 'M3 17l6-6 4 4 8-8M15 7h6v6',
   reports: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
-  goals: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+  goals:
+    'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
   people: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 14a7 7 0 0 0-7 7h14a7 7 0 0 0-7-7z',
   settings:
     'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
@@ -89,6 +90,8 @@ export function Shell({ email }: { email: string }) {
   const [drawer, setDrawer] = useState(false);
   const [q, setQ] = useState('');
   const online = useOnline();
+  // Amounts are parsed with each currency's decimal places: never show a page that could guess them.
+  const currencies = useCurrencies();
   const dash = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => api<Dashboard>('GET', '/dashboard'),
@@ -361,7 +364,23 @@ export function Shell({ email }: { email: string }) {
         {/* Workspace */}
         <main className="vt-main min-w-0 flex-1">
           <div key={pathname} className="page-enter mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
-            <Outlet />
+            {currencies.data ? (
+              <Outlet />
+            ) : currencies.isError ? (
+              <div role="alert" className="space-y-2 text-sm">
+                <p className="text-crit">{t('failed')}</p>
+                <button
+                  onClick={() => void currencies.refetch()}
+                  className="rounded-lg border border-edge/60 px-3 py-1.5 text-sub hover:text-fg"
+                >
+                  {t('retry')}
+                </button>
+              </div>
+            ) : (
+              <p role="status" className="text-sm text-faint">
+                {t('loadingEllipsis')}
+              </p>
+            )}
           </div>
         </main>
       </div>
