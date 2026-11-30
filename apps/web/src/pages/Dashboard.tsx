@@ -6,6 +6,7 @@ import { api, type User } from '../api';
 import { formatMinor } from '../money';
 import { DashboardWidgets } from './DashboardWidgets';
 import { useDigits, type Dashboard } from './data';
+import { ErrorState, ListSkeleton } from './State';
 
 type Tone = 'brand' | 'ok' | 'warn' | 'crit';
 const TONE_BG: Record<Tone, string> = {
@@ -83,7 +84,8 @@ export function DashboardPage({ user }: { user: User }) {
   });
   const digits = useDigits();
   const [inspectId, setInspectId] = useState<string | null>(null);
-  if (d.isPending) return <p className="text-faint">{t('loadingEllipsis')}</p>;
+  if (d.isPending) return <ListSkeleton rows={5} />;
+  if (d.isError) return <ErrorState error={d.error} onRetry={() => d.refetch()} />;
   if (d.isError)
     return (
       <p role="alert" className="text-crit">
