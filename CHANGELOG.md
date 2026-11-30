@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Journey: scheduled payment occurrence, auto-match, manual pay, refused double pay (#139).
 - Journey: CSV import preview, commit, re-upload refused, revert (#139).
 - Journey: split transaction with a tag, category merge, attachment round trip (#139).
 - Journey: accounts in three currencies, transfer with fee, missing-rate warning and override (#139).
