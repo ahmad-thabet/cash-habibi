@@ -105,6 +105,14 @@ export function TransactionsPage() {
   const digits = useDigits();
   const qc = useQueryClient();
   const initialQ = useSearch({ strict: false }) as { q?: string };
+  const [compact, setCompact] = useState(
+    () => localStorage.getItem('ledger.density') === 'compact',
+  );
+  const toggleDensity = () => {
+    const next = !compact;
+    setCompact(next);
+    localStorage.setItem('ledger.density', next ? 'compact' : 'comfortable');
+  };
   const [accountId, setAccountId] = useState('');
   const [q, setQ] = useState(initialQ.q ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -279,6 +287,14 @@ export function TransactionsPage() {
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                onClick={toggleDensity}
+                aria-pressed={compact}
+                className="rounded-lg border border-edge/60 px-3 py-1.5 text-sm text-sub transition hover:border-edge hover:text-fg aria-pressed:border-brand/60 aria-pressed:text-fg"
+              >
+                {t('compactRows')}
+              </button>
               <input
                 aria-label={t('search')}
                 placeholder={t('search')}
@@ -310,7 +326,10 @@ export function TransactionsPage() {
             <BulkEditHistory />
             <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
               {items.map((tx, idx) => (
-                <li key={tx.id} className="p-4 transition hover:bg-white/[0.02]">
+                <li
+                  key={tx.id}
+                  className={`${compact ? 'px-4 py-1.5' : 'p-4'} transition hover:bg-white/[0.02]`}
+                >
                   <div className="flex items-center justify-between gap-3">
                     <input
                       type="checkbox"
