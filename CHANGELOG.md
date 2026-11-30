@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
+- Settings (Security, Users) and Allocation use the shared loading, empty and error states (part of #131)
 - Breadcrumb above each page and a settings link in the sidebar profile (part of #127)
 - Investments positions turn into stacked cards on phones (part of #131)
 - Data tables scroll in their own box with a sticky header row (part of #131)

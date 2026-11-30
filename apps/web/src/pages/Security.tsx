@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage } from '../api';
 import { panelClass } from './Field';
+import { EmptyState, ErrorState, ListSkeleton } from './State';
 
 interface Session {
   id: string;
@@ -68,11 +69,9 @@ export function SecuritySettings() {
           {error}
         </p>
       )}
-      {sessions.isPending && <p className="text-sm text-faint">{t('loadingEllipsis')}</p>}
+      {sessions.isPending && <ListSkeleton rows={2} />}
       {sessions.isError && (
-        <p role="alert" className="text-sm text-crit">
-          {t('failed')}
-        </p>
+        <ErrorState error={sessions.error} onRetry={() => void sessions.refetch()} />
       )}
       <ul className="divide-y divide-edge/30 text-sm">
         {list.map((s) => (
@@ -114,10 +113,8 @@ export function SecuritySettings() {
         <summary className="cursor-pointer text-sm font-medium text-sub">
           {t('securityEvents')}
         </summary>
-        {events.isPending && <p className="text-sm text-faint">{t('loadingEllipsis')}</p>}
-        {events.data && events.data.length === 0 && (
-          <p className="text-sm text-faint">{t('securityNoEvents')}</p>
-        )}
+        {events.isPending && <ListSkeleton rows={2} />}
+        {events.data && events.data.length === 0 && <EmptyState message={t('securityNoEvents')} />}
         <ul className="mt-2 divide-y divide-edge/30 text-sm">
           {(events.data ?? []).map((e) => (
             <li key={e.id} className="py-1">

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { ListSkeleton } from './State';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage } from '../api';
 import { formatMinor } from '../money';
@@ -38,7 +39,7 @@ export function AllocationSection() {
       <h2 id="allocation-heading" className="mb-2 font-semibold text-fg">
         {t('allocTitle')}
       </h2>
-      {alloc.isPending && <p className="text-faint">{t('loadingEllipsis')}</p>}
+      {alloc.isPending && <ListSkeleton rows={2} />}
       {alloc.isError && (
         <p role="alert" className="text-sm text-crit">
           {apiErrorMessage(alloc.error, t('failed'))}
