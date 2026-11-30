@@ -49,6 +49,7 @@ const queryClient = new QueryClient({
 });
 
 const Landing = lazy(() => import('./pages/Landing'));
+const Styleguide = import.meta.env.DEV ? lazy(() => import('./pages/Styleguide')) : null;
 
 function Protected() {
   const { t } = useTranslation();
@@ -104,6 +105,19 @@ const routeTree = root.addChildren([
       createRoute({ getParentRoute: () => shell, path: '/settings', component: SettingsPage }),
     ]);
   })(),
+  ...(Styleguide
+    ? [
+        createRoute({
+          getParentRoute: () => root,
+          path: '/styleguide',
+          component: () => (
+            <Suspense fallback={null}>
+              <Styleguide />
+            </Suspense>
+          ),
+        }),
+      ]
+    : []),
   createRoute({ getParentRoute: () => root, path: '/login', component: LoginPage }),
   createRoute({ getParentRoute: () => root, path: '/setup', component: SetupPage }),
   createRoute({ getParentRoute: () => root, path: '/invite/$token', component: AcceptInvitePage }),
