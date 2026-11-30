@@ -959,6 +959,7 @@ const en = {
   widgetReset: 'Reset to default',
   widgetResetConfirm: 'Remove all extra widgets and go back to the default dashboard?',
   noDescription: '(no description)',
+  retry: 'Retry',
 } as const;
 
 export default en;

@@ -15,6 +15,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.9.0
 
+- Fix: pages no longer render before currency decimals are known, which could parse an amount with the wrong decimal places on a first, very fast submit (affects every earlier release).
 
 - Webhooks: signed outgoing webhooks for new transactions, committed imports, scheduled payments due and budget alerts, with a delivery log, retries, automatic switch-off after repeated failures and a test button. Opt-in, off until you add one (#112)
 

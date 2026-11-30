@@ -5,7 +5,7 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, resetCsrf } from '../api';
 import { applyTheme, effectiveTheme, getTheme, setTheme, type Theme } from '../theme';
-import type { Dashboard } from './data';
+import { useCurrencies, type Dashboard } from './data';
 
 type WithVT = Document & { startViewTransition?: (cb: () => void) => void };
 
@@ -90,6 +90,8 @@ export function Shell({ email }: { email: string }) {
   const [drawer, setDrawer] = useState(false);
   const [q, setQ] = useState('');
   const online = useOnline();
+  // Amounts are parsed with each currency's decimal places: never show a page that could guess them.
+  const currencies = useCurrencies();
   const dash = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => api<Dashboard>('GET', '/dashboard'),
@@ -364,7 +366,23 @@ export function Shell({ email }: { email: string }) {
         {/* Workspace */}
         <main className="vt-main min-w-0 flex-1">
           <div key={pathname} className="page-enter mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
-            <Outlet />
+            {currencies.data ? (
+              <Outlet />
+            ) : currencies.isError ? (
+              <div role="alert" className="space-y-2 text-sm">
+                <p className="text-crit">{t('failed')}</p>
+                <button
+                  onClick={() => void currencies.refetch()}
+                  className="rounded-lg border border-edge/60 px-3 py-1.5 text-sub hover:text-fg"
+                >
+                  {t('retry')}
+                </button>
+              </div>
+            ) : (
+              <p role="status" className="text-sm text-faint">
+                {t('loadingEllipsis')}
+              </p>
+            )}
           </div>
         </main>
       </div>
