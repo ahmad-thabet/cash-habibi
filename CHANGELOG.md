@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Egress guard for the e2e server, synthetic sample statements (CSV, OFX, QIF, CAMT) with `pnpm samples:gen`, and testing docs (`docs/testing.md`) (completes #135)
 - Local service doubles for tests: FX and price provider, notification sink, webhook receiver, canned OCR, mock OpenID provider with negative modes (part of #135)
 - API tests refuse any non-loopback outbound connection (egress guard; the test database host is allowed) (part of #135)
 - Seeded test kit (`@ledger/core/testkit`): deterministic fake factories and an edge-case catalog (part of #135)

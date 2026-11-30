@@ -31,3 +31,30 @@ describe('egress guard', () => {
     expect(got).toBe('ok');
   });
 });
+
+describe('e2e server egress guard', () => {
+  it('blocks outbound connections and allows loopback', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const script = `
+      import net from 'node:net';
+      const t = (host) => new Promise((r) => {
+        const s = net.connect({ host, port: 9 });
+        s.on('error', (e) => r(e.message));
+      });
+      console.log(JSON.stringify([await t('203.0.113.9'), await t('127.0.0.1')]));`;
+    const out = execFileSync(
+      process.execPath,
+      [
+        '--import',
+        new URL('../../../e2e/scripts/egress-guard.mjs', import.meta.url).pathname,
+        '--input-type=module',
+        '-e',
+        script,
+      ],
+      { encoding: 'utf8' },
+    );
+    const [blocked, loop] = JSON.parse(out) as string[];
+    expect(blocked).toMatch(/Egress blocked/);
+    expect(loop).not.toMatch(/Egress blocked/);
+  });
+});
