@@ -228,3 +228,8 @@ body {
     font-size: 0.75rem;
   }
 }
+
+/* Light theme: the small brand badge needs the deeper blue to reach 4.5:1 on its tinted background. */
+:root[data-theme='light'] .badge-brand {
+  color: var(--color-brand-deep);
+}
