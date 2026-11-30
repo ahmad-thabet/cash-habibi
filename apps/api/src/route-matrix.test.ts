@@ -20,8 +20,6 @@ const SESSION_ONLY = [
   /^\/api\/v1\/accounts\/[^/]+\/shares(\/|$)/,
   /^\/api\/v1\/receipts(\/|$)/,
 ];
-/** Lists scoped to the user that answer an empty 200 for an unknown parent id (no data is exposed). */
-const EMPTY_LIST = new Set(['GET /api/v1/transactions/{id}/attachments']);
 /** Calls that end the session or are public by design. */
 const SKIP = new Set([
   'POST /api/v1/auth/logout',
@@ -129,11 +127,7 @@ describe('route matrix', () => {
       const label = `${o.method} ${o.path}`;
       const r = await admin.req('GET', url, undefined, { csrf: false });
       if (r.body.includes('Administrator access required')) bad.push(`${label} refused the admin`);
-      if (
-        /\{[^}]+\}/.test(o.path) &&
-        !EMPTY_LIST.has(label) &&
-        ![400, 404, 403].includes(r.statusCode)
-      )
+      if (/\{[^}]+\}/.test(o.path) && ![400, 404, 403].includes(r.statusCode))
         bad.push(`${label} with an unknown id -> ${r.statusCode}`);
       const m = await member.req('GET', url, undefined, { csrf: false });
       if (m.statusCode >= 500) bad.push(`${label} member -> ${m.statusCode}`);

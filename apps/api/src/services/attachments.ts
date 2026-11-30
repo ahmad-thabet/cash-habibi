@@ -105,6 +105,11 @@ export async function readAttachment(db: Db, storage: Storage, userId: string, i
 }
 
 export async function listAttachments(db: Db, userId: string, transactionId: string) {
+  const [t] = await db
+    .select({ id: transactions.id, deletedAt: transactions.deletedAt })
+    .from(transactions)
+    .where(and(eq(transactions.id, transactionId), eq(transactions.userId, userId)));
+  if (!t || t.deletedAt) throw new HttpError(404, 'Transaction not found');
   return db
     .select()
     .from(attachments)
