@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Journey: accounts in three currencies, transfer with fee, missing-rate warning and override (#139).
 - E2E journey harness: one server and database per worker, one user per test, API seeding helpers (#139).
 - Reminder test runs on the injectable clock (#136).
 - Concurrent commits or reverts of one import batch answer 409 instead of 500; concurrency tests (#248, #136).
