@@ -1,3 +1,4 @@
+import { Collapsible } from './Collapsible';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -347,8 +348,7 @@ export function ReportsPage() {
         <p className="text-sm text-warn">{t('missingRatesWarn', { list: warn.join(', ') })}</p>
       )}
 
-      <section>
-        <h2 className="mb-2 font-semibold text-fg">{t('netWorthCur', { currency: cur })}</h2>
+      <Collapsible id="reports.netWorth" title={t('netWorthCur', { currency: cur })}>
         {pts.length === 0 ? (
           <p className="text-faint">{t('noDataRange')}</p>
         ) : (
@@ -372,12 +372,11 @@ export function ReportsPage() {
             </p>
           </>
         )}
-      </section>
+      </Collapsible>
 
       <AllocationSection />
 
-      <section>
-        <h2 className="mb-2 font-semibold text-fg">{t('cashFlow')}</h2>
+      <Collapsible id="reports.cashFlow" title={t('cashFlow')}>
         <table className="w-full text-sm font-mono tabular-nums">
           <thead>
             <tr className="text-start text-xs text-faint">
@@ -409,7 +408,7 @@ export function ReportsPage() {
           )}
         </table>
         <p className="mt-1 text-xs text-faint">{t('cashFlowNote')}</p>
-      </section>
+      </Collapsible>
 
       <IncomeSavingsSection from={from} to={to} />
 
@@ -577,8 +576,7 @@ export function ReportsPage() {
         )}
       </section>
 
-      <section>
-        <h2 className="mb-2 font-semibold text-fg">{t('budgets')}</h2>
+      <Collapsible id="reports.budgets" title={t('budgets')}>
         <BudgetAlertsPanel catName={catName} />
         {(budgets.data?.budgets.length ?? 0) === 0 ? (
           <p className="text-faint">{t('noBudgets')}</p>
@@ -707,10 +705,9 @@ export function ReportsPage() {
             {t('suggest')}
           </button>
         </form>
-      </section>
+      </Collapsible>
 
-      <section>
-        <h2 className="mb-2 font-semibold text-fg">{t('reconciliation')}</h2>
+      <Collapsible id="reports.reconciliation" title={t('reconciliation')}>
         <ul className="divide-y divide-edge/30 text-sm">
           {(recon.data ?? []).map((a) => (
             <li key={a.accountId} className="flex justify-between py-1.5 font-mono tabular-nums">
@@ -768,7 +765,7 @@ export function ReportsPage() {
           </label>
           <button className={smallButtonClass}>{t('check')}</button>
         </form>
-      </section>
+      </Collapsible>
     </div>
   );
 }
