@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Supply-chain checks: dependency audit gate with expiring exceptions, licence allow-list, secret scan on PRs and weekly, image checks and scan, SBOM on releases (#140).
 - Release checks: conventional commit lint, CHANGELOG section for the computed version, OpenAPI breaking-change diff against the previous release (#140).
 - Accessibility scan of the main pages with data, English and Arabic (#139).
 - Backup and restore e2e journey (#139); skips when pg_dump is older than the database server.

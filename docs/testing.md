@@ -143,3 +143,11 @@ Journeys do not retry yet: raise `retries` to 1 once CI shows they are stable.
 - **Conventional commits:** `scripts/release-lint.mjs` checks the PR title, and the commit subjects on feature PRs, because `release-on-main.yml` computes the version from them (`!:` or `BREAKING CHANGE` is major, `feat:` is minor, anything else is a patch). On a release PR to `main` old subjects only warn.
 - **CHANGELOG:** a release PR to `main` must have a `## vX.Y.Z` section for the version the workflow will compute.
 - **OpenAPI diff:** `apps/api/src/test/openapi.snapshot.json` is the checked-in API document (update with `UPDATE_OPENAPI_SNAPSHOT=1 pnpm --filter @ledger/api test openapi`). A release PR diffs it against the snapshot in the previous tag with `scripts/openapi-diff.mjs`: a removed endpoint or response field, a type change or a new required request field fails unless a commit carries the breaking-change marker. The first release after this lands has no earlier snapshot and skips the diff.
+
+### Supply chain (`.github/workflows/supply-chain.yml`)
+
+- **Dependencies:** `node scripts/supply-chain.mjs audit` fails on a high or critical advisory that has a fix. An exception goes in `.github/audit-exceptions.json` as `{"id": "GHSA-...", "reason": "...", "expires": "YYYY-MM-DD"}`; once it expires the check fails again.
+- **Licences:** `node scripts/supply-chain.mjs licenses` checks every production dependency against an AGPL-3.0 compatible allow-list.
+- **Secrets:** `scripts/audit-scan.sh --diff BASE` scans a PR's commits; the weekly run scans the full history.
+- **Image:** `scripts/image-check.sh IMAGE` checks non-root, healthcheck, no baked-in secrets and records the size; Trivy fails on a critical vulnerability with a fix and lists high ones.
+- **SBOM:** `release-on-main.yml` attaches a CycloneDX SBOM of the lockfile to each release.

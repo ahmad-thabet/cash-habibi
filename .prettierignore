@@ -2,3 +2,4 @@ dist
 pnpm-lock.yaml
 docs/plan.md
 THIRD_PARTY_LICENSES.md
+apps/api/src/test/openapi.snapshot.json
