@@ -100,7 +100,7 @@ export function CostBasisSection() {
             <p className="text-faint">{t('costBasisNoSells')}</p>
           ) : (
             <div className="table-wrap">
-              <table className="w-full font-mono tabular-nums">
+              <table className="stack-sm w-full font-mono tabular-nums">
                 <thead>
                   <tr className="text-start text-xs text-faint">
                     <th>{t('currency')}</th>
