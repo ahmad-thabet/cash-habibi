@@ -1000,6 +1000,9 @@ const ar = {
   summaryFixRate: 'أضف السعر في الإعدادات',
   breadcrumb: 'مسار التنقل',
   profileSettings: 'إعدادات الملف الشخصي',
+  schedNext: 'مواعيد الاستحقاق القادمة',
+  schedPickDate: 'اختر أول تاريخ استحقاق لعرض الجدول.',
+  schedNoPreview: 'تعذّر عرض معاينة الجدول.',
 } as const;
 
 export default ar;

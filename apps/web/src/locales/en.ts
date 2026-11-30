@@ -1018,6 +1018,9 @@ const en = {
   summaryFixRate: 'Add the rate in Settings',
   breadcrumb: 'Breadcrumb',
   profileSettings: 'Profile settings',
+  schedNext: 'Next due dates',
+  schedPickDate: 'Pick a first due date to see the schedule.',
+  schedNoPreview: 'The schedule could not be previewed.',
 } as const;
 
 export default en;
