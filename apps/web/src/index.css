@@ -224,6 +224,7 @@ body {
   .stack-sm,
   .stack-sm tbody,
   .stack-sm tr,
+  .stack-sm th[scope='row'],
   .stack-sm td {
     display: block;
   }

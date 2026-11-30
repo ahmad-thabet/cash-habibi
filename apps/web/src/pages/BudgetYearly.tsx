@@ -114,7 +114,7 @@ export function BudgetYearlySection() {
         <p className="text-faint">{t('yearlyEmpty', { year })}</p>
       ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label={t('yearlyTitle')}>
-          <table className="w-full text-xs font-mono tabular-nums">
+          <table className="stack-sm w-full text-xs font-mono tabular-nums">
             <thead>
               <tr>
                 <th scope="col" className="text-start">

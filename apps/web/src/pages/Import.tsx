@@ -376,7 +376,7 @@ export function ImportPage() {
             </p>
           ) : null}
           <div className="table-wrap">
-            <table className="w-full text-sm">
+            <table className="stack-sm w-full text-sm">
               <thead>
                 <tr className="text-start text-xs text-faint">
                   <th>{t('line')}</th>

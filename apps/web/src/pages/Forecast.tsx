@@ -125,7 +125,7 @@ export function ForecastSection() {
                   label={t('forecastChartLabel', { name: a.name })}
                 />
                 <div className="table-wrap">
-                  <table className="w-full text-xs font-mono tabular-nums">
+                  <table className="stack-sm w-full text-xs font-mono tabular-nums">
                     <caption className="sr-only">
                       {t('forecastChartLabel', { name: a.name })}
                     </caption>
