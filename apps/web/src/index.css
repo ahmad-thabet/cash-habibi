@@ -30,13 +30,15 @@
   --color-ink: #f1f5f9;
   --color-panel: #ffffff;
   --color-edge: #cbd5e1;
-  --color-ok: #047857;
-  --color-warn: #c2410c;
+  --color-brand: #2563eb;
+  --color-brand-deep: #1d4ed8;
+  --color-ok: #036649;
+  --color-warn: #9a3412;
   --color-crit: #b91c1c;
   --color-fg: #18181b;
   --color-sub: #3f3f46;
   --color-dim: #52525b;
-  --color-faint: #64748b;
+  --color-faint: #55627a;
 }
 
 body {
