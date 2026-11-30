@@ -228,7 +228,7 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
         security: sessionSecurity,
         querystring: z.object({
           categoryId: z.string().max(64).default(''),
-          month: z.string().regex(/^\d{4}-\d{2}$/),
+          month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
           tree: z.enum(['0', '1']).default('0'),
         }),
       },
