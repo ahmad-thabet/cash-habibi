@@ -36,3 +36,11 @@ test.describe('app shell on a tablet (#127)', () => {
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeHidden();
   });
 });
+
+test('an offline banner appears when the network drops (#127)', async ({ page, context }) => {
+  await login(page);
+  await context.setOffline(true);
+  await expect(page.getByRole('status').filter({ hasText: 'You are offline' })).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByRole('status').filter({ hasText: 'You are offline' })).toHaveCount(0);
+});
