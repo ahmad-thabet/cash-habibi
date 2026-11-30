@@ -18,6 +18,16 @@
   --color-sub: #d4d4d8;
   --color-dim: #a1a1aa;
   --color-faint: #8a8a94;
+
+  /* Shape, depth and motion scales. Components use these names, never one-off values. */
+  --radius-card: 1rem;
+  --radius-panel: 1.5rem;
+  --radius-pill: 9999px;
+  --blur-glass: 12px;
+  --duration-fast: 0.15s;
+  --duration-base: 0.25s;
+  --duration-slow: 0.4s;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 :root {
@@ -57,8 +67,8 @@ body {
 /* Glassmorphism panel: the spec's surface card. */
 @utility glass-panel {
   background: rgb(24 24 27 / 0.9);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(var(--blur-glass));
+  -webkit-backdrop-filter: blur(var(--blur-glass));
   border: 1px solid rgb(63 63 70 / 0.4);
 }
 :root[data-theme='light'] .glass-panel {
@@ -101,10 +111,10 @@ body {
   }
 }
 ::view-transition-old(root) {
-  animation: 0.25s ease-in-out both vt-fade-out;
+  animation: var(--duration-base) ease-in-out both vt-fade-out;
 }
 ::view-transition-new(root) {
-  animation: 0.25s ease-in-out both vt-fade-in;
+  animation: var(--duration-base) ease-in-out both vt-fade-in;
 }
 .vt-nav {
   view-transition-name: main-nav;
@@ -128,7 +138,7 @@ body {
   }
 }
 .page-enter {
-  animation: page-fade 0.25s ease-in-out both;
+  animation: page-fade var(--duration-base) ease-in-out both;
 }
 
 /* Toast slide-in from the right. */
@@ -143,7 +153,7 @@ body {
   }
 }
 .toast-enter {
-  animation: toast-in 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: toast-in var(--duration-slow) var(--ease-standard) both;
 }
 
 /* Blue pulse for the notification dot. */
@@ -179,6 +189,10 @@ body {
   .toast-enter,
   .pulse-dot,
   .status-pulse {
+    animation: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
     animation: none;
   }
 }
