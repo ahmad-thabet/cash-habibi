@@ -67,6 +67,8 @@ const schema = z
     TOKEN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
     // #112: true also blocks private LAN addresses for outgoing webhooks. Link-local and cloud metadata addresses are always blocked.
     WEBHOOK_BLOCK_PRIVATE: bool.default(false),
+    // v1.12.0 (#135): test-only clock control for e2e runs. Never set on a real instance.
+    TEST_CLOCK_CONTROL: bool.default(false),
     WEB_DIST: z.string().optional(),
   })
   .superRefine((v, ctx) => {

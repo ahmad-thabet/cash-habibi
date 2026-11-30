@@ -2,7 +2,8 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { cashForecast } from '../services/forecast.js';
 import { z } from 'zod';
-import { addMonths, defaultCurrencies, monthStart, todayIn } from '@ledger/core';
+import { addMonths, defaultCurrencies, monthStart } from '@ledger/core';
+import { todayIn } from '../clock.js';
 import {
   currencyCode,
   dateStr,

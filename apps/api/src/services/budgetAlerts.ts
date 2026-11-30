@@ -1,11 +1,13 @@
 import { emitWebhook } from './webhooks.js';
 import { and, eq } from 'drizzle-orm';
-import { monthStart, thresholdsReached, todayIn } from '@ledger/core';
+import { monthStart, thresholdsReached } from '@ledger/core';
+import { todayIn } from '../clock.js';
 import type { Db } from '../db/client.js';
 import { budgetAlertLog, budgetAlertSettings, users } from '../db/schema.js';
 import { HttpError } from '../problem.js';
 import { listChannels, sendTo, type Message } from './notifications.js';
 import { budgetReport } from './reports.js';
+import { clock } from '../clock.js';
 
 /** Offered on first use; never applied until the user accepts (#96). */
 export const SUGGESTED_THRESHOLDS = [80, 100];
@@ -124,7 +126,7 @@ export async function deliver(
  * a channel accepted the message, so a failed delivery is retried next tick; the log survives restarts
  * and the month key resets the state at rollover.
  */
-export async function runBudgetAlerts(db: Db, now: Date = new Date()): Promise<{ sent: number }> {
+export async function runBudgetAlerts(db: Db, now: Date = clock.now()): Promise<{ sent: number }> {
   let sent = 0;
   const rows = await db
     .select({ s: budgetAlertSettings, tz: users.timezone })

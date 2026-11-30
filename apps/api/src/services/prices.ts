@@ -5,6 +5,7 @@ import type { Db } from '../db/client.js';
 import { instruments, prices } from '../db/schema.js';
 import { HttpError } from '../problem.js';
 import { fmtScaled, getInstrument } from './investments.js';
+import { clock } from '../clock.js';
 
 /** Test seam: replace the network with canned responses. */
 export const providers: { fetch: typeof fetch } = { fetch: (...a) => fetch(...a) };
@@ -97,7 +98,7 @@ async function coingecko(id: string, currency: string): Promise<Quote> {
   const j = (await r.json()) as Record<string, Record<string, number>>;
   const v = j[id]?.[cur];
   if (!v || v <= 0) throw new Error('CoinGecko returned no price');
-  return [{ date: new Date().toISOString().slice(0, 10), close: v.toFixed(10) }];
+  return [{ date: clock.now().toISOString().slice(0, 10), close: v.toFixed(10) }];
 }
 
 export interface RefreshResult {
