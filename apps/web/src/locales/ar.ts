@@ -942,6 +942,7 @@ const ar = {
   widgetReset: 'إعادة الضبط إلى الافتراضي',
   widgetResetConfirm: 'إزالة كل الأدوات الإضافية والعودة إلى لوحة التحكم الافتراضية؟',
   noDescription: '(بلا وصف)',
+  retry: 'إعادة المحاولة',
 } as const;
 
 export default ar;
