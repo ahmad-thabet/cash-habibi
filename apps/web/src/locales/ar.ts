@@ -1015,6 +1015,11 @@ const ar = {
   formSections: 'أقسام النموذج',
   formTabBasic: 'أساسي',
   formTabAdvanced: 'متقدم',
+  importStatRows: 'الصفوف',
+  importStatNew: 'جديد',
+  importStatDup: 'مكرر',
+  importStatErr: 'أخطاء',
+  importStatRules: 'القواعد المطبقة',
 } as const;
 
 export default ar;

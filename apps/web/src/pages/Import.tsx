@@ -349,7 +349,29 @@ export function ImportPage() {
       {preview && (
         <section className="space-y-3">
           <h2 className="font-semibold text-fg">{t('review')}</h2>
-          <p className="text-sm">
+          <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+            {[
+              [
+                t('importStatRows'),
+                preview.summary.willImport + preview.summary.duplicates + preview.summary.errors,
+                '',
+              ],
+              [t('importStatNew'), preview.summary.willImport, ''],
+              [t('importStatDup'), preview.summary.duplicates, ''],
+              [
+                t('importStatErr'),
+                preview.summary.errors,
+                preview.summary.errors ? 'text-crit' : '',
+              ],
+              [t('importStatRules'), preview.summary.rules?.matched ?? 0, ''],
+            ].map(([label, value, tone]) => (
+              <div key={String(label)} className="rounded-xl border border-edge/40 p-3">
+                <dt className="text-xs text-faint">{label}</dt>
+                <dd className={`font-mono text-lg tabular-nums ${tone}`}>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="sr-only">
             {t('previewSummary', {
               ok: preview.summary.willImport,
               dup: preview.summary.duplicates,

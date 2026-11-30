@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.11.0
+- Import review shows Rows, New, Duplicates, Errors and Rules applied as a summary grid (part of #130)
 - Investments sections (performance, positions, events) are collapsible, remembered per browser (part of #142)
 - JS size budgets (`pnpm --filter @ledger/web budgets`) set from a measured baseline, an off-by-default visual snapshot spec and a doc section (part of #125)
 - Scheduled payment form splits into Basic and Advanced tabs (weekend shifting, repayment person, estimate); tab buttons no longer submit forms (part of #130)
