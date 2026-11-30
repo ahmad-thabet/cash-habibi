@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Accessibility scan of the main pages with data, English and Arabic (#139).
 - Backup and restore e2e journey (#139); skips when pg_dump is older than the database server.
 - CI: sharded journey smoke on every PR; nightly journeys on Firefox, WebKit and two mobile emulations (#139).
 - Journeys: signed-out landing, language switch and RTL, phone bottom navigation (#139).
