@@ -1030,6 +1030,9 @@ const en = {
   navGroupManage: 'Manage',
   navCollapse: 'Collapse sidebar',
   navExpand: 'Expand sidebar',
+  formSections: 'Form sections',
+  formTabBasic: 'Basic',
+  formTabAdvanced: 'Advanced',
 } as const;
 
 export default en;
