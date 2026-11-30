@@ -13,6 +13,7 @@ import {
   panelClass,
 } from './Field';
 import { usePickerCurrencies, useDigits } from './data';
+import { ErrorState, ListSkeleton } from './State';
 
 interface Person {
   id: string;
@@ -179,7 +180,10 @@ function PersonDetail({ person, onError }: { person: Person; onError: (e: unknow
           </button>
         </div>
       </form>
-      {entries.isPending ? <p className="mt-2 text-sm text-faint">{t('loadingEllipsis')}</p> : null}
+      {entries.isPending ? <ListSkeleton rows={3} /> : null}
+      {entries.isError ? (
+        <ErrorState error={entries.error} onRetry={() => entries.refetch()} />
+      ) : null}
       {entries.data && entries.data.length === 0 ? (
         <p className="mt-2 text-sm text-faint">{t('noEntries')}</p>
       ) : null}

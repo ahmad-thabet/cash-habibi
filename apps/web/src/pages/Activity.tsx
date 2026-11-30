@@ -6,6 +6,7 @@ import { api } from '../api';
 import { formatMinor } from '../money';
 import { buttonClass, inputClass, panelClass } from './Field';
 import { useDigits } from './data';
+import { ErrorState, ListSkeleton } from './State';
 
 interface Entry {
   id: string;
@@ -108,7 +109,8 @@ export function ActivityPage() {
           />
         </label>
       </div>
-      {q.isPending && <p className="text-sm text-faint">{t('loadingEllipsis')}</p>}
+      {q.isPending && <ListSkeleton />}
+      {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {q.isError && (
         <p role="alert" className="text-sm text-crit">
           {t('failed')}
