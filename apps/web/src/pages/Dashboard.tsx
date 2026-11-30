@@ -1,3 +1,4 @@
+import { Collapsible } from './Collapsible';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
@@ -287,15 +288,20 @@ export function DashboardPage({ user }: { user: User }) {
 
       {/* Right utility column: attention feed + account inspector */}
       <aside className="space-y-4">
-        <section className="glass-panel rounded-3xl p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold text-fg">{t('attentionFeed')}</h2>
-            {alerts.length > 0 ? (
-              <span className="rounded-full bg-crit/10 px-2 py-0.5 font-mono text-[10px] font-bold text-crit">
-                {alerts.length}
-              </span>
-            ) : null}
-          </div>
+        <Collapsible
+          id="dashboard.attention"
+          alert={alerts.length > 0}
+          title={
+            <span className="flex items-center gap-2">
+              {t('attentionFeed')}
+              {alerts.length > 0 ? (
+                <span className="rounded-full bg-crit/10 px-2 py-0.5 font-mono text-[10px] font-bold text-crit">
+                  {alerts.length}
+                </span>
+              ) : null}
+            </span>
+          }
+        >
           <ul className="max-h-72 space-y-2 overflow-y-auto pe-1">
             {alerts.map((a) => (
               <li key={a.title}>
@@ -320,18 +326,22 @@ export function DashboardPage({ user }: { user: User }) {
               </li>
             ) : null}
           </ul>
-        </section>
+        </Collapsible>
 
-        <section className="glass-panel rounded-3xl p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold text-fg">{t('inspector')}</h2>
-            {inspected ? (
-              <span className="flex items-center gap-1.5 rounded-full bg-ok/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ok">
-                <span className="inline-block size-1 rounded-full bg-ok" />
-                {t('badgeLive')}
-              </span>
-            ) : null}
-          </div>
+        <Collapsible
+          id="dashboard.inspector"
+          title={
+            <span className="flex items-center gap-2">
+              {t('inspector')}
+              {inspected ? (
+                <span className="flex items-center gap-1.5 rounded-full bg-ok/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ok">
+                  <span className="inline-block size-1 rounded-full bg-ok" />
+                  {t('badgeLive')}
+                </span>
+              ) : null}
+            </span>
+          }
+        >
           {accounts.length > 1 ? (
             <div className="mb-4 flex flex-wrap gap-1.5">
               {accounts.map((a) => (
@@ -399,7 +409,7 @@ export function DashboardPage({ user }: { user: User }) {
           ) : (
             <p className="text-sm text-faint">{t('noAccounts')}</p>
           )}
-        </section>
+        </Collapsible>
       </aside>
     </div>
   );
