@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Journey: CSV import preview, commit, re-upload refused, revert (#139).
 - Journey: split transaction with a tag, category merge, attachment round trip (#139).
 - Journey: accounts in three currencies, transfer with fee, missing-rate warning and override (#139).
 - E2E journey harness: one server and database per worker, one user per test, API seeding helpers (#139).
