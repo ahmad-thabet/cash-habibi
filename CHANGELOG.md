@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Journey: user isolation, read-only share, revoke, deactivation and reactivation (#139).
 - Journey: net worth, custom and saved reports, CSV downloads checked (#139).
 - Journey: budget rollover, validation and exact carry-in (#139).
 - Journey: investments buy, sell, dividend, split and cost-basis method switch (#139).
