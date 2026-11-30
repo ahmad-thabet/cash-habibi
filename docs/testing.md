@@ -135,3 +135,11 @@ WebKit and the `@mobile` ones on Pixel 7 and iPhone 14 emulations. Locally: `E2E
 runs the journeys without the shared server, and `E2E_PROJECTS=firefox,webkit` picks other browsers. Reminder delivery,
 budget alerts and SSO need an outbound sink, a moved clock or the OIDC double, so they stay in the API suite.
 Journeys do not retry yet: raise `retries` to 1 once CI shows they are stable.
+
+## Release checks (#140)
+
+`.github/workflows/release-checks.yml` runs on every PR. Nothing in it tags, merges or publishes.
+
+- **Conventional commits:** `scripts/release-lint.mjs` checks the PR title, and the commit subjects on feature PRs, because `release-on-main.yml` computes the version from them (`!:` or `BREAKING CHANGE` is major, `feat:` is minor, anything else is a patch). On a release PR to `main` old subjects only warn.
+- **CHANGELOG:** a release PR to `main` must have a `## vX.Y.Z` section for the version the workflow will compute.
+- **OpenAPI diff:** `apps/api/src/test/openapi.snapshot.json` is the checked-in API document (update with `UPDATE_OPENAPI_SNAPSHOT=1 pnpm --filter @ledger/api test openapi`). A release PR diffs it against the snapshot in the previous tag with `scripts/openapi-diff.mjs`: a removed endpoint or response field, a type change or a new required request field fails unless a commit carries the breaking-change marker. The first release after this lands has no earlier snapshot and skips the diff.
