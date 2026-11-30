@@ -10,6 +10,8 @@ const adminUrl =
   process.env.E2E_DATABASE_URL ??
   process.env.TEST_DATABASE_URL ??
   'postgres://ledger:ledger@127.0.0.1:5432/postgres';
+// #139: each Playwright worker starts its own server (own port, own database) with PORT set.
+const port = process.env.PORT ?? '3100';
 const name = `e2e_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
 const admin = new pg.Client({ connectionString: adminUrl });
@@ -34,13 +36,13 @@ const child = spawn(
       // #135: only loopback and the test database host are reachable from the server.
       EGRESS_ALLOW: [process.env.EGRESS_ALLOW, url.hostname].filter(Boolean).join(','),
       DATABASE_URL: url.toString(),
-      PORT: '3100',
+      PORT: port,
       HOST: '127.0.0.1',
-      APP_ORIGIN: 'http://127.0.0.1:3100',
+      APP_ORIGIN: `http://127.0.0.1:${port}`,
       SESSION_COOKIE_SECURE: 'false',
       ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
       WEB_DIST: path.join(root, 'apps/web/dist'),
-      ATTACHMENTS_DIR: path.join(root, 'apps/e2e/.attachments'),
+      ATTACHMENTS_DIR: path.join(root, `apps/e2e/.attachments${port === '3100' ? '' : '-' + port}`),
       LOGIN_RATE_LIMIT_MAX: '1000',
       // No outbound provider calls during e2e; rates are arranged through PUT /fx/rates.
       FX_FRANKFURTER_ENABLED: 'false',

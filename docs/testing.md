@@ -104,3 +104,12 @@ NOT NULL additions, and a `.down.sql` (or `-- no-down: <reason>`), for migration
 `node scripts/upgrade-test.mjs [tag]` (nightly) builds the previous release tag from source in a git worktree (no image
 is published), seeds it with fake data through its own API, starts the current build on the same database and checks
 that no table lost rows and that accounts, transactions and net worth are identical. It needs `TEST_DATABASE_URL`.
+
+## Journey tests (e2e)
+
+`apps/e2e/tests/journeys/` holds the critical user journeys (#139). They use `fixtures.ts`: each Playwright worker
+starts its own server on its own port with its own database (`PORT` is read by `scripts/start-server.mjs`), each test
+gets a fresh user created through an invite, `user.api` seeds and verifies through the API in exact minor units, and
+`app` is a page already signed in as that user. Use the UI only for the journey under test, and locators by role and
+label. `totpCode()` computes a two-factor code for the 2FA journeys. A new feature adds its journey in a new
+`tests/journeys/NN-name.spec.ts`.
