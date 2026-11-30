@@ -164,6 +164,25 @@ export function Shell({ email }: { email: string }) {
     </nav>
   );
 
+  const here = nav.find((n) => n.to !== '/' && pathname.startsWith(n.to));
+  const crumbs = here ? (
+    <nav aria-label={t('breadcrumb')} className="mb-3 text-xs text-faint">
+      <ol className="flex items-center gap-2">
+        <li>
+          <Link to="/" onClick={vtGo('/')} className="hover:text-fg">
+            {t('navDashboard')}
+          </Link>
+        </li>
+        <li aria-hidden="true" className="rtl:rotate-180">
+          ›
+        </li>
+        <li aria-current="page" className="text-dim">
+          {here.label}
+        </li>
+      </ol>
+    </nav>
+  ) : null;
+
   const profile = (
     <div className="border-t border-edge/40 p-4">
       <div className="flex items-center gap-3">
@@ -176,6 +195,25 @@ export function Shell({ email }: { email: string }) {
             {t('ownerRole')}
           </p>
         </div>
+        <Link
+          to="/settings"
+          onClick={vtGo('/settings')}
+          aria-label={t('profileSettings')}
+          title={t('profileSettings')}
+          className="rounded-lg border border-edge/60 p-2 text-dim transition hover:text-fg"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            aria-hidden
+          >
+            <path d={ICONS.settings} />
+          </svg>
+        </Link>
         <button
           onClick={() => logout.mutate()}
           aria-label={t('signOut')}
@@ -450,6 +488,7 @@ export function Shell({ email }: { email: string }) {
         {/* Workspace */}
         <main id="main-content" tabIndex={-1} className="vt-main min-w-0 flex-1 outline-none">
           <div key={pathname} className="page-enter mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
+            {crumbs}
             <Outlet />
           </div>
         </main>

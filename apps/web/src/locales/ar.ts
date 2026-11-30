@@ -998,6 +998,8 @@ const ar = {
   summaryRate: 'السعر {{rate}} بتاريخ {{date}}',
   summaryNoRate: 'لا يوجد سعر صرف من {{from}} إلى {{to}} لهذا التاريخ.',
   summaryFixRate: 'أضف السعر في الإعدادات',
+  breadcrumb: 'مسار التنقل',
+  profileSettings: 'إعدادات الملف الشخصي',
 } as const;
 
 export default ar;

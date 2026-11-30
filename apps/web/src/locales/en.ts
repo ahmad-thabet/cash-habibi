@@ -1016,6 +1016,8 @@ const en = {
   summaryRate: 'Rate {{rate}} on {{date}}',
   summaryNoRate: 'No exchange rate from {{from}} to {{to}} for this date.',
   summaryFixRate: 'Add the rate in Settings',
+  breadcrumb: 'Breadcrumb',
+  profileSettings: 'Profile settings',
 } as const;
 
 export default en;
