@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { defaultCurrencies } from './currencies.js';
 import { amortize } from './loans.js';
+import { budgetStatus } from './reports.js';
 import { formatMoney, money, parseMoney } from './money.js';
 import {
   computePosition,
@@ -118,6 +119,33 @@ describe('positions', () => {
           expect(after.quantity).toBe(before.quantity * BigInt(ratio));
         }
       }),
+      cfg,
+    );
+  });
+});
+
+describe('budgets', () => {
+  it('variance and rollover identities hold, and overspending never carries a debt', () => {
+    fc.assert(
+      fc.property(
+        fc.bigInt({ min: 0n, max: 1_000_000n }),
+        fc.array(fc.bigInt({ min: 0n, max: 2_000_000n }), { minLength: 1, maxLength: 24 }),
+        fc.boolean(),
+        (amount, spends, rollover) => {
+          const months = spends.map((spent, i) => ({
+            month: `${2026 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-01`,
+            spent,
+          }));
+          const out = budgetStatus(amount, months, rollover);
+          out.forEach((m, i) => {
+            expect(m.available).toBe(m.amount + m.carryIn);
+            expect(m.remaining).toBe(m.available - m.spent);
+            expect(m.carryIn).toBeGreaterThanOrEqual(0n);
+            const next = out[i + 1];
+            if (next) expect(next.carryIn).toBe(rollover && m.remaining > 0n ? m.remaining : 0n);
+          });
+        },
+      ),
       cfg,
     );
   });
