@@ -5,6 +5,7 @@ import { toRecurrence } from './scheduled.js';
 import type { Db } from '../db/client.js';
 import { HttpError } from '../problem.js';
 import * as s from '../db/schema.js';
+import { clock } from '../clock.js';
 
 async function assertCurrency(db: Db, code: string) {
   const cur = await db
@@ -318,8 +319,8 @@ export async function payoffProjection(
         eq(s.scheduledPayments.isActive, true),
       ),
     );
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: user.timezone });
-  const horizon = new Date(Date.now() + PAYOFF_HORIZON_DAYS * 86_400_000).toLocaleDateString(
+  const today = clock.now().toLocaleDateString('en-CA', { timeZone: user.timezone });
+  const horizon = new Date(clock.ms() + PAYOFF_HORIZON_DAYS * 86_400_000).toLocaleDateString(
     'en-CA',
     { timeZone: user.timezone },
   );

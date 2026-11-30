@@ -50,6 +50,7 @@ import { loanRoutes } from './routes/loans.js';
 import { accessTokenRoutes } from './routes/accessTokens.js';
 import { healthRoutes } from './routes/health.js';
 import { AuthError } from './services/auth.js';
+import { testClockRoutes } from './routes/testClock.js';
 
 export interface AppDeps {
   config: Config;
@@ -129,7 +130,7 @@ export async function buildApp({
     await app.register(fastifyStatic, { root: webDist, wildcard: false, index: ['index.html'] });
 
   app.setNotFoundHandler((req, reply) => {
-    const isApi = req.url.startsWith('/api/') || req.url === '/healthz' || req.url === '/readyz';
+    const isApi = req.url.startsWith('/api/') || req.url === '/healthz' || req.url === '/readyz' || req.url.startsWith('/__test/');
     // Single-page app: unknown non-API GET paths get index.html so client-side routes work.
     if (
       webDist &&
@@ -160,6 +161,7 @@ export async function buildApp({
 
   await app.register(sessionPlugin, { database, config });
   await app.register(healthRoutes, { database });
+  if (config.TEST_CLOCK_CONTROL) await app.register(testClockRoutes);
   await app.register(authRoutes, { prefix: '/api/v1', config, database });
   await app.register(ssoRoutes, { prefix: '/api/v1', config, database });
   await app.register(dashboardLayoutRoutes, { prefix: '/api/v1', database });

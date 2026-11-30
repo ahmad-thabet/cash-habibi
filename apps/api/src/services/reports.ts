@@ -263,7 +263,7 @@ export async function runSnapshots(
   db: Db,
   opts: { today?: string | undefined; backfillDays?: number | undefined } = {},
 ): Promise<{ written: number }> {
-  const { todayIn } = await import('@ledger/core');
+  const { todayIn } = await import('../clock.js');
   let written = 0;
   for (const u of await db.select().from(users)) {
     const today = opts.today ?? todayIn(u.timezone);

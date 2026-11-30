@@ -3,10 +3,10 @@ import {
   forecastEnd,
   forecastEvents,
   projectBalance,
-  todayIn,
   type ForecastEvent,
   type KnownOccurrence,
 } from '@ledger/core';
+import { todayIn } from '../clock.js';
 import type { Db } from '../db/client.js';
 import { accounts, paymentOccurrences, scheduledPayments, users } from '../db/schema.js';
 import { accountBalance } from './accounts.js';

@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { todayIn } from '@ledger/core';
+import { todayIn } from '../clock.js';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { sessionSecurity } from '../common.js';
