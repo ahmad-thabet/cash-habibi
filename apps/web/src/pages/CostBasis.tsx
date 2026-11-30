@@ -126,7 +126,7 @@ export function CostBasisSection() {
           <div className="mt-2 flex gap-3">
             <button
               type="button"
-              className="rounded bg-brand px-3 py-1 text-white"
+              className="rounded bg-brand px-3 py-1 text-on-brand"
               disabled={apply.isPending}
               onClick={() => apply.mutate(pick)}
             >

@@ -8,8 +8,8 @@
   --color-ink: #09090b;
   --color-panel: #18181b;
   --color-edge: #3f3f46;
-  --color-brand: #3b82f6;
-  --color-brand-deep: #2563eb;
+  --color-brand: #22d3ee;
+  --color-brand-deep: #06b6d4;
   --color-ok: #10b981;
   --color-warn: #f97316;
   --color-crit: #ef4444;
@@ -18,6 +18,8 @@
   --color-sub: #d4d4d8;
   --color-dim: #a1a1aa;
   --color-faint: #8a8a94;
+  /* Text on a brand-coloured fill (buttons, logo). */
+  --color-on-brand: #09090b;
 
   /* Shape, depth and motion scales. Components use these names, never one-off values. */
   --radius-card: 1rem;
@@ -40,8 +42,8 @@
   --color-ink: #f1f5f9;
   --color-panel: #ffffff;
   --color-edge: #cbd5e1;
-  --color-brand: #2563eb;
-  --color-brand-deep: #1d4ed8;
+  --color-brand: #0e7490;
+  --color-brand-deep: #155e75;
   --color-ok: #036649;
   --color-warn: #9a3412;
   --color-crit: #b91c1c;
@@ -49,6 +51,7 @@
   --color-sub: #3f3f46;
   --color-dim: #52525b;
   --color-faint: #55627a;
+  --color-on-brand: #ffffff;
 }
 
 body {
@@ -160,10 +163,10 @@ body {
 @keyframes pulse-dot {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(59 130 246 / 0.55);
+    box-shadow: 0 0 0 0 rgb(34 211 238 / 0.55);
   }
   50% {
-    box-shadow: 0 0 0 6px rgb(59 130 246 / 0);
+    box-shadow: 0 0 0 6px rgb(34 211 238 / 0);
   }
 }
 .pulse-dot {
@@ -246,4 +249,10 @@ body {
 /* Light theme: the small brand badge needs the deeper blue to reach 4.5:1 on its tinted background. */
 :root[data-theme='light'] .badge-brand {
   color: var(--color-brand-deep);
+}
+
+/* Focus: a clear 2px accent ring on every interactive element, both themes. Inputs draw it as a ring (Field.tsx). */
+:where(a, button, summary, [role='tab'], [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }

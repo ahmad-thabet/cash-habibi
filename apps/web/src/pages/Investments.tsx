@@ -466,7 +466,7 @@ export function InvestmentsPage() {
             <input name="fxRate" inputMode="decimal" className={denseInputClass} />
           </label>
           <button
-            className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-white"
+            className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-on-brand"
             disabled={brokerage.length === 0}
           >
             {t('saveEvent')}
@@ -494,7 +494,7 @@ export function InvestmentsPage() {
               <div className="flex gap-3">
                 <button
                   type="button"
-                  className="rounded-md bg-brand-deep px-3 py-1 text-white"
+                  className="rounded-md bg-brand-deep px-3 py-1 text-on-brand"
                   onClick={() => {
                     const { body, form } = pendingSplit;
                     setPendingSplit(null);
@@ -555,7 +555,7 @@ export function InvestmentsPage() {
             {t('providerSymbol')}
             <input name="sourceSymbol" className={denseInputClass} />
           </label>
-          <button className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-white">
+          <button className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-on-brand">
             {t('addInstrument')}
           </button>
         </form>
@@ -579,7 +579,7 @@ export function InvestmentsPage() {
             {t('closePrice')}
             <input name="close" inputMode="decimal" className={denseInputClass} required />
           </label>
-          <button className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-white">
+          <button className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-on-brand">
             {t('savePrice')}
           </button>
         </form>

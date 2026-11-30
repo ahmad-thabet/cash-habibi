@@ -86,7 +86,7 @@ function Attachments({ txId }: { txId: string }) {
         <input
           type="file"
           accept=".pdf,.png,.jpg,.jpeg,.webp"
-          className="mt-1 block w-full text-sm text-dim file:me-3 file:rounded-lg file:border-0 file:bg-brand-deep file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+          className="mt-1 block w-full text-sm text-dim file:me-3 file:rounded-lg file:border-0 file:bg-brand-deep file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-on-brand"
           disabled={up.isPending}
           onChange={(e) => {
             const f = e.target.files?.[0];
