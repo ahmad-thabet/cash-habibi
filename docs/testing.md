@@ -92,3 +92,11 @@ plain test as a regression. `pnpm --filter @ledger/core mutation` runs mutation 
 minute per file). The nightly run reports the score in its summary; it never blocks. Baseline: `money.ts` 70 percent
 on the first run. Core money paths may not use `parseFloat`, `toFixed` or `Math.round/floor/ceil/trunc` (lint rule);
 the few modules with a documented reason are listed in `eslint.config.mjs`.
+
+## Migration tests
+
+`apps/api/src/migrations.test.ts` applies every migration to an empty database and compares the schema with
+`apps/api/src/test/schema.snapshot.json` (update with `UPDATE_SCHEMA_SNAPSHOT=1` in the same PR as the schema change),
+checks two instances starting together apply each migration once, and runs every `.down.sql` and the up files back.
+`node scripts/check-migrations.mjs` requires a `-- destructive-ok: <reason>` marker on drops, type narrowing and
+NOT NULL additions, and a `.down.sql` (or `-- no-down: <reason>`), for migrations 0026 and later.

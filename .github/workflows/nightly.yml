@@ -32,6 +32,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: node scripts/check-quarantine.mjs
+      - run: node scripts/check-migrations.mjs
       - run: pnpm build
       - run: pnpm --filter @ledger/core test:ci
         continue-on-error: true

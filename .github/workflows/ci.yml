@@ -28,6 +28,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm samples:check
       - run: node scripts/check-quarantine.mjs
+      - run: node scripts/check-migrations.mjs
       - run: pnpm db:check
       # Unit tests for core and web, which includes the English/Arabic key and placeholder parity check.
       - run: pnpm --filter @ledger/core test:ci
