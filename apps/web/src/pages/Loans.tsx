@@ -245,7 +245,7 @@ function LoanCard({ a }: { a: Account }) {
           {(p.schedule?.length ?? 0) > 0 && (
             <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
               <summary className="cursor-pointer font-medium text-sub">{t('loanSchedule')}</summary>
-              <div className="overflow-x-auto">
+              <div className="table-wrap">
                 <table className="mt-2 w-full text-xs">
                   <thead>
                     <tr className="text-start text-faint">

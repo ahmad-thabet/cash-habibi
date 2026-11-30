@@ -99,26 +99,28 @@ export function CostBasisSection() {
           {cmp.data.currencies.length === 0 ? (
             <p className="text-faint">{t('costBasisNoSells')}</p>
           ) : (
-            <table className="w-full font-mono tabular-nums">
-              <thead>
-                <tr className="text-start text-xs text-faint">
-                  <th>{t('currency')}</th>
-                  <th className="text-end">{t('costBasisBefore')}</th>
-                  <th className="text-end">{t('costBasisAfter')}</th>
-                  <th className="text-end">{t('costBasisChange')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cmp.data.currencies.map((c) => (
-                  <tr key={c.currency}>
-                    <td>{c.currency}</td>
-                    <td className="text-end">{m(c.beforeRealized, c.currency)}</td>
-                    <td className="text-end">{m(c.afterRealized, c.currency)}</td>
-                    <td className="text-end">{m(c.realizedChange, c.currency)}</td>
+            <div className="table-wrap">
+              <table className="w-full font-mono tabular-nums">
+                <thead>
+                  <tr className="text-start text-xs text-faint">
+                    <th>{t('currency')}</th>
+                    <th className="text-end">{t('costBasisBefore')}</th>
+                    <th className="text-end">{t('costBasisAfter')}</th>
+                    <th className="text-end">{t('costBasisChange')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {cmp.data.currencies.map((c) => (
+                    <tr key={c.currency}>
+                      <td>{c.currency}</td>
+                      <td className="text-end">{m(c.beforeRealized, c.currency)}</td>
+                      <td className="text-end">{m(c.afterRealized, c.currency)}</td>
+                      <td className="text-end">{m(c.realizedChange, c.currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           <p className="mt-2 text-faint">{t('costBasisNote')}</p>
           <div className="mt-2 flex gap-3">

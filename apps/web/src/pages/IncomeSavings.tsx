@@ -95,49 +95,51 @@ export function IncomeSavingsSection({ from, to }: { from: string; to: string })
               {t('missingRatesList', { list: d!.missingRates.join(', ') })}
             </p>
           )}
-          <table className="w-full text-sm font-mono tabular-nums">
-            <thead>
-              <tr className="text-start text-xs text-faint">
-                <th>{t('period')}</th>
-                <th className="text-end">{t('income')}</th>
-                <th className="text-end">{t('expense')}</th>
-                <th className="text-end">{t('net')}</th>
-                <th className="text-end">{t('savingsRate')}</th>
-                <th aria-hidden="true" className="w-24" />
-              </tr>
-            </thead>
-            <tbody>
-              {d!.periods.map((p) => (
-                <tr key={p.period} className="border-t border-edge/30">
-                  <td>{p.period}</td>
-                  <td className="text-end">{m(p.income)}</td>
-                  <td className="text-end">{m(p.expense)}</td>
-                  <td className="text-end">{m(p.net)}</td>
-                  <td className="text-end">{rate(p.savingsRate)}</td>
-                  <td aria-hidden="true">
-                    <div
-                      className="h-1.5 bg-ok"
-                      style={{ width: `${(Number(p.income) / max) * 100}%` }}
-                    />
-                    <div
-                      className="h-1.5 bg-crit"
-                      style={{ width: `${(Number(p.expense) / max) * 100}%` }}
-                    />
-                  </td>
+          <div className="table-wrap">
+            <table className="w-full text-sm font-mono tabular-nums">
+              <thead>
+                <tr className="text-start text-xs text-faint">
+                  <th>{t('period')}</th>
+                  <th className="text-end">{t('income')}</th>
+                  <th className="text-end">{t('expense')}</th>
+                  <th className="text-end">{t('net')}</th>
+                  <th className="text-end">{t('savingsRate')}</th>
+                  <th aria-hidden="true" className="w-24" />
                 </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="border-t border-edge/60 font-medium">
-                <td>{t('total')}</td>
-                <td className="text-end">{m(d!.totals.income)}</td>
-                <td className="text-end">{m(d!.totals.expense)}</td>
-                <td className="text-end">{m(d!.totals.net)}</td>
-                <td className="text-end">{rate(d!.totals.savingsRate)}</td>
-                <td aria-hidden="true" />
-              </tr>
-            </tfoot>
-          </table>
+              </thead>
+              <tbody>
+                {d!.periods.map((p) => (
+                  <tr key={p.period} className="border-t border-edge/30">
+                    <td>{p.period}</td>
+                    <td className="text-end">{m(p.income)}</td>
+                    <td className="text-end">{m(p.expense)}</td>
+                    <td className="text-end">{m(p.net)}</td>
+                    <td className="text-end">{rate(p.savingsRate)}</td>
+                    <td aria-hidden="true">
+                      <div
+                        className="h-1.5 bg-ok"
+                        style={{ width: `${(Number(p.income) / max) * 100}%` }}
+                      />
+                      <div
+                        className="h-1.5 bg-crit"
+                        style={{ width: `${(Number(p.expense) / max) * 100}%` }}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t border-edge/60 font-medium">
+                  <td>{t('total')}</td>
+                  <td className="text-end">{m(d!.totals.income)}</td>
+                  <td className="text-end">{m(d!.totals.expense)}</td>
+                  <td className="text-end">{m(d!.totals.net)}</td>
+                  <td className="text-end">{rate(d!.totals.savingsRate)}</td>
+                  <td aria-hidden="true" />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             {(
               [

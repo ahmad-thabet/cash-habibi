@@ -150,44 +150,46 @@ function BudgetVsActualSection() {
           {t('bvaMissingRates', { names: q.data.missingRates.join(', ') })}
         </p>
       ) : null}
-      <table className="w-full text-sm font-mono tabular-nums">
-        <thead>
-          <tr className="text-start text-xs text-faint">
-            <th>{t('category')}</th>
-            <th className="text-end">{t('bvaBudget')}</th>
-            <th className="text-end">{t('bvaActual')}</th>
-            <th className="text-end">{t('bvaVariance')}</th>
-            <th className="text-end">{t('bvaUsed')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(q.data?.rows ?? []).map((r) => (
-            <tr key={r.categoryId} className="border-t border-edge/30">
-              <td className="font-sans">
-                {r.name}
-                {r.isArchived ? (
-                  <span className="ms-1 text-xs text-faint">({t('bvaArchived')})</span>
-                ) : null}
-              </td>
-              <td className="text-end">{f(r.budget)}</td>
-              <td className="text-end">{f(r.actual)}</td>
-              <td className="text-end">{f(r.variance)}</td>
-              <td className="text-end">{pct(r.percentUsed)}</td>
+      <div className="table-wrap">
+        <table className="w-full text-sm font-mono tabular-nums">
+          <thead>
+            <tr className="text-start text-xs text-faint">
+              <th>{t('category')}</th>
+              <th className="text-end">{t('bvaBudget')}</th>
+              <th className="text-end">{t('bvaActual')}</th>
+              <th className="text-end">{t('bvaVariance')}</th>
+              <th className="text-end">{t('bvaUsed')}</th>
             </tr>
-          ))}
-        </tbody>
-        {q.data && (
-          <tfoot>
-            <tr className="border-t border-edge/60 font-medium">
-              <td>{t('total')}</td>
-              <td className="text-end">{f(q.data.totals.budget)}</td>
-              <td className="text-end">{f(q.data.totals.actual)}</td>
-              <td className="text-end">{f(q.data.totals.variance)}</td>
-              <td className="text-end">{pct(q.data.totals.percentUsed)}</td>
-            </tr>
-          </tfoot>
-        )}
-      </table>
+          </thead>
+          <tbody>
+            {(q.data?.rows ?? []).map((r) => (
+              <tr key={r.categoryId} className="border-t border-edge/30">
+                <td className="font-sans">
+                  {r.name}
+                  {r.isArchived ? (
+                    <span className="ms-1 text-xs text-faint">({t('bvaArchived')})</span>
+                  ) : null}
+                </td>
+                <td className="text-end">{f(r.budget)}</td>
+                <td className="text-end">{f(r.actual)}</td>
+                <td className="text-end">{f(r.variance)}</td>
+                <td className="text-end">{pct(r.percentUsed)}</td>
+              </tr>
+            ))}
+          </tbody>
+          {q.data && (
+            <tfoot>
+              <tr className="border-t border-edge/60 font-medium">
+                <td>{t('total')}</td>
+                <td className="text-end">{f(q.data.totals.budget)}</td>
+                <td className="text-end">{f(q.data.totals.actual)}</td>
+                <td className="text-end">{f(q.data.totals.variance)}</td>
+                <td className="text-end">{pct(q.data.totals.percentUsed)}</td>
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
     </section>
   );
 }
@@ -377,36 +379,38 @@ export function ReportsPage() {
       <AllocationSection />
 
       <Collapsible id="reports.cashFlow" title={t('cashFlow')}>
-        <table className="w-full text-sm font-mono tabular-nums">
-          <thead>
-            <tr className="text-start text-xs text-faint">
-              <th>{t('month')}</th>
-              <th className="text-end">{t('income')}</th>
-              <th className="text-end">{t('expense')}</th>
-              <th className="text-end">{t('net')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(flow.data?.months ?? []).map((r) => (
-              <tr key={r.month} className="border-t border-edge/30">
-                <td>{r.month}</td>
-                <td className="text-end">{m(r.income)}</td>
-                <td className="text-end">{m(r.expense)}</td>
-                <td className="text-end">{m(r.net)}</td>
+        <div className="table-wrap">
+          <table className="w-full text-sm font-mono tabular-nums">
+            <thead>
+              <tr className="text-start text-xs text-faint">
+                <th>{t('month')}</th>
+                <th className="text-end">{t('income')}</th>
+                <th className="text-end">{t('expense')}</th>
+                <th className="text-end">{t('net')}</th>
               </tr>
-            ))}
-          </tbody>
-          {flow.data && (
-            <tfoot>
-              <tr className="border-t border-edge/60 font-medium">
-                <td>{t('total')}</td>
-                <td className="text-end">{m(flow.data.totals.income)}</td>
-                <td className="text-end">{m(flow.data.totals.expense)}</td>
-                <td className="text-end">{m(flow.data.totals.net)}</td>
-              </tr>
-            </tfoot>
-          )}
-        </table>
+            </thead>
+            <tbody>
+              {(flow.data?.months ?? []).map((r) => (
+                <tr key={r.month} className="border-t border-edge/30">
+                  <td>{r.month}</td>
+                  <td className="text-end">{m(r.income)}</td>
+                  <td className="text-end">{m(r.expense)}</td>
+                  <td className="text-end">{m(r.net)}</td>
+                </tr>
+              ))}
+            </tbody>
+            {flow.data && (
+              <tfoot>
+                <tr className="border-t border-edge/60 font-medium">
+                  <td>{t('total')}</td>
+                  <td className="text-end">{m(flow.data.totals.income)}</td>
+                  <td className="text-end">{m(flow.data.totals.expense)}</td>
+                  <td className="text-end">{m(flow.data.totals.net)}</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
         <p className="mt-1 text-xs text-faint">{t('cashFlowNote')}</p>
       </Collapsible>
 
@@ -441,16 +445,18 @@ export function ReportsPage() {
         {(spend.data?.items.length ?? 0) === 0 ? (
           <p className="text-faint">{t('noSpending')}</p>
         ) : (
-          <table className="w-full text-sm font-mono tabular-nums">
-            <tbody>
-              {spend.data!.items.map((i) => (
-                <tr key={i.key ?? i.name} className="border-t border-edge/30">
-                  <td className={i.parentId ? 'ps-4 text-dim' : ''}>{i.name}</td>
-                  <td className="text-end">{m(i.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-wrap">
+            <table className="w-full text-sm font-mono tabular-nums">
+              <tbody>
+                {spend.data!.items.map((i) => (
+                  <tr key={i.key ?? i.name} className="border-t border-edge/30">
+                    <td className={i.parentId ? 'ps-4 text-dim' : ''}>{i.name}</td>
+                    <td className="text-end">{m(i.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         {groupBy === 'tag' && <p className="mt-1 text-xs text-faint">{t('tagNote')}</p>}
       </section>
@@ -469,75 +475,77 @@ export function ReportsPage() {
           <p className="text-faint">{t('noSpending')}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm font-mono tabular-nums">
-              <thead>
-                <tr className="text-start text-xs text-faint">
-                  <th>{t('category')}</th>
-                  {matrix.data!.months.map((mo) => (
-                    <th key={mo} className="text-end">
-                      {mo}
-                    </th>
-                  ))}
-                  <th className="text-end">{t('total')}</th>
-                  <th className="text-end">{t('colAvg')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {matrix.data!.rows.map((r) => (
-                  <tr key={r.categoryId ?? 'uncat'} className="border-t border-edge/30">
-                    <td>{r.name}</td>
-                    {r.cells.map((v, i) => {
-                      const prev = i > 0 ? BigInt(r.cells[i - 1]!) : null;
-                      const cur2 = BigInt(v);
-                      const delta =
-                        prev !== null && prev !== 0n
-                          ? Number(((cur2 - prev) * 1000n) / prev) / 10
-                          : null;
-                      return (
-                        <td key={i} className="text-end">
-                          {cur2 === 0n ? (
-                            <span className="text-faint">—</span>
-                          ) : (
-                            <button
-                              className="underline decoration-dotted"
-                              onClick={() =>
-                                setCell({
-                                  categoryId: r.categoryId,
-                                  month: matrix.data!.months[i]!,
-                                  name: r.name,
-                                })
-                              }
-                            >
-                              {m(v)}
-                            </button>
-                          )}
-                          {delta !== null && (
-                            <div className={`text-xs ${delta > 0 ? 'text-crit' : 'text-ok'}`}>
-                              {delta > 0 ? '+' : ''}
-                              {delta}%
-                            </div>
-                          )}
-                        </td>
-                      );
-                    })}
-                    <td className="text-end font-medium">{m(r.total)}</td>
-                    <td className="text-end text-dim">{m(r.average)}</td>
+            <div className="table-wrap">
+              <table className="w-full text-sm font-mono tabular-nums">
+                <thead>
+                  <tr className="text-start text-xs text-faint">
+                    <th>{t('category')}</th>
+                    {matrix.data!.months.map((mo) => (
+                      <th key={mo} className="text-end">
+                        {mo}
+                      </th>
+                    ))}
+                    <th className="text-end">{t('total')}</th>
+                    <th className="text-end">{t('colAvg')}</th>
                   </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t border-edge/60 font-medium">
-                  <td>{t('total')}</td>
-                  {matrix.data!.totals.perMonth.map((v, i) => (
-                    <td key={i} className="text-end">
-                      {m(v)}
-                    </td>
+                </thead>
+                <tbody>
+                  {matrix.data!.rows.map((r) => (
+                    <tr key={r.categoryId ?? 'uncat'} className="border-t border-edge/30">
+                      <td>{r.name}</td>
+                      {r.cells.map((v, i) => {
+                        const prev = i > 0 ? BigInt(r.cells[i - 1]!) : null;
+                        const cur2 = BigInt(v);
+                        const delta =
+                          prev !== null && prev !== 0n
+                            ? Number(((cur2 - prev) * 1000n) / prev) / 10
+                            : null;
+                        return (
+                          <td key={i} className="text-end">
+                            {cur2 === 0n ? (
+                              <span className="text-faint">—</span>
+                            ) : (
+                              <button
+                                className="underline decoration-dotted"
+                                onClick={() =>
+                                  setCell({
+                                    categoryId: r.categoryId,
+                                    month: matrix.data!.months[i]!,
+                                    name: r.name,
+                                  })
+                                }
+                              >
+                                {m(v)}
+                              </button>
+                            )}
+                            {delta !== null && (
+                              <div className={`text-xs ${delta > 0 ? 'text-crit' : 'text-ok'}`}>
+                                {delta > 0 ? '+' : ''}
+                                {delta}%
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
+                      <td className="text-end font-medium">{m(r.total)}</td>
+                      <td className="text-end text-dim">{m(r.average)}</td>
+                    </tr>
                   ))}
-                  <td className="text-end">{m(matrix.data!.totals.grand)}</td>
-                  <td className="text-end">{m(matrix.data!.totals.average)}</td>
-                </tr>
-              </tfoot>
-            </table>
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-edge/60 font-medium">
+                    <td>{t('total')}</td>
+                    {matrix.data!.totals.perMonth.map((v, i) => (
+                      <td key={i} className="text-end">
+                        {m(v)}
+                      </td>
+                    ))}
+                    <td className="text-end">{m(matrix.data!.totals.grand)}</td>
+                    <td className="text-end">{m(matrix.data!.totals.average)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           </div>
         )}
         {matrix.data?.incomplete && (
