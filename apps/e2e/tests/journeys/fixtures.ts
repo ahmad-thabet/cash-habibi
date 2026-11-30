@@ -132,7 +132,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         [path.join(here, '../../scripts/start-server.mjs')],
         {
           env: { ...process.env, PORT: port },
-          stdio: ['ignore', 'ignore', 'inherit'], // server logs are noise; errors still show
+          stdio: process.env.E2E_SERVER_LOGS ? 'inherit' : ['ignore', 'ignore', 'inherit'], // server logs are noise; set E2E_SERVER_LOGS=1 to see them
         },
       );
       let up = false;

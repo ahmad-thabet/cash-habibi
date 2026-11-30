@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Backup and restore e2e journey (#139); skips when pg_dump is older than the database server.
 - CI: sharded journey smoke on every PR; nightly journeys on Firefox, WebKit and two mobile emulations (#139).
 - Journeys: signed-out landing, language switch and RTL, phone bottom navigation (#139).
 - Journey: two-factor enrolment, sign-in with a code, replay refused, single-use recovery codes (#139).

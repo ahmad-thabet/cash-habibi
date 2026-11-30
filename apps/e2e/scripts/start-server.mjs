@@ -1,6 +1,7 @@
 // Boots the API against a fresh, throwaway database and serves the built SPA.
 // Used by Playwright's webServer; the database name is random per run so parallel runs never clash.
 import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
@@ -44,6 +45,8 @@ const child = spawn(
       WEB_DIST: path.join(root, 'apps/web/dist'),
       ATTACHMENTS_DIR: path.join(root, `apps/e2e/.attachments${port === '3100' ? '' : '-' + port}`),
       LOGIN_RATE_LIMIT_MAX: '1000',
+      // #139: backups go to a throwaway directory per server, never into the repository.
+      BACKUP_DIR: path.join(tmpdir(), `ledger-e2e-backups-${name}`),
       // No outbound provider calls during e2e; rates are arranged through PUT /fx/rates.
       FX_FRANKFURTER_ENABLED: 'false',
       FX_ERAPI_ENABLED: 'false',
