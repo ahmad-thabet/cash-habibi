@@ -5,6 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
 - CI tiers (fast checks, API integration, build + e2e smoke, full e2e), nightly run, JUnit job summaries with failed and flaky tests first, coverage report, quarantine policy, no fixed sleeps in tests (#133)
+- Readiness probe now checks that every migration is applied and answers with a status only; probes are documented in OpenAPI; compose healthcheck for the app (#134)
 - Egress guard for the e2e server, synthetic sample statements (CSV, OFX, QIF, CAMT) with `pnpm samples:gen`, and testing docs (`docs/testing.md`) (completes #135)
 - Local service doubles for tests: FX and price provider, notification sink, webhook receiver, canned OCR, mock OpenID provider with negative modes (part of #135)
 - API tests refuse any non-loopback outbound connection (egress guard; the test database host is allowed) (part of #135)
