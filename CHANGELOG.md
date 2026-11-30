@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.12.0
+- Journeys: signed-out landing, language switch and RTL, phone bottom navigation (#139).
 - Journey: two-factor enrolment, sign-in with a code, replay refused, single-use recovery codes (#139).
 - Journey: user isolation, read-only share, revoke, deactivation and reactivation (#139).
 - Journey: net worth, custom and saved reports, CSV downloads checked (#139).
