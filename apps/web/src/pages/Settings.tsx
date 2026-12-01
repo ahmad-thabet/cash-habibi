@@ -977,7 +977,7 @@ function ImportRulesSettings() {
 }
 
 /** AGPL: users of a network service should be able to find the source (#106). */
-const SOURCE_URL = 'https://github.com/ahmad-thabet/personal-finance-tracker';
+const SOURCE_URL = 'https://github.com/ahmad-thabet/cash-habibi';
 function About() {
   const { t } = useTranslation();
   return (

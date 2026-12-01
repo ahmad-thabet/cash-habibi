@@ -4,8 +4,8 @@
 
 **Your money, your server.** A self-hosted, multi-currency personal finance tracker.
 
-[![CI](https://github.com/ahmad-thabet/personal-finance-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmad-thabet/personal-finance-tracker/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/ahmad-thabet/personal-finance-tracker)](https://github.com/ahmad-thabet/personal-finance-tracker/releases)
+[![CI](https://github.com/ahmad-thabet/cash-habibi/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmad-thabet/cash-habibi/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ahmad-thabet/cash-habibi)](https://github.com/ahmad-thabet/cash-habibi/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 <img src="docs/assets/dashboard.png" alt="Cash-habibi dashboard — net worth, KPI cards, balances by currency and cash flow in the Industrial Dark UI" width="900" />
