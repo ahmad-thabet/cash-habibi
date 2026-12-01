@@ -1,15 +1,15 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Industrial Dark palette (default). The light theme overrides these on :root[data-theme='light']. */
   --color-ink: #09090b;
   --color-panel: #18181b;
   --color-edge: #3f3f46;
-  --color-brand: #3b82f6;
-  --color-brand-deep: #2563eb;
+  --color-brand: #22d3ee;
+  --color-brand-deep: #06b6d4;
   --color-ok: #10b981;
   --color-warn: #f97316;
   --color-crit: #ef4444;
@@ -17,7 +17,19 @@
   --color-fg: #f4f4f5;
   --color-sub: #d4d4d8;
   --color-dim: #a1a1aa;
-  --color-faint: #71717a;
+  --color-faint: #8a8a94;
+  /* Text on a brand-coloured fill (buttons, logo). */
+  --color-on-brand: #09090b;
+
+  /* Shape, depth and motion scales. Components use these names, never one-off values. */
+  --radius-card: 1rem;
+  --radius-panel: 1.5rem;
+  --radius-pill: 9999px;
+  --blur-glass: 12px;
+  --duration-fast: 0.15s;
+  --duration-base: 0.25s;
+  --duration-slow: 0.4s;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 :root {
@@ -30,13 +42,16 @@
   --color-ink: #f1f5f9;
   --color-panel: #ffffff;
   --color-edge: #cbd5e1;
-  --color-ok: #047857;
-  --color-warn: #c2410c;
+  --color-brand: #0e7490;
+  --color-brand-deep: #155e75;
+  --color-ok: #036649;
+  --color-warn: #9a3412;
   --color-crit: #b91c1c;
   --color-fg: #18181b;
   --color-sub: #3f3f46;
   --color-dim: #52525b;
-  --color-faint: #64748b;
+  --color-faint: #55627a;
+  --color-on-brand: #ffffff;
 }
 
 body {
@@ -55,8 +70,8 @@ body {
 /* Glassmorphism panel: the spec's surface card. */
 @utility glass-panel {
   background: rgb(24 24 27 / 0.9);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(var(--blur-glass));
+  -webkit-backdrop-filter: blur(var(--blur-glass));
   border: 1px solid rgb(63 63 70 / 0.4);
 }
 :root[data-theme='light'] .glass-panel {
@@ -99,10 +114,10 @@ body {
   }
 }
 ::view-transition-old(root) {
-  animation: 0.25s ease-in-out both vt-fade-out;
+  animation: var(--duration-base) ease-in-out both vt-fade-out;
 }
 ::view-transition-new(root) {
-  animation: 0.25s ease-in-out both vt-fade-in;
+  animation: var(--duration-base) ease-in-out both vt-fade-in;
 }
 .vt-nav {
   view-transition-name: main-nav;
@@ -126,7 +141,7 @@ body {
   }
 }
 .page-enter {
-  animation: page-fade 0.25s ease-in-out both;
+  animation: page-fade var(--duration-base) ease-in-out both;
 }
 
 /* Toast slide-in from the right. */
@@ -141,17 +156,17 @@ body {
   }
 }
 .toast-enter {
-  animation: toast-in 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: toast-in var(--duration-slow) var(--ease-standard) both;
 }
 
 /* Blue pulse for the notification dot. */
 @keyframes pulse-dot {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(59 130 246 / 0.55);
+    box-shadow: 0 0 0 0 rgb(34 211 238 / 0.55);
   }
   50% {
-    box-shadow: 0 0 0 6px rgb(59 130 246 / 0);
+    box-shadow: 0 0 0 6px rgb(34 211 238 / 0);
   }
 }
 .pulse-dot {
@@ -179,4 +194,66 @@ body {
   .status-pulse {
     animation: none;
   }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+/* Data tables scroll inside their own box, so the header row can stay put. */
+.table-wrap {
+  overflow: auto;
+  max-height: 70vh;
+}
+.table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-panel);
+}
+
+/* Phones: a table marked stack-sm turns each row into a card; cells carry data-label. */
+@media (max-width: 40rem) {
+  .stack-sm thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .stack-sm,
+  .stack-sm tbody,
+  .stack-sm tr,
+  .stack-sm th[scope='row'],
+  .stack-sm td {
+    display: block;
+  }
+  .stack-sm tr {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--color-edge) 40%, transparent);
+    border-radius: 0.75rem;
+  }
+  .stack-sm td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.25rem 0;
+  }
+  .stack-sm td::before {
+    content: attr(data-label);
+    color: var(--color-faint);
+    font-size: 0.75rem;
+  }
+}
+
+/* Light theme: the small brand badge needs the deeper blue to reach 4.5:1 on its tinted background. */
+:root[data-theme='light'] .badge-brand {
+  color: var(--color-brand-deep);
+}
+
+/* Focus: a clear 2px accent ring on every interactive element, both themes. Inputs draw it as a ring (Field.tsx). */
+:where(a, button, summary, [role='tab'], [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }

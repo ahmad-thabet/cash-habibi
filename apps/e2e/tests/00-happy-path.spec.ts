@@ -64,6 +64,7 @@ test.describe('happy path', () => {
     await page.getByLabel('Account').selectOption({ label: 'Bank JOD (JOD)' });
     await page.getByLabel('Repeats').selectOption('monthly');
     await page.getByLabel('First due date').fill(friday);
+    await page.getByRole('tab', { name: 'Advanced' }).click();
     await page.getByLabel('If it falls on a weekend').selectOption('previous_business_day');
     await clickAndWaitPost(page, page.getByRole('button', { name: 'Add', exact: true }), '/api/v1/scheduled-payments');
     await openHistory(page);

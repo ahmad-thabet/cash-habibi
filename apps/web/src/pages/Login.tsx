@@ -45,7 +45,7 @@ export function LoginPage() {
           <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-brand to-brand-deep shadow-lg shadow-brand/30">
             <svg
               viewBox="0 0 24 24"
-              className="size-6 text-white"
+              className="size-6 text-on-brand"
               fill="none"
               stroke="currentColor"
               strokeWidth="2.2"

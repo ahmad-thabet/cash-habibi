@@ -1,3 +1,4 @@
+import { Collapsible } from './Collapsible';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +7,9 @@ import { today } from '../dates';
 import { formatMinor, parseMajor } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { DetectedRecurring, type DetectedItem } from './DetectedRecurring';
+import { SchedSummary, type SchedDraft } from './SchedSummary';
 import { HistoryManageTabs } from './Tabs';
+import { TabList } from './TabList';
 import { useAccounts, useDigits } from './data';
 
 interface Occ {
@@ -111,8 +114,20 @@ export function ScheduledPage() {
   const accounts = useAccounts();
   const digits = useDigits();
   const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<SchedDraft>({
+    amount: '',
+    accountId: '',
+    frequency: 'monthly',
+    startDate: today(),
+    weekend: 'none',
+    direction: 'expense',
+  });
+  const [formTab, setFormTab] = useState('basic');
   const [linkFor, setLinkFor] = useState<string | null>(null);
   const [prefill, setPrefill] = useState<(DetectedItem & { key: number }) | null>(null);
+  const sumAcc =
+    (accounts.data ?? []).find((a) => a.id === draft.accountId) ??
+    (accounts.data ?? []).find((a) => a.valuationMode === 'transactions' && !a.isArchived);
   const rules = useQuery({
     queryKey: ['rules'],
     queryFn: () => api<Rule[]>('GET', '/scheduled-payments'),
@@ -162,6 +177,7 @@ export function ScheduledPage() {
   const create = useMutation({
     mutationFn: (b: unknown) => api('POST', '/scheduled-payments', b),
     onSuccess: async () => {
+      setFormTab('basic');
       setError(null);
       await refresh();
     },
@@ -295,8 +311,7 @@ export function ScheduledPage() {
                 </ul>
               </section>
             )}
-            <section>
-              <h2 className="mb-2 font-semibold text-fg">{t('upcoming30')}</h2>
+            <Collapsible id="scheduled.upcoming" title={t('upcoming30')}>
               {upcoming.data?.weeks.length === 0 && <p className="text-faint">{t('nothingDue')}</p>}
               {upcoming.data?.weeks.map((w) => (
                 <div key={w.weekStart} className="mb-3">
@@ -309,13 +324,12 @@ export function ScheduledPage() {
                   </ul>
                 </div>
               ))}
-            </section>
+            </Collapsible>
           </>
         }
         manage={
           <>
-            <section>
-              <h2 className="mb-2 font-semibold text-fg">{t('rules')}</h2>
+            <Collapsible id="scheduled.rules" title={t('rules')}>
               <ul className="divide-y divide-edge/30">
                 {(rules.data ?? []).map((r) => (
                   <li key={r.id} className="flex justify-between py-2">
@@ -337,119 +351,157 @@ export function ScheduledPage() {
                 ))}
                 {rules.data?.length === 0 && <li className="py-2 text-faint">{t('noRules')}</li>}
               </ul>
-            </section>
+            </Collapsible>
             <DetectedRecurring
               onAccept={(d) => {
                 setPrefill({ ...d, key: Date.now() });
+                setDraft((x) => ({
+                  ...x,
+                  startDate: d.nextDate ?? x.startDate,
+                  frequency: d.cadence ?? x.frequency,
+                }));
                 document.getElementById('add-scheduled')?.scrollIntoView({ block: 'start' });
               }}
             />
-            <form
-              key={prefill?.key ?? 0}
-              id="add-scheduled"
-              onSubmit={submit}
-              className={`${panelClass} space-y-3`}
-            >
-              <h2 className="font-semibold text-fg">{t('addScheduled')}</h2>
-              {prefill && <input type="hidden" name="payeeId" value={prefill.payeeId} />}
-              <Field
-                label={t('name')}
-                name="name"
-                required
-                maxLength={100}
-                defaultValue={prefill?.payeeName}
-              />
-              <label className="block text-sm font-medium">
-                {t('direction')}
-                <select name="direction" className={sel}>
-                  <option value="expense">{t('expense')}</option>
-                  <option value="income">{t('income')}</option>
-                </select>
-              </label>
-              <Field
-                label={t('amount')}
-                name="amount"
-                inputMode="decimal"
-                required
-                defaultValue={
-                  prefill
-                    ? formatMinor(prefill.amount, digits(prefill.currency)).replace(/,/g, '')
-                    : undefined
-                }
-              />
-              <label className="block text-sm font-medium">
-                {t('account')}
-                <select
-                  name="accountId"
-                  required
-                  className={sel}
-                  defaultValue={
-                    prefill
-                      ? (accounts.data ?? []).find(
-                          (a) =>
-                            a.currency === prefill.currency &&
-                            a.valuationMode === 'transactions' &&
-                            !a.isArchived,
-                        )?.id
-                      : undefined
-                  }
+            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_384px]">
+              <form
+                key={prefill?.key ?? 0}
+                id="add-scheduled"
+                onSubmit={submit}
+                onInput={(e) => {
+                  const f = new FormData(e.currentTarget);
+                  setDraft({
+                    amount: String(f.get('amount') ?? ''),
+                    accountId: String(f.get('accountId') ?? ''),
+                    frequency: String(f.get('frequency') ?? 'monthly'),
+                    startDate: String(f.get('startDate') ?? ''),
+                    weekend: String(f.get('weekendAdjustment') ?? 'none'),
+                    direction: String(f.get('direction') ?? 'expense'),
+                  });
+                }}
+                className={`${panelClass} space-y-3`}
+              >
+                <h2 className="font-semibold text-fg">{t('addScheduled')}</h2>
+                {prefill && <input type="hidden" name="payeeId" value={prefill.payeeId} />}
+                <TabList
+                  label={t('formSections')}
+                  active={formTab}
+                  onChange={setFormTab}
+                  tabs={[
+                    { id: 'basic', label: t('formTabBasic') },
+                    { id: 'advanced', label: t('formTabAdvanced') },
+                  ]}
                 >
-                  {(accounts.data ?? [])
-                    .filter((a) => a.valuationMode === 'transactions' && !a.isArchived)
-                    .map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name} ({a.currency})
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label className="block text-sm font-medium">
-                {t('repeats')}
-                <select
-                  name="frequency"
-                  defaultValue={prefill?.cadence ?? 'monthly'}
-                  className={sel}
-                >
-                  {['once', 'daily', 'weekly', 'monthly', 'yearly'].map((x) => (
-                    <option key={x} value={x}>
-                      {t(`freq_${x}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Field
-                label={t('firstDue')}
-                name="startDate"
-                type="date"
-                required
-                defaultValue={prefill?.nextDate ?? today()}
+                  {/* Both groups stay mounted so the form submits every field whichever tab is showing. */}
+                  <div hidden={formTab !== 'basic'} className="space-y-3 pt-3">
+                    <Field
+                      label={t('name')}
+                      name="name"
+                      required
+                      maxLength={100}
+                      defaultValue={prefill?.payeeName}
+                    />
+                    <label className="block text-sm font-medium">
+                      {t('direction')}
+                      <select name="direction" className={sel}>
+                        <option value="expense">{t('expense')}</option>
+                        <option value="income">{t('income')}</option>
+                      </select>
+                    </label>
+                    <Field
+                      label={t('amount')}
+                      name="amount"
+                      inputMode="decimal"
+                      required
+                      defaultValue={
+                        prefill
+                          ? formatMinor(prefill.amount, digits(prefill.currency)).replace(/,/g, '')
+                          : undefined
+                      }
+                    />
+                    <label className="block text-sm font-medium">
+                      {t('account')}
+                      <select
+                        name="accountId"
+                        required
+                        className={sel}
+                        defaultValue={
+                          prefill
+                            ? (accounts.data ?? []).find(
+                                (a) =>
+                                  a.currency === prefill.currency &&
+                                  a.valuationMode === 'transactions' &&
+                                  !a.isArchived,
+                              )?.id
+                            : undefined
+                        }
+                      >
+                        {(accounts.data ?? [])
+                          .filter((a) => a.valuationMode === 'transactions' && !a.isArchived)
+                          .map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.name} ({a.currency})
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    <label className="block text-sm font-medium">
+                      {t('repeats')}
+                      <select
+                        name="frequency"
+                        defaultValue={prefill?.cadence ?? 'monthly'}
+                        className={sel}
+                      >
+                        {['once', 'daily', 'weekly', 'monthly', 'yearly'].map((x) => (
+                          <option key={x} value={x}>
+                            {t(`freq_${x}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <Field
+                      label={t('firstDue')}
+                      name="startDate"
+                      type="date"
+                      required
+                      defaultValue={prefill?.nextDate ?? today()}
+                    />
+                  </div>
+                  <div hidden={formTab !== 'advanced'} className="space-y-3 pt-3">
+                    <label className="block text-sm font-medium">
+                      {t('onWeekend')}
+                      <select name="weekendAdjustment" className={sel}>
+                        <option value="none">{t('keepDate')}</option>
+                        <option value="previous_business_day">{t('prevBusiness')}</option>
+                        <option value="next_business_day">{t('nextBusiness')}</option>
+                      </select>
+                    </label>
+                    <label className="block text-sm font-medium">
+                      {t('repayPerson')}
+                      <select name="counterpartyId" className={sel} defaultValue="">
+                        <option value="">{t('noOne')}</option>
+                        {(people.data ?? []).map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" name="isEstimate" /> {t('isEstimate')}
+                    </label>
+                  </div>
+                </TabList>
+                <button className={buttonClass} disabled={create.isPending}>
+                  {t('add')}
+                </button>
+              </form>
+              <SchedSummary
+                draft={draft}
+                currency={sumAcc?.currency}
+                digits={digits(sumAcc?.currency ?? 'USD')}
               />
-              <label className="block text-sm font-medium">
-                {t('onWeekend')}
-                <select name="weekendAdjustment" className={sel}>
-                  <option value="none">{t('keepDate')}</option>
-                  <option value="previous_business_day">{t('prevBusiness')}</option>
-                  <option value="next_business_day">{t('nextBusiness')}</option>
-                </select>
-              </label>
-              <label className="block text-sm font-medium">
-                {t('repayPerson')}
-                <select name="counterpartyId" className={sel} defaultValue="">
-                  <option value="">{t('noOne')}</option>
-                  {(people.data ?? []).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="isEstimate" /> {t('isEstimate')}
-              </label>
-              <button className={buttonClass} disabled={create.isPending}>
-                {t('add')}
-              </button>
-            </form>
+            </div>
           </>
         }
       />

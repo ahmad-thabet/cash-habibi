@@ -1,3 +1,4 @@
+import { Collapsible } from './Collapsible';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +7,7 @@ import { today } from '../dates';
 import { formatMinor, parseMajor } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { HistoryManageTabs } from './Tabs';
+import { EmptyState, ErrorState, ListSkeleton } from './State';
 import { useAccounts, usePickerCurrencies, useDigits } from './data';
 
 const TYPES = [
@@ -70,7 +72,9 @@ export function AccountsPage() {
       <HistoryManageTabs
         history={
           accounts.isPending ? (
-            <p className="text-faint">{t('loadingEllipsis')}</p>
+            <ListSkeleton />
+          ) : accounts.isError ? (
+            <ErrorState error={accounts.error} onRetry={() => accounts.refetch()} />
           ) : (
             <>
               <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
@@ -84,12 +88,13 @@ export function AccountsPage() {
                     />
                   ))}
                 {(accounts.data ?? []).filter((a) => !a.isArchived).length === 0 && (
-                  <li className="p-4 text-faint">{t('noAccounts')}</li>
+                  <li>
+                    <EmptyState message={t('noAccounts')} />
+                  </li>
                 )}
               </ul>
               {(accounts.data ?? []).some((a) => a.isArchived) && (
-                <section>
-                  <h2 className="mb-1 font-semibold text-faint">{t('archivedAccounts')}</h2>
+                <Collapsible id="accounts.archived" title={t('archivedAccounts')}>
                   <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
                     {(accounts.data ?? [])
                       .filter((a) => a.isArchived)
@@ -101,7 +106,7 @@ export function AccountsPage() {
                         />
                       ))}
                   </ul>
-                </section>
+                </Collapsible>
               )}
             </>
           )

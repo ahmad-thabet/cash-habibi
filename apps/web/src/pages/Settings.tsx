@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage, type User } from '../api';
 import { denseInputClass, smallButtonClass } from './Field';
@@ -15,6 +15,8 @@ import {
 import { BackupsSettings } from './Backups';
 import { AccessTokensSettings } from './AccessTokens';
 import { SecuritySettings } from './Security';
+import { Collapsible } from './Collapsible';
+import { TabList } from './TabList';
 import { WebhooksSettings } from './Webhooks';
 import { SsoSettings } from './Sso';
 import { UsersSettings } from './Users';
@@ -79,8 +81,7 @@ function CurrencySettings() {
   const codes = selected.data?.codes ?? [];
   const addable = (all.data ?? []).filter((c) => !codes.includes(c.code));
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('settingsCurrencies')}</h2>
+    <Collapsible id="settings.settingsCurrencies" title={t('settingsCurrencies')}>
       <p className="text-sm text-faint">{t('settingsCurrenciesHelp')}</p>
       {codes.length === 0 ? (
         <p className="text-sm text-faint">{t('settingsCurrenciesAllShown')}</p>
@@ -127,7 +128,7 @@ function CurrencySettings() {
           {error}
         </p>
       )}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -147,8 +148,7 @@ function Providers() {
       api<{ updated: Record<string, string>; missing: string[] }>('POST', '/fx/refresh', {}),
   });
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('dataProviders')}</h2>
+    <Collapsible id="settings.dataProviders" title={t('dataProviders')}>
       <p className="text-sm text-faint">{t('providersHelp')}</p>
       {PROVIDERS.map((k) => (
         <label key={k} className="flex items-center gap-2 text-sm">
@@ -182,7 +182,7 @@ function Providers() {
           {msg(refresh.error)}
         </p>
       ) : null}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -223,8 +223,7 @@ function TwoFactor({ user }: { user: User & { totpEnabled?: boolean } }) {
     onError: (e) => setError(msg(e)),
   });
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('twoFactor')}</h2>
+    <Collapsible id="settings.twoFactor" title={t('twoFactor')}>
       {codes ? (
         <div>
           <p className="text-sm">{t('saveRecovery')}</p>
@@ -299,7 +298,7 @@ function TwoFactor({ user }: { user: User & { totpEnabled?: boolean } }) {
           {error}
         </p>
       ) : null}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -358,8 +357,7 @@ function Channels() {
     email: ['to'],
   };
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('reminders')}</h2>
+    <Collapsible id="settings.reminders" title={t('reminders')}>
       <p className="text-sm text-faint">{t('remindersHelp')}</p>
       <ul className="space-y-2">
         {(list.data ?? []).map((c) => (
@@ -410,7 +408,7 @@ function Channels() {
           {error}
         </p>
       ) : null}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -463,8 +461,7 @@ function PageThemes() {
     if (page === 'settings') applyTheme(effectiveTheme(getTheme(), '/settings'));
   };
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('pageThemes')}</h2>
+    <Collapsible id="settings.pageThemes" title={t('pageThemes')}>
       <p className="text-xs text-faint">{t('pageThemesNote')}</p>
       <ul className="divide-y divide-edge/30 text-sm">
         {THEME_PAGES.map(([page, labelKey]) => (
@@ -483,7 +480,7 @@ function PageThemes() {
           </li>
         ))}
       </ul>
-    </section>
+    </Collapsible>
   );
 }
 
@@ -517,8 +514,7 @@ function Categories() {
   );
 
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('settingsCategories')}</h2>
+    <Collapsible id="settings.settingsCategories" title={t('settingsCategories')}>
       {error ? (
         <p role="alert" className="text-sm text-red-400">
           {error}
@@ -634,7 +630,7 @@ function Categories() {
           </ul>
         </>
       ) : null}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -752,8 +748,7 @@ function ImportRulesSettings() {
   };
 
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('rulesTitle')}</h2>
+    <Collapsible id="settings.rulesTitle" title={t('rulesTitle')}>
       <p className="text-sm text-faint">{t('rulesHint')}</p>
       {error ? (
         <p role="alert" className="text-sm text-red-400">
@@ -977,7 +972,7 @@ function ImportRulesSettings() {
           </div>
         </div>
       ) : null}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -986,47 +981,114 @@ const SOURCE_URL = 'https://github.com/ahmad-thabet/personal-finance-tracker';
 function About() {
   const { t } = useTranslation();
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">{t('aboutTitle')}</h2>
+    <Collapsible id="settings.aboutTitle" title={t('aboutTitle')}>
       <p className="mt-1 text-sm text-sub">
         {t('aboutSource')}{' '}
         <a className="underline" href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
           {t('aboutSourceLink')}
         </a>
       </p>
-    </section>
+    </Collapsible>
   );
+}
+
+const TAB_KEY = 'ledger.settingsTab';
+const TAB_IDS = ['general', 'rules', 'notifications', 'security', 'data', 'advanced'] as const;
+type TabId = (typeof TAB_IDS)[number];
+const isTab = (v: string | null | undefined): v is TabId => TAB_IDS.includes(v as TabId);
+
+/** A deep link (#security) wins, then the tab last opened in this browser, then the first tab. */
+function initialTab(): TabId {
+  const hash = window.location.hash.slice(1);
+  if (isTab(hash)) return hash;
+  try {
+    const saved = localStorage.getItem(TAB_KEY);
+    if (isTab(saved)) return saved;
+  } catch {
+    /* storage blocked */
+  }
+  return 'general';
 }
 
 export function SettingsPage() {
   const { t } = useTranslation();
+  const [tab, setTab] = useState<TabId>(initialTab);
   const me = useQuery({
     queryKey: ['me'],
     queryFn: () => api<User & { totpEnabled?: boolean }>('GET', '/me'),
   });
+  const choose = (id: string) => {
+    if (!isTab(id)) return;
+    setTab(id);
+    window.history.replaceState(null, '', `#${id}`);
+    try {
+      localStorage.setItem(TAB_KEY, id);
+    } catch {
+      /* storage blocked: the tab still works */
+    }
+  };
+  const admin = me.data?.role === 'admin';
+  // Every panel stays mounted and only the active one is shown, so unsaved edits survive a tab switch.
+  const panel = (id: TabId, body: ReactNode) => (
+    <div hidden={tab !== id} className="space-y-4">
+      {body}
+    </div>
+  );
   return (
     <div className="space-y-4 p-4">
       <h1 className="text-2xl font-bold text-fg">{t('settingsTitle')}</h1>
-      <LanguagePicker />
-      <PageThemes />
-      <Categories />
-      <CurrencySettings />
-      <ImportRulesSettings />
-      {me.data ? <TwoFactor user={me.data} /> : null}
-      <SecuritySettings />
-      {me.data ? <SsoSettings user={me.data} /> : null}
-      <AccessTokensSettings />
-      <WebhooksSettings />
-      <Channels />
-      <Providers />
-      {me.data?.role === 'admin' ? (
-        <>
-          <UsersSettings meId={me.data.id} />
-          <BackupsSettings />
-          <RestoreSettings />
-        </>
-      ) : null}
-      <About />
+      <TabList
+        label={t('settingsTitle')}
+        active={tab}
+        onChange={choose}
+        tabs={TAB_IDS.map((id) => ({ id, label: t(`settingsTab_${id}`) }))}
+      >
+        {panel(
+          'general',
+          <>
+            <LanguagePicker />
+            <PageThemes />
+            <CurrencySettings />
+          </>,
+        )}
+        {panel(
+          'rules',
+          <>
+            <Categories />
+            <ImportRulesSettings />
+          </>,
+        )}
+        {panel('notifications', <Channels />)}
+        {panel(
+          'security',
+          <>
+            {me.data ? <TwoFactor user={me.data} /> : null}
+            <SecuritySettings />
+            {me.data ? <SsoSettings user={me.data} /> : null}
+            <AccessTokensSettings />
+          </>,
+        )}
+        {panel(
+          'data',
+          <>
+            <Providers />
+            {admin ? (
+              <>
+                <BackupsSettings />
+                <RestoreSettings />
+              </>
+            ) : null}
+          </>,
+        )}
+        {panel(
+          'advanced',
+          <>
+            <WebhooksSettings />
+            {admin && me.data ? <UsersSettings meId={me.data.id} /> : null}
+            <About />
+          </>,
+        )}
+      </TabList>
     </div>
   );
 }

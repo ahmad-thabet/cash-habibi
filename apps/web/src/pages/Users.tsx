@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ListSkeleton } from './State';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage } from '../api';
@@ -77,7 +78,7 @@ export function UsersSettings({ meId }: { meId: string }) {
           {error}
         </p>
       )}
-      {users.isPending && <p className="text-sm text-faint">{t('loadingEllipsis')}</p>}
+      {users.isPending && <ListSkeleton rows={2} />}
       <ul className="divide-y divide-edge/30 text-sm">
         {(users.data ?? []).map((u) => (
           <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2">

@@ -21,7 +21,7 @@ test.describe('import rule dry-run (#93)', () => {
       description: 'FAKEDRYRUN weekly shop',
     });
 
-    await page.goto('/settings');
+    await page.goto('/settings#rules');
     await expect(page.getByRole('heading', { name: 'Import rules' })).toBeVisible();
     const form = page.locator('form', { has: page.getByPlaceholder('Pattern') });
 

@@ -9,14 +9,16 @@ export function formatMinor(minor: string, digits: number): string {
   return `${neg ? '-' : ''}${grouped}${digits ? '.' + frac : ''}`;
 }
 
-/** "12.5" with 3 digits -> "12500". Returns null when the text is not a valid amount. */
+import { parseAmountInput, type AmountParse } from '@ledger/core/amount';
+
+export type { AmountParse };
+/** Full result with the reason, for inline messages: too many decimals, unclear separators, not a number. */
+export const parseAmount = parseAmountInput;
+
+/** "12.5" with 3 digits -> "12500". Returns null when the text is not a clear, valid amount (never rounds or guesses). */
 export function parseMajor(text: string, digits: number): string | null {
-  const m = /^(-)?(\d+)(?:\.(\d*))?$/.exec(text.trim().replace(/,/g, ''));
-  if (!m) return null;
-  const frac = m[3] ?? '';
-  if (frac.length > digits) return null;
-  const v = BigInt((m[2] ?? '0') + frac.padEnd(digits, '0'));
-  return `${m[1] && v !== 0n ? '-' : ''}${v.toString()}`;
+  const r = parseAmountInput(text, digits);
+  return r.ok ? r.minor : null;
 }
 
 /**

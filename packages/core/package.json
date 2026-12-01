@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./amount": {
+      "types": "./dist/amountInput.d.ts",
+      "default": "./dist/amountInput.js"
     }
   },
   "scripts": {
