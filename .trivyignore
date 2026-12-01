@@ -3,3 +3,7 @@
 # never started by the app at runtime, so the vulnerable code is not reachable. Revisit when esbuild is updated.
 CVE-2024-24790 exp:2027-03-01
 CVE-2025-68121 exp:2027-03-01
+# cross-spawn 7.0.6 comes from eslint (dev only). The CVE is a Windows-only command injection when spawning
+# batch files; the image is Linux and eslint never runs at runtime, so the vulnerable code is not reachable.
+# Revisit when eslint pulls cross-spawn >= 7.1.0.
+CVE-2026-137199 exp:2027-03-01
