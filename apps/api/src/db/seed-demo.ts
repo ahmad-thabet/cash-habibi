@@ -32,7 +32,10 @@ export async function seedDemo(
   /** 24 for the real demo; tests pass a small number to stay fast. */
   months = 24,
 ) {
-  const config = loadConfig(env);
+  // #313: the app requires the setup token for first-run setup; the seeder controls it so scripted
+  // demo installs keep working without reading the server log.
+  const setupToken = env.SETUP_TOKEN ?? 'seed-demo-setup-token';
+  const config = loadConfig({ ...env, SETUP_TOKEN: setupToken });
   const database = createDatabase(config.DATABASE_URL);
   try {
     await runMigrations(database.pool);
@@ -72,6 +75,7 @@ export async function seedDemo(
       displayName: 'Demo Owner',
       baseCurrency: 'USD',
       timezone: 'UTC',
+      setupToken,
     });
     const rand = rng(20240101);
     const between = (lo: number, hi: number) => Math.round(lo + rand() * (hi - lo));

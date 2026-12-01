@@ -60,4 +60,26 @@ test.describe('landing, language and phone journeys', () => {
     await expect(page.getByRole('link', { name: 'Settings' }).first()).toBeVisible();
     await context.close();
   });
+
+  test('Settings and Reports fit a 360px phone without sideways scrolling @mobile', async ({
+    user,
+    server,
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      baseURL: server.url,
+      storageState: await user.request.storageState(),
+      viewport: { width: 360, height: 740 },
+    });
+    const page = await context.newPage();
+    for (const path of ['/settings', '/reports']) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
+    }
+    await context.close();
+  });
 });

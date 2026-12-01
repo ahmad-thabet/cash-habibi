@@ -20,6 +20,9 @@ export interface TestEnv {
   close(): Promise<void>;
 }
 
+/** #313: every test env gets this setup token; the client below adds it to setup calls like the SPA would. */
+export const TEST_SETUP_TOKEN = 'test-setup-token-0000';
+
 /** A fresh, fully migrated and seeded database per test file, with the app on top of it. */
 export async function createTestEnv(overrides: Record<string, string> = {}): Promise<TestEnv> {
   const admin = new pg.Client({ connectionString: inject('adminDatabaseUrl') });
@@ -39,6 +42,7 @@ export async function createTestEnv(overrides: Record<string, string> = {}): Pro
     ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
     ATTACHMENTS_DIR: mkdtempSync(join(tmpdir(), 'ledger-att-')),
     LOGIN_RATE_LIMIT_MAX: '1000',
+    SETUP_TOKEN: TEST_SETUP_TOKEN,
     ...overrides,
   });
   const app = await buildApp({ config, database, logger: Boolean(process.env.TEST_LOG) });
@@ -71,7 +75,7 @@ export interface Client {
     method: string,
     url: string,
     body?: unknown,
-    opts?: { csrf?: boolean | string },
+    opts?: { csrf?: boolean | string; setupToken?: string | false },
   ): Promise<Awaited<ReturnType<FastifyInstance['inject']>>>;
 }
 
@@ -101,11 +105,23 @@ export function client(app: FastifyInstance): Client {
       if (opts.csrf !== false)
         headers['x-csrf-token'] = typeof opts.csrf === 'string' ? opts.csrf : await self.csrf();
       headers.cookie = header();
+      // #313: the SPA always sends the setup token the operator typed; tests type TEST_SETUP_TOKEN.
+      // Pass { setupToken: false } to send none, or { setupToken: 'x' } to send a specific one.
+      let payload = body;
+      if (
+        method === 'POST' &&
+        url.endsWith('/auth/setup') &&
+        typeof body === 'object' &&
+        body !== null &&
+        opts.setupToken !== false &&
+        !('setupToken' in body)
+      )
+        payload = { ...(body as object), setupToken: opts.setupToken ?? TEST_SETUP_TOKEN };
       const res = await app.inject({
         method: method as 'GET',
         url,
         headers,
-        ...(body !== undefined ? { payload: body as object } : {}),
+        ...(payload !== undefined ? { payload: payload as object } : {}),
       });
       absorb(res);
       return res;

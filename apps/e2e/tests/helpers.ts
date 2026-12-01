@@ -2,6 +2,8 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 export const EMAIL = 'owner@example.com';
 export const PASSWORD = 'correct horse battery';
+/** #313: must match SETUP_TOKEN in scripts/start-server.mjs. */
+export const SETUP_TOKEN = 'e2e-setup-token-0000';
 
 /** Today as YYYY-MM-DD in the app's timezone (Asia/Amman, set in playwright.config). */
 export function today(offsetDays = 0): string {

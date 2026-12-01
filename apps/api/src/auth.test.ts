@@ -85,6 +85,40 @@ describe('auth flow', () => {
     expect(bad.statusCode).toBe(422);
   });
 
+  it('refuses first-run setup without the setup token (#313)', async () => {
+    const res = await me.req('POST', '/api/v1/auth/setup', setupBody, { setupToken: false });
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toMatchObject({ status: 403, detail: 'Invalid setup token' });
+    const n = await env.database.pool.query(`select count(*)::int n from users`);
+    expect(n.rows[0].n).toBe(0);
+  });
+
+  it('refuses first-run setup with a wrong setup token (#313)', async () => {
+    const res = await me.req('POST', '/api/v1/auth/setup', setupBody, {
+      setupToken: 'wrong-token-000000',
+    });
+    expect(res.statusCode).toBe(403);
+    const n = await env.database.pool.query(`select count(*)::int n from users`);
+    expect(n.rows[0].n).toBe(0);
+  });
+
+  it('keeps setup closed when SETUP_TOKEN was never configured: a generated token still gates it (#313)', async () => {
+    // undefined removes the test-env default, so this install falls back to a boot-generated token.
+    const bare = await createTestEnv({ SETUP_TOKEN: undefined as unknown as string });
+    try {
+      const c = client(bare.app);
+      const noToken = await c.req('POST', '/api/v1/auth/setup', setupBody, { setupToken: false });
+      expect(noToken.statusCode).toBe(403);
+      // The harness default is not the generated token, so even a well-formed guess fails.
+      const guessed = await c.req('POST', '/api/v1/auth/setup', setupBody);
+      expect(guessed.statusCode).toBe(403);
+      const n = await bare.database.pool.query(`select count(*)::int n from users`);
+      expect(n.rows[0].n).toBe(0);
+    } finally {
+      await bare.close();
+    }
+  });
+
   it('sets up the first user, logs in, seeds categories, and never leaks the hash', async () => {
     const res = await me.req('POST', '/api/v1/auth/setup', setupBody);
     expect(res.statusCode).toBe(201);
