@@ -119,6 +119,36 @@ export interface SetupInput {
   timezone: string;
 }
 
+/** #313: the configured setup token, or a per-boot random one (logged at startup while no user exists). */
+let generatedSetupToken: string | undefined;
+
+export function expectedSetupToken(configured: string | undefined): string {
+  if (configured) return configured;
+  generatedSetupToken ??= randomBytes(24).toString('base64url');
+  return generatedSetupToken;
+}
+
+function setupTokenMatches(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * #313: first-run setup only proceeds with the setup token. Once a user exists this is a no-op, so the
+ * 409 from setupFirstUser stays the single answer a completed install gives, whatever token is sent.
+ */
+export async function requireSetupToken(
+  db: Db,
+  configured: string | undefined,
+  provided: string | undefined,
+): Promise<void> {
+  const existing = await db.select({ n: sql<number>`count(*)::int` }).from(users);
+  if ((existing[0]?.n ?? 0) > 0) return;
+  if (!provided || !setupTokenMatches(provided, expectedSetupToken(configured)))
+    throw new AuthError(403, 'Invalid setup token');
+}
+
 /** First user only. The advisory lock makes two concurrent setups safe: exactly one wins. */
 export async function setupFirstUser(db: Db, input: SetupInput): Promise<UserRow> {
   const passwordHash = await hashPassword(input.password);

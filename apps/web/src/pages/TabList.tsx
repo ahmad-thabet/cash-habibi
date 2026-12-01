@@ -46,7 +46,7 @@ export function TabList({
   };
   return (
     <>
-      <div role="tablist" aria-label={label} className="flex gap-1" onKeyDown={onKey}>
+      <div role="tablist" aria-label={label} className="flex max-w-full gap-1 overflow-x-auto" onKeyDown={onKey}>
         {tabs.map((x) => (
           <button
             key={x.id}
@@ -60,7 +60,7 @@ export function TabList({
             aria-controls={`${base}-panel`}
             tabIndex={active === x.id ? 0 : -1}
             onClick={() => onChange(x.id)}
-            className={`rounded-lg px-3 py-1.5 text-sm transition focus-visible:outline-2 focus-visible:outline-brand ${
+            className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm transition focus-visible:outline-2 focus-visible:outline-brand ${
               active === x.id ? 'bg-white/10 font-medium text-fg' : 'text-faint hover:text-fg'
             }`}
           >

@@ -19,6 +19,8 @@ import { fileURLToPath } from 'node:url';
  * Fake generated data only.
  */
 export const PASSWORD = 'correct horse battery';
+/** #313: must match SETUP_TOKEN in scripts/start-server.mjs. */
+export const SETUP_TOKEN = 'e2e-setup-token-0000';
 const PORT_BASE = 3200;
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -161,6 +163,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         displayName: 'Worker admin',
         baseCurrency: 'USD',
         timezone: 'Asia/Amman',
+        setupToken: SETUP_TOKEN,
       });
       await use({
         url,

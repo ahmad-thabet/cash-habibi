@@ -59,6 +59,13 @@ const schema = z
     TZ_DEFAULT: z.string().default('Asia/Amman'),
     LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().default(5),
     LOGIN_RATE_LIMIT_WINDOW: z.string().default('1 minute'),
+    // #313: first-run setup only succeeds with this token. When unset, a random one is generated at boot
+    // and printed to the log while no user exists, so a zero-config install is still protected.
+    // An empty value (compose passes SETUP_TOKEN= when unset) means unset.
+    SETUP_TOKEN: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.string().min(16).max(128).optional(),
+    ),
     // v1.9.0: generic OpenID Connect sign-in (#110). Off by default; nothing is reachable until an admin configures a provider.
     SSO_ENABLED: bool.default(false),
     // Break-glass (#110): true re-enables local password login even if an admin switched it off, without database access.

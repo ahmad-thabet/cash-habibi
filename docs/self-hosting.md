@@ -20,6 +20,10 @@ Copy `.env.example` to `.env`. The settings that matter:
 | `FX_REFRESH_INTERVAL_HOURS`, `PRICE_REFRESH_INTERVAL_HOURS` | How often each user's FX rates and investment prices refresh (default 24). `0` refreshes on every hourly tick.                                                                                                                                                                                                                                                                                           |
 | `STORAGE_DRIVER`, `S3_*`                                    | Attachments storage. Default `local` keeps files on the `ledger-attachments` volume. Set `s3` plus `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (and `S3_REGION`, `S3_FORCE_PATH_STYLE` when needed) for any S3-compatible service. Garage is available as `docker compose --profile s3 up -d`; swapping to MinIO, R2 or B2 is env-only. See [storage](operations/storage.md). |
 
+## First run
+
+Setup creates the owner account and works exactly once. It asks for a setup token so a stranger who finds the URL first cannot claim the install: set `SETUP_TOKEN` in `.env` to choose it, or leave it unset and read the random token the server prints to its log on first boot (`docker compose logs app`).
+
 ## HTTPS
 
 Put a reverse proxy (Caddy, nginx, Traefik) in front of port 3000 and set `APP_ORIGIN` and `SESSION_COOKIE_SECURE=true`. Do not expose the Postgres port. Examples and checks: [reverse proxy](operations/reverse-proxy.md). What is and is not protected: [threat model](operations/threat-model.md).
