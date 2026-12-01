@@ -1,4 +1,4 @@
-import { addDays, todayIn, weekday } from '@ledger/core';
+import { addDays, todayIn, weekday } from '@cash-habibi/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runGeneration } from './services/scheduled.js';
 import { client, createTestEnv, type TestEnv } from './test/helpers.js';

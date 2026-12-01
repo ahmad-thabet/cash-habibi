@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { addDays } from '@ledger/core';
+import { addDays } from '@cash-habibi/core';
 import { clock, freezeClock, resetClock, todayIn } from './clock.js';
 import { providers } from './services/prices.js';
 import { runReminders, senders, type Message } from './services/notifications.js';

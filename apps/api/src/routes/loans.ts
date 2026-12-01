@@ -12,7 +12,7 @@ import {
   payoffPlan,
   whatIf,
   type Debt,
-} from '@ledger/core';
+} from '@cash-habibi/core';
 import { todayIn } from '../clock.js';
 import { dateStr, idParam, positiveMinorStr, sessionSecurity } from '../common.js';
 import type { Database } from '../db/client.js';

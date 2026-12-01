@@ -11,9 +11,9 @@ COPY apps/web/package.json apps/web/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
 COPY packages packages
 COPY apps apps
-RUN pnpm --filter @ledger/core build && pnpm --filter @ledger/api build && pnpm --filter @ledger/web build
+RUN pnpm --filter @cash-habibi/core build && pnpm --filter @cash-habibi/api build && pnpm --filter @cash-habibi/web build
 # Keep production dependencies of the API only; the web app is already built to static files.
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile --prod --filter @ledger/api...
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile --prod --filter @cash-habibi/api...
 
 FROM node:26-alpine
 ENV NODE_ENV=production PORT=3000

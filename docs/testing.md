@@ -4,14 +4,14 @@ Every test builds fake data the same way, controls time, and never reaches the i
 come from small fixed lists, tickers are `DEMOA`/`DEMOB`/`FAKE*`, account numbers come from the reserved fake range
 `9990000001`-`9990000099`. Never use real sheet data or real tickers.
 
-## Core: seeded factories (`@ledger/core/testkit`)
+## Core: seeded factories (`@cash-habibi/core/testkit`)
 
 `rng(seed)` is deterministic: the same seed gives the same output. `EDGE` lists the cases every money and text path
 should survive (zero, two and three decimal currencies, amounts past 2^53 minor units, Arabic and RTL names, long
 strings, emoji, leap days, month ends, year boundaries, DST changes, weekend shifting).
 
 ```ts
-import { rng, fakeAccount, fakeTransaction, EDGE } from '@ledger/core/testkit';
+import { rng, fakeAccount, fakeTransaction, EDGE } from '@cash-habibi/core/testkit';
 
 const r = rng(42);
 const account = fakeAccount(r);
@@ -65,9 +65,9 @@ formats are fixtures for future parsers.
 | 3    | full e2e, image build, compose smoke                                                                                                            | every push and PR, after tier 2 | yes on release branches  |
 | 4    | everything, every night, with a summary                                                                                                         | nightly (`nightly.yml`)         | no, notifies maintainers |
 
-Local commands: tier 1 `pnpm lint && pnpm typecheck && pnpm --filter @ledger/core test && pnpm --filter @ledger/web test`;
-tier 2 `pnpm --filter @ledger/api test` then the smoke specs with `pnpm --filter @ledger/e2e exec playwright test tests/00-happy-path.spec.ts tests/68-same-origin.spec.ts tests/70-axe.spec.ts`;
-tier 3 `pnpm --filter @ledger/e2e exec playwright test`.
+Local commands: tier 1 `pnpm lint && pnpm typecheck && pnpm --filter @cash-habibi/core test && pnpm --filter @cash-habibi/web test`;
+tier 2 `pnpm --filter @cash-habibi/api test` then the smoke specs with `pnpm --filter @cash-habibi/e2e exec playwright test tests/00-happy-path.spec.ts tests/68-same-origin.spec.ts tests/70-axe.spec.ts`;
+tier 3 `pnpm --filter @cash-habibi/e2e exec playwright test`.
 
 Reading a failure: open the run, then the job summary. It lists failed tests first, then flaky ones, with the
 slowest tests and coverage. Failing e2e jobs keep traces, videos and screenshots as artifacts (7 days).
@@ -88,7 +88,7 @@ A diff-coverage gate (proposed 90 percent core, 80 percent API) comes after the 
 
 Property tests (`packages/core/src/properties.test.ts`) use a fixed seed and 200 runs per property on every PR;
 the nightly run sets `PROPERTY_RUNS=5000`. A failing run prints its seed and counterexample: copy that case into a
-plain test as a regression. `pnpm --filter @ledger/core mutation` runs mutation testing on the money modules (about a
+plain test as a regression. `pnpm --filter @cash-habibi/core mutation` runs mutation testing on the money modules (about a
 minute per file). The nightly run reports the score in its summary; it never blocks. Baseline: `money.ts` 70 percent
 on the first run. Core money paths may not use `parseFloat`, `toFixed` or `Math.round/floor/ceil/trunc` (lint rule);
 the few modules with a documented reason are listed in `eslint.config.mjs`.
@@ -142,7 +142,7 @@ Journeys do not retry yet: raise `retries` to 1 once CI shows they are stable.
 
 - **Conventional commits:** `scripts/release-lint.mjs` checks the PR title, and the commit subjects on feature PRs, because `release-on-main.yml` computes the version from them (`!:` or `BREAKING CHANGE` is major, `feat:` is minor, anything else is a patch). On a release PR to `main` old subjects only warn.
 - **CHANGELOG:** a release PR to `main` must have a `## vX.Y.Z` section for the version the workflow will compute.
-- **OpenAPI diff:** `apps/api/src/test/openapi.snapshot.json` is the checked-in API document (update with `UPDATE_OPENAPI_SNAPSHOT=1 pnpm --filter @ledger/api test openapi`). A release PR diffs it against the snapshot in the previous tag with `scripts/openapi-diff.mjs`: a removed endpoint or response field, a type change or a new required request field fails unless a commit carries the breaking-change marker. The first release after this lands has no earlier snapshot and skips the diff.
+- **OpenAPI diff:** `apps/api/src/test/openapi.snapshot.json` is the checked-in API document (update with `UPDATE_OPENAPI_SNAPSHOT=1 pnpm --filter @cash-habibi/api test openapi`). A release PR diffs it against the snapshot in the previous tag with `scripts/openapi-diff.mjs`: a removed endpoint or response field, a type change or a new required request field fails unless a commit carries the breaking-change marker. The first release after this lands has no earlier snapshot and skips the diff.
 
 ### Supply chain (`.github/workflows/supply-chain.yml`)
 
@@ -154,4 +154,4 @@ Journeys do not retry yet: raise `retries` to 1 once CI shows they are stable.
 
 ### Release verification (`.github/workflows/release-verify.yml`)
 
-On a PR to `main`: the release image is built and checked (`scripts/image-check.sh`), then the `@smoke` journeys and the backup journey run against containers of that image (`E2E_IMAGE=ledger:release`, see `apps/e2e/scripts/start-server.mjs`). The upgrade test replaces the previous release, built from source, with this commit on seeded data. `compose-smoke` in `ci.yml` boots the image with Postgres, waits on `/readyz` and runs the backup and restore drill. No image is published, so there is no post-release image pull; `release-on-main.yml` verifies the live deploy instead (`/healthz`, `/readyz`, docs).
+On a PR to `main`: the release image is built and checked (`scripts/image-check.sh`), then the `@smoke` journeys and the backup journey run against containers of that image (`E2E_IMAGE=cash-habibi:release`, see `apps/e2e/scripts/start-server.mjs`). The upgrade test replaces the previous release, built from source, with this commit on seeded data. `compose-smoke` in `ci.yml` boots the image with Postgres, waits on `/readyz` and runs the backup and restore drill. No image is published, so there is no post-release image pull; `release-on-main.yml` verifies the live deploy instead (`/healthz`, `/readyz`, docs).

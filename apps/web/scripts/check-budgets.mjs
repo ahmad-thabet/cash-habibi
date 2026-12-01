@@ -1,6 +1,6 @@
 /* global console, process */
 // Per-route JavaScript budgets: fails when a gzip size in dist/ goes over scripts/budgets.json.
-// Run after `pnpm build`: `pnpm --filter @ledger/web budgets`. Prints the current sizes so the baseline is easy to refresh.
+// Run after `pnpm build`: `pnpm --filter @cash-habibi/web budgets`. Prints the current sizes so the baseline is easy to refresh.
 import { readFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join, dirname } from 'node:path';

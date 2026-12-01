@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { parseReceiptText, type Field } from '@ledger/core';
+import { parseReceiptText, type Field } from '@cash-habibi/core';
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { sessionSecurity } from '../common.js';

@@ -35,8 +35,8 @@ jobs:
       - run: node scripts/check-migrations.mjs
       - run: pnpm db:check
       # Unit tests for core and web, which includes the English/Arabic key and placeholder parity check.
-      - run: pnpm --filter @ledger/core test:ci
-      - run: pnpm --filter @ledger/web test:ci
+      - run: pnpm --filter @cash-habibi/core test:ci
+      - run: pnpm --filter @cash-habibi/web test:ci
       - if: always()
         run: node scripts/ci-summary.mjs >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -71,8 +71,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ledger/core build
-      - run: pnpm --filter @ledger/api test:ci
+      - run: pnpm --filter @cash-habibi/core build
+      - run: pnpm --filter @cash-habibi/api test:ci
       # A PR that touches migrations also runs the upgrade test (previous tag built from source). The schema
       # snapshot and down-migration tests are part of the API suite above and run on every PR.
       - name: Upgrade test when migrations changed
@@ -127,12 +127,12 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm --filter @ledger/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @cash-habibi/e2e exec playwright install --with-deps chromium
         if: steps.pw.outputs.cache-hit != 'true'
-      - run: pnpm --filter @ledger/e2e exec playwright install-deps chromium
+      - run: pnpm --filter @cash-habibi/e2e exec playwright install-deps chromium
         if: steps.pw.outputs.cache-hit == 'true'
       # Smoke: sign-up to dashboard, then the same-origin and accessibility gates.
-      - run: pnpm --filter @ledger/e2e exec playwright test --grep-invert @quarantine tests/00-happy-path.spec.ts tests/68-same-origin.spec.ts tests/70-axe.spec.ts
+      - run: pnpm --filter @cash-habibi/e2e exec playwright test --grep-invert @quarantine tests/00-happy-path.spec.ts tests/68-same-origin.spec.ts tests/70-axe.spec.ts
       - if: always()
         run: node scripts/ci-summary.mjs >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -176,10 +176,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm --filter @ledger/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @cash-habibi/e2e exec playwright install --with-deps chromium
       # The smoke set: sign-in, accounts, transactions, import and the signed-out pages. Each worker has its own
       # server and database, so the set can be sharded.
-      - run: pnpm --filter @ledger/e2e exec playwright test --grep @smoke --grep-invert @quarantine --shard ${{ matrix.shard }}
+      - run: pnpm --filter @cash-habibi/e2e exec playwright test --grep @smoke --grep-invert @quarantine --shard ${{ matrix.shard }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -220,12 +220,12 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm --filter @ledger/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @cash-habibi/e2e exec playwright install --with-deps chromium
         if: steps.pw.outputs.cache-hit != 'true'
-      - run: pnpm --filter @ledger/e2e exec playwright install-deps chromium
+      - run: pnpm --filter @cash-habibi/e2e exec playwright install-deps chromium
         if: steps.pw.outputs.cache-hit == 'true'
       # Retries stay at 0 for e2e: one shared database per run makes a retry see the failed attempt's data.
-      - run: pnpm --filter @ledger/e2e exec playwright test --grep-invert @quarantine
+      - run: pnpm --filter @cash-habibi/e2e exec playwright test --grep-invert @quarantine
       - if: always()
         run: node scripts/ci-summary.mjs >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -265,9 +265,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm --filter @ledger/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @cash-habibi/e2e exec playwright install --with-deps chromium
       # Exits 0 when nothing is quarantined.
-      - run: pnpm --filter @ledger/e2e exec playwright test --grep @quarantine --pass-with-no-tests
+      - run: pnpm --filter @cash-habibi/e2e exec playwright test --grep @quarantine --pass-with-no-tests
   image:
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: ubuntu-latest
@@ -280,7 +280,7 @@ jobs:
           context: .
           file: docker/Dockerfile
           push: false
-          tags: ledger:ci
+          tags: cash-habibi:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
   compose-smoke:

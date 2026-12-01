@@ -1,4 +1,4 @@
-import { DEFAULT_PEGS, ISO_4217, parseRate } from '@ledger/core';
+import { DEFAULT_PEGS, ISO_4217, parseRate } from '@cash-habibi/core';
 import { v7 as uuidv7 } from 'uuid';
 import type { Db } from './client.js';
 import { categories, currencies, fxRates } from './schema.js';

@@ -63,7 +63,7 @@ pnpm install
 pnpm lint && pnpm typecheck
 pnpm test        # API tests need Postgres 16: set TEST_DATABASE_URL
 pnpm db:check    # schema and migrations in sync
-pnpm --filter @ledger/e2e exec playwright test   # full e2e suite
+pnpm --filter @cash-habibi/e2e exec playwright test   # full e2e suite
 ```
 
 TypeScript everywhere: Fastify 5 + Drizzle + Postgres 16 on the API, React 19 + TanStack + Tailwind 4 on the web, shared money/date logic in `packages/core`. Want to see it with data? On an empty instance run `pnpm seed:demo` for a demo owner and two years of fake data. See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

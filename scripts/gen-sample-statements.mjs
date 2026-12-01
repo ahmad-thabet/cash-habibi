@@ -1,6 +1,6 @@
 // Generates the synthetic sample statements in samples/statements (#135): CSV, OFX, QIF and CAMT.053.
 // Fully fake and deterministic: a fixed seed, the DEMO payee names below, and account numbers from the reserved
-// fake range 9990000001-9990000099 (never a real account). Build core first (pnpm --filter @ledger/core build).
+// fake range 9990000001-9990000099 (never a real account). Build core first (pnpm --filter @cash-habibi/core build).
 //   node scripts/gen-sample-statements.mjs          write the files
 //   node scripts/gen-sample-statements.mjs --check  fail if the committed files differ from a fresh run
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

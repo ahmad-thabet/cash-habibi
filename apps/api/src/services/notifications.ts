@@ -1,7 +1,7 @@
 import { emitWebhook } from './webhooks.js';
 import { and, asc, eq, inArray, lte, gte } from 'drizzle-orm';
 import { createTransport } from 'nodemailer';
-import { addDays } from '@ledger/core';
+import { addDays } from '@cash-habibi/core';
 import { todayIn } from '../clock.js';
 import type { Db } from '../db/client.js';
 import {

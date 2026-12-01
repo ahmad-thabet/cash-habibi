@@ -1,5 +1,5 @@
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
-import { parseQty } from '@ledger/core';
+import { parseQty } from '@cash-habibi/core';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import { instruments, prices } from '../db/schema.js';
