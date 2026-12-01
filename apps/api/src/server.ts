@@ -1,8 +1,11 @@
+import { sql } from 'drizzle-orm';
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createDatabase } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
 import { seedReferenceData } from './db/seed.js';
+import { users } from './db/schema.js';
+import { expectedSetupToken } from './services/auth.js';
 import { runSnapshots } from './services/reports.js';
 import { runReminders } from './services/notifications.js';
 import { runBudgetAlerts } from './services/budgetAlerts.js';
@@ -17,6 +20,18 @@ export async function start(): Promise<void> {
   await runMigrations(database.pool);
   await seedReferenceData(database.db);
   const app = await buildApp({ config, database, logger: true });
+  // #313: while no user exists, first-run setup is gated on the setup token - the operator needs to see it.
+  const [{ n: userCount } = { n: 0 }] = await database.db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(users);
+  if (userCount === 0) {
+    if (config.SETUP_TOKEN)
+      app.log.info('no users yet: first-run setup requires the SETUP_TOKEN environment variable');
+    else
+      app.log.warn(
+        `no users yet: first-run setup requires this generated setup token: ${expectedSetupToken(undefined)} (set SETUP_TOKEN to choose your own)`,
+      );
+  }
   // Occurrence generation is idempotent, so it runs at boot and then hourly; the date that matters is
   // "today in the user's timezone", which a once-a-day UTC schedule would get wrong near midnight.
   const generate = () =>

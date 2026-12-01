@@ -17,6 +17,7 @@ import { AccessTokensSettings } from './AccessTokens';
 import { SecuritySettings } from './Security';
 import { Collapsible } from './Collapsible';
 import { TabList } from './TabList';
+import { APP_VERSION } from '../version';
 import { WebhooksSettings } from './Webhooks';
 import { SsoSettings } from './Sso';
 import { UsersSettings } from './Users';
@@ -982,6 +983,9 @@ function About() {
   const { t } = useTranslation();
   return (
     <Collapsible id="settings.aboutTitle" title={t('aboutTitle')}>
+      <p className="mt-1 text-sm text-sub">
+        {t('aboutVersion')}: <span dir="ltr">{APP_VERSION}</span>
+      </p>
       <p className="mt-1 text-sm text-sub">
         {t('aboutSource')}{' '}
         <a className="underline" href={SOURCE_URL} target="_blank" rel="noopener noreferrer">

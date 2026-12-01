@@ -13,6 +13,7 @@ export function SetupPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [setupToken, setSetupToken] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [baseCurrency, setBaseCurrency] = useState('JOD');
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Amman';
@@ -23,6 +24,7 @@ export function SetupPage() {
         password,
         baseCurrency,
         timezone,
+        setupToken,
         ...(displayName ? { displayName } : {}),
       }),
     onSuccess: async (user) => {
@@ -80,6 +82,15 @@ export function SetupPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <Field
+            label={t('setupToken')}
+            type="password"
+            autoComplete="off"
+            required
+            hint={t('setupTokenHint')}
+            value={setupToken}
+            onChange={(e) => setSetupToken(e.target.value)}
+          />
           <label className="block text-sm font-medium text-sub">
             {t('baseCurrency')}
             <select
@@ -99,7 +110,9 @@ export function SetupPage() {
             <p role="alert" className="text-sm text-crit">
               {setup.error instanceof ApiError && setup.error.status === 409
                 ? t('errorSetupDone')
-                : t('errorGeneric')}
+                : setup.error instanceof ApiError && setup.error.status === 403
+                  ? t('errorSetupToken')
+                  : t('errorGeneric')}
             </p>
           ) : null}
           <button className={buttonClass} disabled={setup.isPending}>

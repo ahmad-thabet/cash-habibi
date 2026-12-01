@@ -40,7 +40,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Open <http://localhost:3000>, tap **"First time here? Set up Cash-habibi"** and create the owner account. Interactive API docs live at `/api/docs`.
+Open <http://localhost:3000>, tap **"First time here? Set up Cash-habibi"** and create the owner account. Setup asks for the setup token: with no `SETUP_TOKEN` in `.env` it is a random value printed to the server log on first boot (`docker compose logs app`); set `SETUP_TOKEN` yourself to choose it. Interactive API docs live at `/api/docs`.
 
 > [!IMPORTANT]
 > Save your `ENCRYPTION_KEY` somewhere safe. Backups and the values encrypted at rest can only be restored with the same key.
