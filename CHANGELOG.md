@@ -7,6 +7,7 @@ section matching the new tag into the GitHub release notes.
 - First-run setup now asks for a setup token, so an empty install cannot be claimed by whoever reaches the URL first: set `SETUP_TOKEN`, or read the random token the server prints to its log while no user exists (#313).
 - Fix the offline cache keeping the old project name: the service worker cache is renamed and versioned, and the old one is deleted on update (#319).
 - Fix the Settings page overflowing a phone screen: the tab row now scrolls sideways inside its own box instead of widening the page (#317).
+- Reports page on phones: the title and date range no longer wrap awkwardly, decorative bars and headless tables in the stacked card layout no longer show empty labels or spill out of their card (#320).
 
 ## v1.14.0
 - README screenshots regenerated from demo data: dashboard, reports and Settings in English and Arabic, with a checked-in capture script (#147).
