@@ -1017,6 +1017,8 @@ const ar = {
   formTabAdvanced: 'متقدم',
   tagsLabel: 'الوسوم',
   importStatRows: 'الصفوف',
+  stmtClosingMatch: 'رصيد إغلاق كشف الحساب {{amount}} يطابق رصيد الحساب بعد هذا الاستيراد.',
+  stmtClosingMismatch: 'رصيد إغلاق كشف الحساب {{amount}} لا يطابق الرصيد بعد هذا الاستيراد ({{expected}}).',
   importStatNew: 'جديد',
   importStatDup: 'مكرر',
   importStatErr: 'أخطاء',
