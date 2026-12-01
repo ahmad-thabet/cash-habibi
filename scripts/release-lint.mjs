@@ -29,7 +29,6 @@ if (process.argv[1]?.endsWith('release-lint.mjs')) {
   const subjects = git('log', `${base}..HEAD`, '--no-merges', '--pretty=%s')
     .split('\n')
     .filter(Boolean);
-  const bodies = git('log', `${base}..HEAD`, '--pretty=%b');
   const enforce = process.env.LINT_COMMITS === '1';
   const warnings = [];
   for (const s of subjects)
@@ -38,7 +37,14 @@ if (process.argv[1]?.endsWith('release-lint.mjs')) {
   if (title && !CONVENTIONAL.test(title))
     problems.push(`PR title is not a conventional commit: "${title}"`);
   const last = git('tag', '-l', 'v*', '--sort=-v:refname').split('\n')[0] || 'v0.0.0';
-  const next = nextVersion(last, subjects, bodies);
+  // The release workflow computes the next version from every commit since the last tag on the
+  // merged result, not only this PR's delta: after a held release, main already carries the
+  // feature commits and the re-release PR is fix-only, which would wrongly compute a patch bump.
+  const versionSubjects = git('log', `${last}..HEAD`, '--no-merges', '--pretty=%s')
+    .split('\n')
+    .filter(Boolean);
+  const versionBodies = git('log', `${last}..HEAD`, '--pretty=%b');
+  const next = nextVersion(last, versionSubjects, versionBodies);
   console.log(
     `Last tag ${last}; the release workflow will compute ${next.version} (${next.bump} bump).`,
   );

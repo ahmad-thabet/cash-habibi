@@ -62,6 +62,23 @@ describe('concurrent requests', () => {
     ).toBe(1);
   });
 
+  it('stress: repeated concurrent creations never answer 5xx (#297)', async () => {
+    // Widens the race window: the loser's insert must hit the unique index and map to 409.
+    for (let round = 0; round < 8; round++) {
+      const name = `Fake race account ${round}`;
+      const body = {
+        name,
+        type: 'checking',
+        currency: 'USD',
+        openingBalance: '0',
+        openingDate: '2026-01-01',
+      };
+      const res = await Promise.all(Array.from({ length: 5 }, () => post(`${API}/accounts`, body)));
+      expect(res.map((r) => r.statusCode).sort()).toEqual([201, 409, 409, 409, 409]);
+      expect(await count(`select count(*)::int n from accounts where name = '${name}'`)).toBe(1);
+    }
+  });
+
   it('five concurrent commits of one import batch import the rows once', async () => {
     const acc = (
       await post(`${API}/accounts`, {
