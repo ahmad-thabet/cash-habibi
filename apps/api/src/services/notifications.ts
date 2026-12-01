@@ -1,7 +1,8 @@
 import { emitWebhook } from './webhooks.js';
 import { and, asc, eq, inArray, lte, gte } from 'drizzle-orm';
 import { createTransport } from 'nodemailer';
-import { addDays, todayIn } from '@ledger/core';
+import { addDays } from '@ledger/core';
+import { todayIn } from '../clock.js';
 import type { Db } from '../db/client.js';
 import {
   notificationChannels,
@@ -12,6 +13,7 @@ import {
 } from '../db/schema.js';
 import { HttpError } from '../problem.js';
 import { userCrypto } from './crypto.js';
+import { clock } from '../clock.js';
 
 export type ChannelType = 'webhook' | 'ntfy' | 'email';
 export interface Message {
@@ -113,7 +115,7 @@ export async function getChannel(db: Db, userId: string, id: string) {
  * Sends "before" and "due" reminders for pending occurrences. A reminder is logged only after at least one
  * channel accepted it, so a failed delivery is retried on the next hourly run.
  */
-export async function runReminders(db: Db, now: Date = new Date()): Promise<{ sent: number }> {
+export async function runReminders(db: Db, now: Date = clock.now()): Promise<{ sent: number }> {
   let sent = 0;
   const channels = await db
     .select()

@@ -5,6 +5,7 @@ import type { Db } from '../db/client.js';
 import { accessTokens, users } from '../db/schema.js';
 import { HttpError } from '../problem.js';
 import { sha256Hex, type UserRow } from './auth.js';
+import { clock } from '../clock.js';
 
 /** Recognizable prefix so secret scanners can find a leaked token. */
 export const TOKEN_PREFIX = 'ldg_pat_';
@@ -29,7 +30,7 @@ export async function createToken(
 ) {
   const token = `${TOKEN_PREFIX}${randomBytes(32).toString('base64url')}`;
   const expiresAt = input.expiresInDays
-    ? new Date(Date.now() + input.expiresInDays * 86_400_000).toISOString()
+    ? new Date(clock.ms() + input.expiresInDays * 86_400_000).toISOString()
     : null;
   const [row] = await db
     .insert(accessTokens)

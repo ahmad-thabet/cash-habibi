@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { todayIn } from '@ledger/core';
+import { todayIn } from '../clock.js';
 import { currencyCode, dateStr, idParam, minorStr, sessionSecurity } from '../common.js';
 import type { Database } from '../db/client.js';
 import { accounts, valuations } from '../db/schema.js';

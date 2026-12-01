@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull, min, ne, sql } from 'drizzle-orm';
-import { DEFAULT_PEGS, parseRate, todayIn } from '@ledger/core';
+import { DEFAULT_PEGS, parseRate } from '@ledger/core';
+import { todayIn } from '../clock.js';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import {

@@ -14,6 +14,7 @@ import {
 import { HttpError } from '../problem.js';
 import { accountBalance, getAccount } from './accounts.js';
 import { decodeCursor, encodeCursor } from './transactions.js';
+import { clock } from '../clock.js';
 
 export interface ShareInput {
   email: string;
@@ -60,7 +61,7 @@ export async function grantShare(db: Db, ownerId: string, accountId: string, i: 
     .where(and(eq(users.email, i.email.toLowerCase()), eq(users.isActive, true)));
   if (!g) throw new HttpError(404, 'No active user with that email on this server');
   if (g.id === ownerId) throw new HttpError(422, 'You already own this account');
-  if (i.expiresOn && i.expiresOn < new Date().toISOString().slice(0, 10))
+  if (i.expiresOn && i.expiresOn < clock.now().toISOString().slice(0, 10))
     throw new HttpError(422, 'The expiry date is in the past');
   const [dup] = await db
     .select({ id: accountShares.id })
@@ -131,7 +132,7 @@ export async function listSharedWithMe(db: Db, viewerId: string) {
     .innerJoin(users, eq(users.id, accountShares.granteeId))
     .where(inForce(viewerId))
     .orderBy(accounts.name);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = clock.now().toISOString().slice(0, 10);
   const out = [];
   for (const r of rows) {
     const bal = await accountBalance(db, r.account, today);

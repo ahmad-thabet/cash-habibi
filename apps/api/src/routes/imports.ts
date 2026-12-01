@@ -11,7 +11,8 @@ import { importBatches, importProfiles } from '../db/schema.js';
 import { userCrypto } from '../services/crypto.js';
 import { requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
-import { ledgerTemplateCsv, peopleTemplateCsv, sampleLedgerCsv, todayIn } from '@ledger/core';
+import { ledgerTemplateCsv, peopleTemplateCsv, sampleLedgerCsv } from '@ledger/core';
+import { todayIn } from '../clock.js';
 import { CSV_RESOURCE_NAMES, exportCsv, exportJson } from '../services/export.js';
 import {
   batchDto,

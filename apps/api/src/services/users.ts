@@ -5,6 +5,7 @@ import { seedDefaultCategories } from '../db/seed.js';
 import { adminActions, currencies, sessions, userInvites, users } from '../db/schema.js';
 import { HttpError } from '../problem.js';
 import { hashPassword, newToken, sha256Hex, type UserRow } from './auth.js';
+import { clock } from '../clock.js';
 
 export type Role = 'admin' | 'member';
 export const INVITE_DEFAULT_DAYS = 7;
@@ -36,7 +37,7 @@ export async function createInvite(
   const [exists] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
   if (exists) throw new HttpError(409, 'A user with this email already exists');
   const token = newToken();
-  const expiresAt = new Date(Date.now() + input.expiresInDays * 86400000).toISOString();
+  const expiresAt = new Date(clock.ms() + input.expiresInDays * 86400000).toISOString();
   await db.transaction(async (tx) => {
     await tx.insert(userInvites).values({
       id: uuidv7(),

@@ -1,0 +1,51 @@
+name: Release checks
+# #140: commit and PR title lint (they drive the automatic version), CHANGELOG section for the computed version,
+# and the OpenAPI breaking-change diff against the previous release. Nothing here tags, merges or publishes.
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: release-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint-and-openapi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node --test scripts/openapi-diff.test.mjs
+      - name: Conventional commits, version and CHANGELOG
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE: origin/${{ github.base_ref }}
+          IS_RELEASE: ${{ github.base_ref == 'main' }}
+          BREAKING_FILE: ${{ runner.temp }}/breaking
+        run: |
+          set -euo pipefail
+          # Feature PRs enforce commit subjects; a release PR to main only warns (older commits predate the rule)
+          # and the CHANGELOG section for the computed version is required.
+          if [ "$IS_RELEASE" = true ]; then
+            node scripts/release-lint.mjs "$BASE" "$PR_TITLE"
+          else
+            LINT_COMMITS=1 SKIP_CHANGELOG=1 node scripts/release-lint.mjs "$BASE" "$PR_TITLE"
+          fi
+      - name: OpenAPI diff against the previous release
+        if: github.base_ref == 'main'
+        env:
+          BREAKING_FILE: ${{ runner.temp }}/breaking
+        run: |
+          set -euo pipefail
+          last=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          snap=apps/api/src/test/openapi.snapshot.json
+          if ! git show "$last:$snap" > "$RUNNER_TEMP/old-openapi.json" 2>/dev/null; then
+            echo "No OpenAPI snapshot in $last (first release with the check): nothing to compare."
+            exit 0
+          fi
+          if [ "$(cat "$BREAKING_FILE")" = 1 ]; then export BREAKING_OK=1; fi
+          node scripts/openapi-diff.mjs "$RUNNER_TEMP/old-openapi.json" "$snap" | tee -a "$GITHUB_STEP_SUMMARY"

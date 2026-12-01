@@ -7,6 +7,7 @@ import type { Db } from '../db/client.js';
 import { webhookDeliveries, webhooks } from '../db/schema.js';
 import { HttpError } from '../problem.js';
 import { userCrypto } from './crypto.js';
+import { clock } from '../clock.js';
 
 /** Event types a webhook can subscribe to (#112). Payloads are versioned JSON with integer minor units. */
 export const WEBHOOK_EVENTS = [
@@ -205,7 +206,7 @@ async function deliverOne(
     attempts++;
     try {
       await assertSafeUrl(w.url);
-      const ts = String(Math.floor(Date.now() / 1000));
+      const ts = String(Math.floor(clock.ms() / 1000));
       status = await delivery.send(
         w.url,
         {
