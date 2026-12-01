@@ -28,6 +28,7 @@ services:
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY (openssl rand -base64 32)}
       ATTACHMENTS_DIR: /data/attachments
       BACKUP_DIR: /data/backups
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
       SMTP_URL: ${SMTP_URL:-}
       SMTP_FROM: ${SMTP_FROM:-cash-habibi@localhost}
       FX_FRANKFURTER_ENABLED: ${FX_FRANKFURTER_ENABLED:-true}

@@ -46,7 +46,7 @@ const env = {
   // #77: import rules UI is exercised by 64-import-rules.spec.ts.
   IMPORT_RULES_ENABLED: 'true',
   // #313: first-run setup requires this token; tests know it, a stranger does not.
-  SETUP_TOKEN: 'e2e-setup-token',
+  SETUP_TOKEN: 'e2e-setup-token-0000',
 };
 
 // #140: with E2E_IMAGE set, the same journeys run against that built container image (host network, so the
