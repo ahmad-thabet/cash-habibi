@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { addDays, todayIn } from '@ledger/core';
+import { addDays, todayIn } from '@cash-habibi/core';
 import { client, createTestEnv, type TestEnv } from './test/helpers.js';
 
 // #102: detected recurring payments. Fake data only.

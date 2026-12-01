@@ -51,13 +51,13 @@ jobs:
           file: docker/Dockerfile
           load: true
           push: false
-          tags: ledger:scan
+          tags: cash-habibi:scan
           cache-from: type=gha
-      - run: scripts/image-check.sh ledger:scan
+      - run: scripts/image-check.sh cash-habibi:scan
       # Fails on a critical vulnerability that has a fix; the report lists high ones too.
       - name: Scan the image
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro" aquasec/trivy:0.76.2 image --ignorefile /.trivyignore \
-            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 ledger:scan | tee -a "$GITHUB_STEP_SUMMARY"
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 cash-habibi:scan | tee -a "$GITHUB_STEP_SUMMARY"
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro" aquasec/trivy:0.76.2 image --ignorefile /.trivyignore \
-            --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet ledger:scan
+            --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet cash-habibi:scan

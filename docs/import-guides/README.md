@@ -20,7 +20,7 @@ Header names are matched case-insensitively and in any order; extra columns are 
 
 ## Bank profiles
 
-Profiles tell ledger how to read a bank's file. This folder holds one guide per bank as profiles are built. This is a stub: add a file per bank, named `bank-name.md`.
+Profiles tell Cash-habibi how to read a bank's file. This folder holds one guide per bank as profiles are built. This is a stub: add a file per bank, named `bank-name.md`.
 
 ## What a profile holds
 

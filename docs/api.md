@@ -1,6 +1,6 @@
 # API overview
 
-ledger is API-first: the web app uses the same endpoints you can. Everything lives under `/api/v1` and is declared with Zod schemas, so the live reference at `/api/docs` (Swagger UI, served by the app itself) is always exact and current. This page is the orientation map.
+Cash-habibi is API-first: the web app uses the same endpoints you can. Everything lives under `/api/v1` and is declared with Zod schemas, so the live reference at `/api/docs` (Swagger UI, served by the app itself) is always exact and current. This page is the orientation map.
 
 ## Conventions
 

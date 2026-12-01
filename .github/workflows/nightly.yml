@@ -36,26 +36,26 @@ jobs:
       - run: node scripts/check-quarantine.mjs
       - run: node scripts/check-migrations.mjs
       - run: pnpm build
-      - run: pnpm --filter @ledger/core test:ci
+      - run: pnpm --filter @cash-habibi/core test:ci
         continue-on-error: true
-      - run: pnpm --filter @ledger/web test:ci
+      - run: pnpm --filter @cash-habibi/web test:ci
         continue-on-error: true
       # Mutation testing on core: report only, the threshold is set once the baseline trend is known.
-      - run: pnpm --filter @ledger/core mutation
+      - run: pnpm --filter @cash-habibi/core mutation
         continue-on-error: true
-      - run: PROPERTY_RUNS=5000 pnpm --filter @ledger/core exec vitest run src/properties.test.ts
+      - run: PROPERTY_RUNS=5000 pnpm --filter @cash-habibi/core exec vitest run src/properties.test.ts
         continue-on-error: true
-      - run: pnpm --filter @ledger/api test:ci
+      - run: pnpm --filter @cash-habibi/api test:ci
         continue-on-error: true
       # Upgrade path: previous tag built from source, seeded through its API, then migrated by this build.
       - run: node scripts/upgrade-test.mjs
         continue-on-error: true
-      - run: pnpm --filter @ledger/e2e exec playwright install --with-deps chromium firefox webkit
-      - run: pnpm --filter @ledger/e2e exec playwright test
+      - run: pnpm --filter @cash-habibi/e2e exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm --filter @cash-habibi/e2e exec playwright test
         id: e2e
         continue-on-error: true
       # All journeys on Chromium, Firefox and WebKit, and the phone subset on two mobile emulations.
-      - run: pnpm --filter @ledger/e2e exec playwright test --grep-invert @quarantine
+      - run: pnpm --filter @cash-habibi/e2e exec playwright test --grep-invert @quarantine
         env:
           E2E_PROJECTS: firefox,webkit,mobile-chrome,mobile-safari
           E2E_JOURNEYS_ONLY: '1'

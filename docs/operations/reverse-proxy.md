@@ -1,6 +1,6 @@
 # Reverse proxy and HTTPS
 
-ledger listens on port 3000 over plain HTTP. For anything other than your own machine, put a reverse proxy in front of it and serve HTTPS only.
+Cash-habibi listens on port 3000 over plain HTTP. For anything other than your own machine, put a reverse proxy in front of it and serve HTTPS only.
 
 ## Settings that must match
 

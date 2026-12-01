@@ -1,6 +1,6 @@
 /** English UI strings. See CONTRIBUTING-translations.md for how to add a language or a key. */
 const en = {
-  appName: 'ledger',
+  appName: 'Cash-habibi',
   email: 'Email',
   password: 'Password',
   passwordHint: 'At least 12 characters',
@@ -9,11 +9,11 @@ const en = {
   timezone: 'Timezone',
   signIn: 'Sign in',
   signOut: 'Sign out',
-  setupTitle: 'Set up ledger',
+  setupTitle: 'Set up Cash-habibi',
   setupIntro: 'Create the owner account. This only works once, on a fresh install.',
   createAccount: 'Create account',
   loginTitle: 'Sign in',
-  firstTime: 'First time here? Set up ledger',
+  firstTime: 'First time here? Set up Cash-habibi',
   haveAccount: 'Already set up? Sign in',
   welcome: 'Signed in as {{email}}',
   loading: 'Loading',
@@ -32,7 +32,7 @@ const en = {
   searchGlobal: 'Search transactions…',
   themeToggle: 'Switch between light and dark theme',
   aboutTitle: 'About',
-  aboutSource: 'ledger is free software under the AGPL-3.0. You can get the source code here:',
+  aboutSource: 'Cash-habibi is free software under the AGPL-3.0. You can get the source code here:',
   aboutSourceLink: 'Source code',
   pageThemes: 'Page themes',
   pageThemesNote: 'Override the global theme per page. Stored in this browser only.',
@@ -311,14 +311,14 @@ const en = {
   saved: 'Saved',
   restoreTitle: 'Restore from a backup',
   restoreIntro:
-    'Pick a backup file from the backup folder. To restore a file from elsewhere, copy it into that folder first. Ledger takes a safety backup of the current data before it replaces anything.',
+    'Pick a backup file from the backup folder. To restore a file from elsewhere, copy it into that folder first. Cash-habibi takes a safety backup of the current data before it replaces anything.',
   restoreNoFiles: 'No backup files in the backup folder yet',
   restoreFile: 'Backup file',
   restoreChoose: 'Choose a file',
   restorePreview: 'Check this backup',
-  restoreMade: 'Made {{date}} by Ledger {{version}}',
+  restoreMade: 'Made {{date}} by Cash-habibi {{version}}',
   restoreWarn_newerSchema:
-    'This backup was made by a newer version of Ledger. Update Ledger first.',
+    'This backup was made by a newer version of Cash-habibi. Update Cash-habibi first.',
   restoreWarn_encryptionKey:
     'The restored data needs the same ENCRYPTION_KEY that was in use when the backup was made.',
   restoreWarn_attachments:
@@ -748,7 +748,7 @@ const en = {
   usersInviteLink: 'Invite link',
   usersInviteOnce: 'Shown once. Works one time and expires on {{date}}.',
   usersActions: 'Admin actions',
-  inviteTitle: 'Join this ledger',
+  inviteTitle: 'Join this Cash-habibi',
   inviteFor: 'You are joining as {{email}}. Choose a password.',
   inviteInvalid: 'This invite link is invalid or has expired. Ask an admin for a new one.',
   inviteToLogin: 'Go to sign in',
@@ -872,8 +872,8 @@ const en = {
   landingPrivacyBody:
     'This page loads nothing from other sites and runs no analytics. Your data stays on the server that hosts it.',
   landingOssTitle: 'Open source',
-  landingOssBody: 'ledger is free software under the AGPL-3.0.',
-  landingFooter: 'ledger, self-hosted personal finance.',
+  landingOssBody: 'Cash-habibi is free software under the AGPL-3.0.',
+  landingFooter: 'Cash-habibi, self-hosted personal finance.',
   landingNoScript: 'This app needs JavaScript to run.',
   landingLanguage: 'Language',
   amountErr_invalid: 'That is not a valid amount',

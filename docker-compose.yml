@@ -29,7 +29,7 @@ services:
       ATTACHMENTS_DIR: /data/attachments
       BACKUP_DIR: /data/backups
       SMTP_URL: ${SMTP_URL:-}
-      SMTP_FROM: ${SMTP_FROM:-ledger@localhost}
+      SMTP_FROM: ${SMTP_FROM:-cash-habibi@localhost}
       FX_FRANKFURTER_ENABLED: ${FX_FRANKFURTER_ENABLED:-true}
       FX_ERAPI_ENABLED: ${FX_ERAPI_ENABLED:-true}
       PRICE_YAHOO_ENABLED: ${PRICE_YAHOO_ENABLED:-true}

@@ -2,6 +2,7 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import type { Db } from '../db/client.js';
 import { accounts, currencies, transactions, valuations } from '../db/schema.js';
+import { isPgError } from '../common.js';
 import { HttpError } from '../problem.js';
 
 export type AccountRow = typeof accounts.$inferSelect;
@@ -83,24 +84,32 @@ export async function createAccount(
     .from(accounts)
     .where(and(eq(accounts.userId, userId), eq(accounts.name, input.name)));
   if (dup.length > 0) throw new HttpError(409, 'An account with this name already exists');
-  const [row] = await db
-    .insert(accounts)
-    .values({
-      id: uuidv7(),
-      userId,
-      name: input.name,
-      type: input.type,
-      currency: input.currency,
-      valuationMode: input.valuationMode ?? defaultValuationMode(input.type),
-      openingBalance: input.openingBalance,
-      openingDate: input.openingDate,
-      institution: input.institution ?? null,
-      last4: input.last4 ?? null,
-      creditLimit: input.creditLimit ?? null,
-      includeInNetWorth: input.includeInNetWorth ?? true,
-      notes: input.notes ?? null,
-    })
-    .returning();
+  let row: AccountRow | undefined;
+  try {
+    [row] = await db
+      .insert(accounts)
+      .values({
+        id: uuidv7(),
+        userId,
+        name: input.name,
+        type: input.type,
+        currency: input.currency,
+        valuationMode: input.valuationMode ?? defaultValuationMode(input.type),
+        openingBalance: input.openingBalance,
+        openingDate: input.openingDate,
+        institution: input.institution ?? null,
+        last4: input.last4 ?? null,
+        creditLimit: input.creditLimit ?? null,
+        includeInNetWorth: input.includeInNetWorth ?? true,
+        notes: input.notes ?? null,
+      })
+      .returning();
+  } catch (e) {
+    // A concurrent create with the same name can pass the pre-check above and lose the race on
+    // accounts_user_id_name_key; that is a conflict, not a 500.
+    if (isPgError(e, '23505')) throw new HttpError(409, 'An account with this name already exists');
+    throw e;
+  }
   if (!row) throw new Error('account insert returned nothing');
   return row;
 }

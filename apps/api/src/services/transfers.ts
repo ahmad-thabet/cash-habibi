@@ -5,7 +5,7 @@ import {
   RATE_SCALE_DIGITS,
   money,
   defaultCurrencies,
-} from '@ledger/core';
+} from '@cash-habibi/core';
 import { v7 as uuidv7 } from 'uuid';
 import type { Db } from '../db/client.js';
 import { accounts, transactions, transfers } from '../db/schema.js';

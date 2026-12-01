@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { defaultCurrencies } from '@ledger/core';
+import { defaultCurrencies } from '@cash-habibi/core';
 import { todayIn } from '../clock.js';
 import {
   currencyCode,

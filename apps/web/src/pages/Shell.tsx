@@ -61,7 +61,7 @@ function Logo() {
           <path d="M5 19V9M10 19V5M15 19v-7M20 19H4" />
         </svg>
       </span>
-      <span className="text-lg font-bold tracking-tight text-fg">ledger</span>
+      <span className="text-lg font-bold tracking-tight text-fg">Cash-habibi</span>
     </Link>
   );
 }
@@ -286,7 +286,7 @@ export function Shell({ email }: { email: string }) {
       if (h) {
         h.tabIndex = -1;
         h.focus({ preventScroll: true });
-        document.title = `${h.textContent ?? ''} · Ledger`.trim();
+        document.title = `${h.textContent ?? ''} · Cash-habibi`.trim();
       }
     }, 50);
     return () => window.clearTimeout(id);

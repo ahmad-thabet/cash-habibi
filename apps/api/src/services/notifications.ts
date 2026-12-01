@@ -1,7 +1,7 @@
 import { emitWebhook } from './webhooks.js';
 import { and, asc, eq, inArray, lte, gte } from 'drizzle-orm';
 import { createTransport } from 'nodemailer';
-import { addDays } from '@ledger/core';
+import { addDays } from '@cash-habibi/core';
 import { todayIn } from '../clock.js';
 import type { Db } from '../db/client.js';
 import {
@@ -28,7 +28,7 @@ export const senders: {
   ntfy: Sender;
   email: (smtpUrl: string | undefined, from: string) => Sender;
 } & { smtpUrl?: string | undefined; from: string } = {
-  from: 'ledger@localhost',
+  from: 'cash-habibi@localhost',
   async webhook(c, m) {
     const r = await fetch(c.url!, {
       method: 'POST',

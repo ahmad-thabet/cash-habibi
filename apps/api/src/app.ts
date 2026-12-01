@@ -79,7 +79,7 @@ export async function buildApp({
   await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024, files: 2, fields: 10 } });
   await app.register(swagger, {
     openapi: {
-      info: { title: 'ledger API', version: '0.0.0' },
+      info: { title: 'Cash-habibi API', version: '0.0.0' },
       components: {
         securitySchemes: {
           session: { type: 'apiKey', in: 'cookie', name: 'ledger_sid' },

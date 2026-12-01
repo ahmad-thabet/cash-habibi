@@ -4,7 +4,7 @@ Status: accepted (owner decision, v1.9.0)
 
 ## Context
 
-Ledger was a single-owner app. v1.9.0 makes it owner-administered: the owner invites other people, and each user's ledger is separate (#108, #109). Sign-in through an identity provider the owner already runs (#110) removes a second password.
+Cash-habibi was a single-owner app. v1.9.0 makes it owner-administered: the owner invites other people, and each user's ledger is separate (#108, #109). Sign-in through an identity provider the owner already runs (#110) removes a second password.
 
 ## Decision
 

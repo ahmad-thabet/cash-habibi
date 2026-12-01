@@ -34,7 +34,7 @@ const schema = z
     S3_SECRET_ACCESS_KEY: z.string().optional(),
     S3_FORCE_PATH_STYLE: bool.default(true),
     SMTP_URL: z.string().optional(),
-    SMTP_FROM: z.string().default('ledger@localhost'),
+    SMTP_FROM: z.string().default('cash-habibi@localhost'),
     FX_FRANKFURTER_ENABLED: bool.default(true),
     FX_ERAPI_ENABLED: bool.default(true),
     PRICE_YAHOO_ENABLED: bool.default(true),

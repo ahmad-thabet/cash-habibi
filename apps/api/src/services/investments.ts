@@ -18,7 +18,7 @@ import {
   yearlyActivity,
   openLots,
   type CostBasisMethod,
-} from '@ledger/core';
+} from '@cash-habibi/core';
 import type { Db } from '../db/client.js';
 import {
   accounts,

@@ -1,6 +1,6 @@
 # Configuration reference
 
-ledger is configured entirely through environment variables. With Docker, put them in `.env` (see `.env.example`); anywhere else, export them before starting the API.
+Cash-habibi is configured entirely through environment variables. With Docker, put them in `.env` (see `.env.example`); anywhere else, export them before starting the API.
 
 ## Required
 
@@ -40,7 +40,7 @@ See [operations/storage.md](operations/storage.md) for the Garage compose profil
 | Variable    | Default            | Description                                                                                                                     |
 | ----------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `SMTP_URL`  | unset              | `smtp://user:pass@host:port` for the email notification channel. Unset = email reminders disabled; ntfy and webhook still work. |
-| `SMTP_FROM` | `ledger@localhost` | From address for reminder emails.                                                                                               |
+| `SMTP_FROM` | `cash-habibi@localhost` | From address for reminder emails.                                                                                               |
 
 ## Rates and prices
 

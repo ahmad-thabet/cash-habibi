@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { normalizeDescription } from '@ledger/core';
+import { normalizeDescription } from '@cash-habibi/core';
 
 /** dedupe_hash = sha256(account_id | posted_date | amount | normalized description) (plan section 10). */
 export function dedupeHash(

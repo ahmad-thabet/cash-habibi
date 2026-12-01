@@ -1,6 +1,6 @@
 # Code of conduct
 
-ledger is a small project. We want it to stay a friendly place to ask questions, report bugs and send changes.
+Cash-habibi is a small project. We want it to stay a friendly place to ask questions, report bugs and send changes.
 
 ## What we expect
 

@@ -1,22 +1,22 @@
 <div align="center">
 
-# ledger
+# Cash-habibi
 
 **Your money, your server.** A self-hosted, multi-currency personal finance tracker.
 
-[![CI](https://github.com/ahmad-thabet/personal-finance-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmad-thabet/personal-finance-tracker/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/ahmad-thabet/personal-finance-tracker)](https://github.com/ahmad-thabet/personal-finance-tracker/releases)
+[![CI](https://github.com/ahmad-thabet/cash-habibi/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmad-thabet/cash-habibi/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ahmad-thabet/cash-habibi)](https://github.com/ahmad-thabet/cash-habibi/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
-<img src="docs/assets/dashboard.png" alt="ledger dashboard — net worth, KPI cards, balances by currency and cash flow in the Industrial Dark UI" width="900" />
+<img src="docs/assets/dashboard.png" alt="Cash-habibi dashboard — net worth, KPI cards, balances by currency and cash flow in the Industrial Dark UI" width="900" />
 
 </div>
 
 ---
 
-## Why ledger
+## Why Cash-habibi
 
-Most finance apps want your data on their servers. ledger keeps everything — accounts, transactions, investments, files — on your own machine, behind your own login, encrypted with your own key.
+Most finance apps want your data on their servers. Cash-habibi keeps everything — accounts, transactions, investments, files — on your own machine, behind your own login, encrypted with your own key.
 
 - **Every currency, done right.** Money is stored as integer minor units, never floats. Any ISO 4217 currency works, with a USD-pivot rate table, live rates (Frankfurter / ER-API) and manual overrides. JOD, USD and ILS come pre-seeded.
 - **The full picture.** Bank accounts, cash, credit cards, loans, property, gold. Stocks, ETFs and crypto with live prices (Yahoo / CoinGecko). Net worth over time, cash flow, budgets, spending by category, tag or payee.
@@ -25,7 +25,7 @@ Most finance apps want your data on their servers. ledger keeps everything — a
 - **Yours, or your household's.** An owner-administered instance: the owner invites people, and each user's ledger is separate. Argon2id passwords, optional TOTP two-factor, optional OpenID Connect single sign-on, AES-256-GCM encryption at rest. English and Arabic, fully right-to-left. Installable as a PWA.
 
 <div align="center">
-<img src="docs/assets/dashboard-ar.png" alt="ledger dashboard in Arabic, right-to-left" width="720" />
+<img src="docs/assets/dashboard-ar.png" alt="Cash-habibi dashboard in Arabic, right-to-left" width="720" />
 </div>
 
 ## Quick start
@@ -38,7 +38,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Open <http://localhost:3000>, tap **"First time here? Set up ledger"** and create the owner account. Interactive API docs live at `/api/docs`.
+Open <http://localhost:3000>, tap **"First time here? Set up Cash-habibi"** and create the owner account. Interactive API docs live at `/api/docs`.
 
 > [!IMPORTANT]
 > Save your `ENCRYPTION_KEY` somewhere safe. Backups and the values encrypted at rest can only be restored with the same key.
@@ -63,7 +63,7 @@ pnpm install
 pnpm lint && pnpm typecheck
 pnpm test        # API tests need Postgres 16: set TEST_DATABASE_URL
 pnpm db:check    # schema and migrations in sync
-pnpm --filter @ledger/e2e exec playwright test   # full e2e suite
+pnpm --filter @cash-habibi/e2e exec playwright test   # full e2e suite
 ```
 
 TypeScript everywhere: Fastify 5 + Drizzle + Postgres 16 on the API, React 19 + TanStack + Tailwind 4 on the web, shared money/date logic in `packages/core`. Want to see it with data? On an empty instance run `pnpm seed:demo` for a demo owner and two years of fake data. See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

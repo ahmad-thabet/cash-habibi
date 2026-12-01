@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { LANGS, setLanguage, type Lang } from '../i18n';
 import { buttonClass } from './Field';
 
-const SOURCE_URL = 'https://github.com/ahmad-thabet/personal-finance-tracker';
+const SOURCE_URL = 'https://github.com/ahmad-thabet/cash-habibi';
 const FEATURES = ['accounts', 'transactions', 'budgets', 'scheduled', 'investments', 'reports'];
 
 /** Public front door for signed-out visitors. Static content only: no requests to other sites, no analytics, no app version. */
@@ -12,7 +12,7 @@ export default function Landing() {
   return (
     <div className="mx-auto max-w-5xl space-y-12 p-6">
       <header className="flex items-center justify-between gap-3">
-        <span className="text-lg font-bold text-fg">ledger</span>
+        <span className="text-lg font-bold text-fg">Cash-habibi</span>
         <div className="flex items-center gap-3">
           <div role="group" aria-label={t('landingLanguage')} className="flex gap-1 text-sm">
             {(Object.keys(LANGS) as Lang[]).map((l) => (

@@ -34,7 +34,7 @@ export function resetClock(): void {
   source = () => new Date();
 }
 
-import { todayIn as coreTodayIn } from '@ledger/core';
+import { todayIn as coreTodayIn } from '@cash-habibi/core';
 
 /** Today's date in a time zone, read from the injectable clock. Same result as core's todayIn with the system clock. */
 export const todayIn = (timeZone: string, now: Date = clock.now()) => coreTodayIn(timeZone, now);

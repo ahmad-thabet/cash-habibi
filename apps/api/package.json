@@ -1,5 +1,5 @@
 {
-  "name": "@ledger/api",
+  "name": "@cash-habibi/api",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -22,7 +22,7 @@
     "@fastify/static": "^11.0.0",
     "@fastify/swagger": "^9.9.5",
     "@fastify/swagger-ui": "^6.1.5",
-    "@ledger/core": "workspace:^",
+    "@cash-habibi/core": "workspace:^",
     "@node-rs/argon2": "^2.2.2",
     "drizzle-orm": "^0.45.4",
     "fastify": "5",
