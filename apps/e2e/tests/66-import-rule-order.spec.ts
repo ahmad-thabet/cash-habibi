@@ -21,7 +21,7 @@ test.describe('import rule order (#94)', () => {
     await rule('Order broad', 'fakeorder', 10);
     await rule('Order narrow', 'fakeorder mart', 20);
 
-    await page.goto('/settings');
+    await page.goto('/settings#rules');
     await expect(page.getByRole('heading', { name: 'Import rules' })).toBeVisible();
     await expect(page.getByText(/Never applies: "Order broad"/)).toBeVisible();
 

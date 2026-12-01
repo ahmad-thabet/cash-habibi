@@ -40,7 +40,7 @@ test.describe('category tools', () => {
     }
 
     // Rename in Settings.
-    await page.goto('/settings');
+    await page.goto('/settings#rules');
     const row = page.locator('li', { has: page.locator('span.font-medium', { hasText: catA }) });
     await row.getByRole('button', { name: 'Rename' }).click();
     const renameForm = page.locator('form', { has: page.getByRole('button', { name: 'Save' }) });

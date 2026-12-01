@@ -1,5 +1,7 @@
+import { Collapsible } from './Collapsible';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { EmptyState } from './State';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage } from '../api';
 import { AllocationSection } from './Allocation';
@@ -270,11 +272,10 @@ export function InvestmentsPage() {
       <AllocationSection />
 
       {perf.data && perf.data.byCurrency.length > 0 && (
-        <section>
-          <h2 className="mb-2 font-semibold text-fg">{t('performance')}</h2>
+        <Collapsible id="investments.performance" title={t('performance')}>
           <div className="grid gap-2 sm:grid-cols-2">
             {perf.data.byCurrency.map((p) => (
-              <div key={p.currency} className="glass-panel rounded-2xl p-4 text-sm">
+              <div key={p.currency} className="rounded-2xl border border-edge/40 p-4 text-sm">
                 <div className="font-medium">{p.currency}</div>
                 <div>
                   {t('costBasis')} {money(p.costBasis, p.currency)}
@@ -292,16 +293,15 @@ export function InvestmentsPage() {
               </div>
             ))}
           </div>
-        </section>
+        </Collapsible>
       )}
 
-      <section>
-        <h2 className="mb-2 font-semibold text-fg">{t('positions')}</h2>
+      <Collapsible id="investments.positions" title={t('positions')}>
         {open.length === 0 ? (
-          <p className="text-faint">{t('noPositions')}</p>
+          <EmptyState message={t('noPositions')} />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="table-wrap">
+            <table className="stack-sm w-full text-sm">
               <thead>
                 <tr className="text-start text-xs text-faint">
                   <th>{t('account')}</th>
@@ -321,36 +321,51 @@ export function InvestmentsPage() {
                     key={`${p.accountId}${p.instrumentId}`}
                     className="border-t border-edge/30 font-mono tabular-nums"
                   >
-                    <td>{p.accountName}</td>
-                    <td className="font-medium">{p.symbol}</td>
-                    <td className="text-end">{trim(p.quantity)}</td>
-                    <td className="text-end">{money(p.costBasis, p.accountCurrency)}</td>
-                    <td className="text-end" title={p.priceDate ?? ''}>
+                    <td data-label={t('account')}>{p.accountName}</td>
+                    <td data-label={t('symbol')} className="font-medium">
+                      {p.symbol}
+                    </td>
+                    <td data-label={t('qty')} className="text-end">
+                      {trim(p.quantity)}
+                    </td>
+                    <td data-label={t('cost')} className="text-end">
+                      {money(p.costBasis, p.accountCurrency)}
+                    </td>
+                    <td data-label={t('price')} className="text-end" title={p.priceDate ?? ''}>
                       {p.price ? trim(p.price) : '—'}
                     </td>
-                    <td className="text-end">{money(p.marketValue, p.accountCurrency)}</td>
-                    <td className={`text-end ${pnlClass(p.unrealizedPnl)}`}>
+                    <td data-label={t('value')} className="text-end">
+                      {money(p.marketValue, p.accountCurrency)}
+                    </td>
+                    <td
+                      data-label={t('unrealized')}
+                      className={`text-end ${pnlClass(p.unrealizedPnl)}`}
+                    >
                       {money(p.unrealizedPnl, p.accountCurrency)}
                       {p.unrealizedPct ? ` (${p.unrealizedPct}%)` : ''}
                     </td>
-                    <td className={`text-end ${pnlClass(p.realizedPnl)}`}>
+                    <td
+                      data-label={t('realized')}
+                      className={`text-end ${pnlClass(p.realizedPnl)}`}
+                    >
                       {money(p.realizedPnl, p.accountCurrency)}
                     </td>
-                    <td className="text-end">{money(p.dividends, p.accountCurrency)}</td>
+                    <td data-label={t('dividends')} className="text-end">
+                      {money(p.dividends, p.accountCurrency)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-      </section>
+      </Collapsible>
 
       <CostBasisSection />
 
       <InvestmentYearlySection />
 
-      <section>
-        <h2 className="mb-2 font-semibold text-fg">{t('events')}</h2>
+      <Collapsible id="investments.events" title={t('events')}>
         {(events.data?.length ?? 0) === 0 ? (
           <p className="text-faint">{t('noEvents')}</p>
         ) : (
@@ -385,7 +400,7 @@ export function InvestmentsPage() {
             })}
           </ul>
         )}
-      </section>
+      </Collapsible>
 
       <section className="grid gap-6 md:grid-cols-3">
         <form onSubmit={addEvent} className="space-y-2 text-sm">
@@ -449,7 +464,7 @@ export function InvestmentsPage() {
             <input name="fxRate" inputMode="decimal" className={denseInputClass} />
           </label>
           <button
-            className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-white"
+            className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-on-brand"
             disabled={brokerage.length === 0}
           >
             {t('saveEvent')}
@@ -477,7 +492,7 @@ export function InvestmentsPage() {
               <div className="flex gap-3">
                 <button
                   type="button"
-                  className="rounded-md bg-brand-deep px-3 py-1 text-white"
+                  className="rounded-md bg-brand-deep px-3 py-1 text-on-brand"
                   onClick={() => {
                     const { body, form } = pendingSplit;
                     setPendingSplit(null);
@@ -538,7 +553,7 @@ export function InvestmentsPage() {
             {t('providerSymbol')}
             <input name="sourceSymbol" className={denseInputClass} />
           </label>
-          <button className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-white">
+          <button className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-on-brand">
             {t('addInstrument')}
           </button>
         </form>
@@ -562,7 +577,7 @@ export function InvestmentsPage() {
             {t('closePrice')}
             <input name="close" inputMode="decimal" className={denseInputClass} required />
           </label>
-          <button className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-white">
+          <button className="w-full rounded-md bg-brand-deep px-4 py-2 font-medium text-on-brand">
             {t('savePrice')}
           </button>
         </form>

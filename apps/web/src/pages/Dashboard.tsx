@@ -1,3 +1,4 @@
+import { Collapsible } from './Collapsible';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
@@ -6,6 +7,7 @@ import { api, type User } from '../api';
 import { formatMinor } from '../money';
 import { DashboardWidgets } from './DashboardWidgets';
 import { useDigits, type Dashboard } from './data';
+import { ErrorState, ListSkeleton } from './State';
 
 type Tone = 'brand' | 'ok' | 'warn' | 'crit';
 const TONE_BG: Record<Tone, string> = {
@@ -15,7 +17,7 @@ const TONE_BG: Record<Tone, string> = {
   crit: 'bg-crit/10 text-crit',
 };
 const TONE_BADGE: Record<Tone, string> = {
-  brand: 'bg-brand/10 text-brand',
+  brand: 'badge-brand bg-brand/10 text-brand',
   ok: 'bg-ok/10 text-ok',
   warn: 'bg-warn/10 text-warn',
   crit: 'bg-crit/10 text-crit',
@@ -37,7 +39,7 @@ function KpiCard({
   testId?: string;
 }) {
   return (
-    <div className="glass-panel rounded-2xl p-4">
+    <div className="glass-panel min-w-0 rounded-2xl p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span className={`grid size-9 place-items-center rounded-xl ${TONE_BG[tone]}`}>
@@ -51,7 +53,11 @@ function KpiCard({
           {badge}
         </span>
       </div>
-      <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-fg" data-testid={testId}>
+      <p
+        dir="ltr"
+        className="mt-3 text-start font-mono text-3xl font-bold tabular-nums text-fg [overflow-wrap:anywhere] sm:text-4xl"
+        data-testid={testId}
+      >
         {value}
       </p>
     </div>
@@ -83,7 +89,8 @@ export function DashboardPage({ user }: { user: User }) {
   });
   const digits = useDigits();
   const [inspectId, setInspectId] = useState<string | null>(null);
-  if (d.isPending) return <p className="text-faint">{t('loadingEllipsis')}</p>;
+  if (d.isPending) return <ListSkeleton rows={5} />;
+  if (d.isError) return <ErrorState error={d.error} onRetry={() => d.refetch()} />;
   if (d.isError)
     return (
       <p role="alert" className="text-crit">
@@ -143,7 +150,7 @@ export function DashboardPage({ user }: { user: User }) {
         </header>
 
         {/* KPI grid */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
           <KpiCard
             icon={
               <SvgIcon d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18" />
@@ -281,15 +288,20 @@ export function DashboardPage({ user }: { user: User }) {
 
       {/* Right utility column: attention feed + account inspector */}
       <aside className="space-y-4">
-        <section className="glass-panel rounded-3xl p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold text-fg">{t('attentionFeed')}</h2>
-            {alerts.length > 0 ? (
-              <span className="rounded-full bg-crit/10 px-2 py-0.5 font-mono text-[10px] font-bold text-crit">
-                {alerts.length}
-              </span>
-            ) : null}
-          </div>
+        <Collapsible
+          id="dashboard.attention"
+          alert={alerts.length > 0}
+          title={
+            <span className="flex items-center gap-2">
+              {t('attentionFeed')}
+              {alerts.length > 0 ? (
+                <span className="rounded-full bg-crit/10 px-2 py-0.5 font-mono text-[10px] font-bold text-crit">
+                  {alerts.length}
+                </span>
+              ) : null}
+            </span>
+          }
+        >
           <ul className="max-h-72 space-y-2 overflow-y-auto pe-1">
             {alerts.map((a) => (
               <li key={a.title}>
@@ -314,18 +326,22 @@ export function DashboardPage({ user }: { user: User }) {
               </li>
             ) : null}
           </ul>
-        </section>
+        </Collapsible>
 
-        <section className="glass-panel rounded-3xl p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold text-fg">{t('inspector')}</h2>
-            {inspected ? (
-              <span className="flex items-center gap-1.5 rounded-full bg-ok/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ok">
-                <span className="inline-block size-1 rounded-full bg-ok" />
-                {t('badgeLive')}
-              </span>
-            ) : null}
-          </div>
+        <Collapsible
+          id="dashboard.inspector"
+          title={
+            <span className="flex items-center gap-2">
+              {t('inspector')}
+              {inspected ? (
+                <span className="flex items-center gap-1.5 rounded-full bg-ok/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ok">
+                  <span className="inline-block size-1 rounded-full bg-ok" />
+                  {t('badgeLive')}
+                </span>
+              ) : null}
+            </span>
+          }
+        >
           {accounts.length > 1 ? (
             <div className="mb-4 flex flex-wrap gap-1.5">
               {accounts.map((a) => (
@@ -335,7 +351,7 @@ export function DashboardPage({ user }: { user: User }) {
                   aria-pressed={(inspected?.accountId ?? null) === a.accountId}
                   className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
                     (inspected?.accountId ?? null) === a.accountId
-                      ? 'bg-brand-deep text-white'
+                      ? 'bg-brand-deep text-on-brand'
                       : 'bg-panel text-dim hover:text-fg'
                   }`}
                 >
@@ -393,7 +409,7 @@ export function DashboardPage({ user }: { user: User }) {
           ) : (
             <p className="text-sm text-faint">{t('noAccounts')}</p>
           )}
-        </section>
+        </Collapsible>
       </aside>
     </div>
   );

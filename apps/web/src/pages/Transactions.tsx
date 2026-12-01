@@ -4,11 +4,15 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage, upload } from '../api';
 import { today } from '../dates';
-import { formatMinor, parseMajor, effectiveRate } from '../money';
+import { parseMajor, effectiveRate } from '../money';
 import { BulkEditBar, BulkEditHistory } from './BulkEdit';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
+import { MoneyInput } from './MoneyInput';
 import { ReceiptScan } from './ReceiptScan';
 import { HistoryManageTabs } from './Tabs';
+import { AmountCell } from './AmountCell';
+import { TxSummary } from './TxSummary';
+import { EmptyState, ErrorState, ListSkeleton } from './State';
 import { useAccounts, useCategories, useDigits, type Tx } from './data';
 
 interface Page {
@@ -82,7 +86,7 @@ function Attachments({ txId }: { txId: string }) {
         <input
           type="file"
           accept=".pdf,.png,.jpg,.jpeg,.webp"
-          className="mt-1 block w-full text-sm text-dim file:me-3 file:rounded-lg file:border-0 file:bg-brand-deep file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+          className="mt-1 block w-full text-sm text-dim file:me-3 file:rounded-lg file:border-0 file:bg-brand-deep file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-on-brand"
           disabled={up.isPending}
           onChange={(e) => {
             const f = e.target.files?.[0];
@@ -102,9 +106,19 @@ export function TransactionsPage() {
   const digits = useDigits();
   const qc = useQueryClient();
   const initialQ = useSearch({ strict: false }) as { q?: string };
+  const [compact, setCompact] = useState(
+    () => localStorage.getItem('ledger.density') === 'compact',
+  );
+  const toggleDensity = () => {
+    const next = !compact;
+    setCompact(next);
+    localStorage.setItem('ledger.density', next ? 'compact' : 'comfortable');
+  };
   const [accountId, setAccountId] = useState('');
   const [q, setQ] = useState(initialQ.q ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState({ amount: '', date: today(), dir: 'out' });
+  const [addAccId, setAddAccId] = useState('');
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [openAtt, setOpenAtt] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -275,6 +289,14 @@ export function TransactionsPage() {
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                onClick={toggleDensity}
+                aria-pressed={compact}
+                className="rounded-lg border border-edge/60 px-3 py-1.5 text-sm text-sub transition hover:border-edge hover:text-fg aria-pressed:border-brand/60 aria-pressed:text-fg"
+              >
+                {t('compactRows')}
+              </button>
               <input
                 aria-label={t('search')}
                 placeholder={t('search')}
@@ -283,6 +305,47 @@ export function TransactionsPage() {
                 className={inputClass + ' !mt-0 max-w-xs'}
               />
             </div>
+            {(accountId || q) && (
+              <div
+                className="flex flex-wrap items-center gap-2"
+                role="group"
+                aria-label={t('activeFilters', { count: (accountId ? 1 : 0) + (q ? 1 : 0) })}
+              >
+                <span className="text-xs text-faint">
+                  {t('activeFilters', { count: (accountId ? 1 : 0) + (q ? 1 : 0) })}
+                </span>
+                {accountId && (
+                  <button
+                    type="button"
+                    onClick={() => setAccountId('')}
+                    className="rounded-full border border-edge/60 px-3 py-1 text-xs text-sub transition hover:border-edge hover:text-fg"
+                  >
+                    {accName.get(accountId) ?? t('account')} <span aria-hidden="true">×</span>
+                    <span className="sr-only">{t('removeFilter')}</span>
+                  </button>
+                )}
+                {q && (
+                  <button
+                    type="button"
+                    onClick={() => setQ('')}
+                    className="rounded-full border border-edge/60 px-3 py-1 text-xs text-sub transition hover:border-edge hover:text-fg"
+                  >
+                    “{q}” <span aria-hidden="true">×</span>
+                    <span className="sr-only">{t('removeFilter')}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountId('');
+                    setQ('');
+                  }}
+                  className="text-xs text-faint underline underline-offset-2 hover:text-fg"
+                >
+                  {t('clearAllFilters')}
+                </button>
+              </div>
+            )}
             {items.length > 0 && (
               <label className="flex items-center gap-2 text-sm text-sub">
                 <input
@@ -306,7 +369,10 @@ export function TransactionsPage() {
             <BulkEditHistory />
             <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
               {items.map((tx, idx) => (
-                <li key={tx.id} className="p-4 transition hover:bg-white/[0.02]">
+                <li
+                  key={tx.id}
+                  className={`${compact ? 'px-4 py-1.5' : 'p-4'} transition hover:bg-white/[0.02]`}
+                >
                   <div className="flex items-center justify-between gap-3">
                     <input
                       type="checkbox"
@@ -335,11 +401,11 @@ export function TransactionsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span
-                        className={`font-mono tabular-nums ${tx.amount.startsWith('-') ? 'text-fg' : 'text-ok'}`}
-                      >
-                        {formatMinor(tx.amount, digits(tx.currency))} {tx.currency}
-                      </span>
+                      <AmountCell
+                        minor={tx.amount}
+                        digits={digits(tx.currency)}
+                        currency={tx.currency}
+                      />
                       <button
                         onClick={() => setOpenAtt(openAtt === tx.id ? null : tx.id)}
                         className="text-xs text-faint underline decoration-faint underline-offset-2 hover:text-fg"
@@ -362,8 +428,20 @@ export function TransactionsPage() {
                   {openAtt === tx.id && <Attachments txId={tx.id} />}
                 </li>
               ))}
-              {!list.isPending && items.length === 0 && (
-                <li className="p-4 text-faint">{t('noTransactions')}</li>
+              {list.isPending && (
+                <li>
+                  <ListSkeleton />
+                </li>
+              )}
+              {list.isError && (
+                <li className="p-4">
+                  <ErrorState error={list.error} onRetry={() => list.refetch()} />
+                </li>
+              )}
+              {!list.isPending && !list.isError && items.length === 0 && (
+                <li>
+                  <EmptyState message={t('noTransactions')} />
+                </li>
               )}
             </ul>
             {list.hasNextPage && (
@@ -378,62 +456,99 @@ export function TransactionsPage() {
         }
         manage={
           <>
-            <form id="add-tx-form" onSubmit={submit} className={`${panelClass} space-y-3`}>
-              <h2 className="font-semibold text-fg">{t('addTransaction')}</h2>
-              <ReceiptScan
-                formId="add-tx-form"
-                file={receiptFile}
-                onFile={setReceiptFile}
-                digitsFor={digits}
-              />
-              <label className="block text-sm font-medium text-sub">
-                {t('account')}
-                <select name="accountId" required className={inputClass}>
-                  {txAccounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} ({a.currency})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm font-medium text-sub">
-                {t('type')}
-                <select name="direction" className={inputClass}>
-                  <option value="out">{t('expense')}</option>
-                  <option value="in">{t('income')}</option>
-                </select>
-              </label>
-              <Field label={t('amount')} name="amount" inputMode="decimal" required />
-              <Field
-                label={t('date')}
-                name="postedDate"
-                type="date"
-                required
-                defaultValue={today()}
-              />
-              <Field label={t('description')} name="description" maxLength={500} />
-              <label className="block text-sm font-medium text-sub">
-                {t('category')}
-                <select name="categoryId" className={inputClass}>
-                  <option value="">{t('none')}</option>
-                  {(categories.data ?? [])
-                    .filter((c) => !c.parentId || true)
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.kind})
+            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_384px]">
+              <form
+                id="add-tx-form"
+                onSubmit={submit}
+                onInput={(e) => {
+                  const f = new FormData(e.currentTarget);
+                  setDraft({
+                    amount: String(f.get('amount') ?? ''),
+                    date: String(f.get('postedDate') ?? ''),
+                    dir: String(f.get('direction') ?? 'out'),
+                  });
+                }}
+                className={`${panelClass} space-y-3`}
+              >
+                <h2 className="font-semibold text-fg">{t('addTransaction')}</h2>
+                <ReceiptScan
+                  formId="add-tx-form"
+                  file={receiptFile}
+                  onFile={setReceiptFile}
+                  digitsFor={digits}
+                />
+                <label className="block text-sm font-medium text-sub">
+                  {t('account')}
+                  <select
+                    name="accountId"
+                    required
+                    className={inputClass}
+                    onChange={(e) => setAddAccId(e.target.value)}
+                  >
+                    {txAccounts.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name} ({a.currency})
                       </option>
                     ))}
-                </select>
-              </label>
-              {error && (
-                <p role="alert" className="text-sm text-crit">
-                  {error}
-                </p>
-              )}
-              <button className={buttonClass} disabled={create.isPending}>
-                {t('addTransaction')}
-              </button>
-            </form>
+                  </select>
+                </label>
+                <label className="block text-sm font-medium text-sub">
+                  {t('type')}
+                  <select name="direction" className={inputClass}>
+                    <option value="out">{t('expense')}</option>
+                    <option value="in">{t('income')}</option>
+                  </select>
+                </label>
+                <MoneyInput
+                  label={t('amount')}
+                  name="amount"
+                  required
+                  currency={(txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency}
+                  digits={digits(
+                    (txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency ?? 'USD',
+                  )}
+                />
+                <Field
+                  label={t('date')}
+                  name="postedDate"
+                  type="date"
+                  required
+                  defaultValue={today()}
+                />
+                <Field label={t('description')} name="description" maxLength={500} />
+                <label className="block text-sm font-medium text-sub">
+                  {t('category')}
+                  <select name="categoryId" className={inputClass}>
+                    <option value="">{t('none')}</option>
+                    {(categories.data ?? [])
+                      .filter((c) => !c.parentId || true)
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.kind})
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                {error && (
+                  <p role="alert" className="text-sm text-crit">
+                    {error}
+                  </p>
+                )}
+                <button className={buttonClass} disabled={create.isPending}>
+                  {t('addTransaction')}
+                </button>
+              </form>
+              <TxSummary
+                amountText={draft.amount}
+                currency={(txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency}
+                digits={digits(
+                  (txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency ?? 'USD',
+                )}
+                date={draft.date}
+                expense={draft.dir === 'out'}
+                baseDigits={digits}
+              />
+            </div>
             <form onSubmit={submitTransfer} className={`${panelClass} space-y-3`}>
               <h2 className="font-semibold text-fg">{t('transferTitle')}</h2>
               <label className="block text-sm font-medium text-sub">

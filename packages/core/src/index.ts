@@ -14,3 +14,4 @@ export * from './recurring.js';
 export * from './goals.js';
 export * from './loans.js';
 export * from './receipt.js';
+export * from './amountInput.js';

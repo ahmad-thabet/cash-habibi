@@ -36,7 +36,7 @@ test.describe('import rules (#77)', () => {
     });
 
     // Create a rule through the Settings UI.
-    await page.goto('/settings');
+    await page.goto('/settings#rules');
     await expect(page.getByRole('heading', { name: 'Import rules' })).toBeVisible();
     const form = page.locator('form', { has: page.getByPlaceholder('Pattern') });
     await form.getByPlaceholder('Name').fill('Groceries rule');
