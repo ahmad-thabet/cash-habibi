@@ -3,6 +3,9 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.15.0
+- First-run setup now asks for a setup token, so an empty install cannot be claimed by whoever reaches the URL first: set `SETUP_TOKEN`, or read the random token the server prints to its log while no user exists (#313).
+
 ## v1.14.0
 - README screenshots regenerated from demo data: dashboard, reports and Settings in English and Arabic, with a checked-in capture script (#147).
 - Test and e2e databases moved to a dedicated Neon project so test runs can never share storage with the production database (#202).
