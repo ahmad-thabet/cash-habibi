@@ -13,9 +13,9 @@ import {
   money,
   parseRate,
   RateTable,
-  todayIn,
   toPlainDate,
 } from '@ledger/core';
+import { todayIn } from '../clock.js';
 import {
   currencyCode,
   dateStr,

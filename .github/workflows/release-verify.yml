@@ -1,0 +1,84 @@
+name: Release verification
+# #140: on a release PR to main, test what ships: the built container image with Postgres, the smoke journeys and
+# the backup journey against that image, and the upgrade from the previous release (built from source, because no
+# image is published). Nothing here tags, merges or publishes; the release PR stays a deliberate step.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  image-journeys:
+    name: Smoke and backup journeys on the built image
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ledger
+          POSTGRES_PASSWORD: ledger
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ledger" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgres://ledger:ledger@127.0.0.1:5432/postgres
+      E2E_IMAGE: ledger:release
+      E2E_JOURNEYS_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          load: true
+          push: false
+          tags: ledger:release
+          cache-from: type=gha
+      - run: scripts/image-check.sh ledger:release
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The tests run in the Playwright runner; the servers under test are containers of the release image.
+      - run: pnpm --filter @ledger/e2e exec playwright install --with-deps chromium
+      - name: Smoke journeys and the backup journey against the image
+        run: pnpm --filter @ledger/e2e exec playwright test tests/journeys --grep "@smoke|backup and restore"
+      - if: failure()
+        run: docker ps -a
+  upgrade:
+    name: Upgrade from the previous release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ledger
+          POSTGRES_PASSWORD: ledger
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ledger" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://ledger:ledger@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The script builds both the previous tag and this commit itself.
+      - run: node scripts/upgrade-test.mjs

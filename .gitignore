@@ -9,4 +9,6 @@ HEAD
 # Playwright local artifacts
 apps/e2e/test-results/
 # Playwright
-apps/e2e/.attachments/
+apps/e2e/.attachments*/
+ci-results/
+.stryker-tmp/

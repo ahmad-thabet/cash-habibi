@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <Stmt>
+      <Id>FAKE-STMT-0001</Id>
+      <Acct><Id><Othr><Id>9990000001</Id></Othr></Id><Ccy>USD</Ccy></Acct>
+      <Ntry>
+        <NtryRef>FAKE0001</NtryRef>
+        <Amt Ccy="USD">144.40</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <BookgDt><Dt>2026-01-01</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>DEMO MARKET</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>FAKE0002</NtryRef>
+        <Amt Ccy="USD">2175.08</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <BookgDt><Dt>2026-01-03</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>SAMPLE PAYROLL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>FAKE0003</NtryRef>
+        <Amt Ccy="USD">175.77</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <BookgDt><Dt>2026-01-05</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>DEMO MARKET</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>FAKE0004</NtryRef>
+        <Amt Ccy="USD">172.17</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <BookgDt><Dt>2026-01-07</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>DEMO MARKET</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>FAKE0005</NtryRef>
+        <Amt Ccy="USD">100.63</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <BookgDt><Dt>2026-01-09</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>TEST PHARMACY</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>FAKE0006</NtryRef>
+        <Amt Ccy="USD">112.79</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <BookgDt><Dt>2026-01-11</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>SAMPLE CAFE</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>FAKE0007</NtryRef>
+        <Amt Ccy="USD">1799.44</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <BookgDt><Dt>2026-01-13</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>SAMPLE PAYROLL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>FAKE0008</NtryRef>
+        <Amt Ccy="USD">1571.50</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <BookgDt><Dt>2026-01-15</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>SAMPLE PAYROLL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>FAKE0009</NtryRef>
+        <Amt Ccy="USD">8.75</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <BookgDt><Dt>2026-01-17</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>EXAMPLE UTILITIES</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>FAKE0010</NtryRef>
+        <Amt Ccy="USD">136.33</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <BookgDt><Dt>2026-01-19</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>SAMPLE CAFE</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>FAKE0011</NtryRef>
+        <Amt Ccy="USD">72.53</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <BookgDt><Dt>2026-01-21</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>SAMPLE CAFE</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>FAKE0012</NtryRef>
+        <Amt Ccy="USD">70.92</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <BookgDt><Dt>2026-01-23</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>DEMO TRANSIT</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

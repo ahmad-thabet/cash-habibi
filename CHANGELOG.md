@@ -3,6 +3,46 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.12.0
+- Release verification on the built image: smoke and backup journeys, upgrade from the previous release (#140).
+- Supply-chain checks: dependency audit gate with expiring exceptions, licence allow-list, secret scan on PRs and weekly, image checks and scan, SBOM on releases (#140).
+- Release checks: conventional commit lint, CHANGELOG section for the computed version, OpenAPI breaking-change diff against the previous release (#140).
+- Accessibility scan of the main pages with data, English and Arabic (#139).
+- Backup and restore e2e journey (#139); skips when pg_dump is older than the database server.
+- CI: sharded journey smoke on every PR; nightly journeys on Firefox, WebKit and two mobile emulations (#139).
+- Journeys: signed-out landing, language switch and RTL, phone bottom navigation (#139).
+- Journey: two-factor enrolment, sign-in with a code, replay refused, single-use recovery codes (#139).
+- Journey: user isolation, read-only share, revoke, deactivation and reactivation (#139).
+- Journey: net worth, custom and saved reports, CSV downloads checked (#139).
+- Journey: budget rollover, validation and exact carry-in (#139).
+- Journey: investments buy, sell, dividend, split and cost-basis method switch (#139).
+- Journey: scheduled payment occurrence, auto-match, manual pay, refused double pay (#139).
+- Journey: CSV import preview, commit, re-upload refused, revert (#139).
+- Journey: split transaction with a tag, category merge, attachment round trip (#139).
+- Journey: accounts in three currencies, transfer with fee, missing-rate warning and override (#139).
+- E2E journey harness: one server and database per worker, one user per test, API seeding helpers (#139).
+- Reminder test runs on the injectable clock (#136).
+- Concurrent commits or reverts of one import batch answer 409 instead of 500; concurrency tests (#248, #136).
+- Listing attachments of an unknown or deleted transaction now answers 404 instead of an empty list (#136).
+- Per-route matrix tests: token scopes, session-only areas, admin-only routes, unknown ids (#136).
+- CI runs the upgrade test on PRs that change migrations (#138).
+- Upgrade test from a source-built previous tag, run nightly (#138).
+- Down-migration round trip for every down file and a migration safety check script (#138).
+- Migration tests: schema snapshot from an empty database, concurrent start applies each migration once, duration printed (#138).
+- Known-answer tests with hand-derived numbers (loan, cost-basis methods) and a budget identity property (part of #137)
+- Nightly mutation testing for core (Stryker, report only) and larger nightly property runs (completes #137)
+- Property tests (money round trips, loan payoff to zero, cost-basis methods agree, splits keep cost) with a fixed seed and `PROPERTY_RUNS`, plus a no-floats lint guard for core money paths (part of #137)
+- Parser robustness tests: seeded mutations of CSV and OFX files never crash the readers (part of #136)
+- Encryption-at-rest test: raw stored bytes hold no plaintext, and each user has their own key (part of #136)
+- API contract sweep from the OpenAPI document (never 5xx on bad input, one problem-details error shape) and a fix for a 500 on an impossible month in the spending drilldown (#136, #235)
+- CI tiers (fast checks, API integration, build + e2e smoke, full e2e), nightly run, JUnit job summaries with failed and flaky tests first, coverage report, quarantine policy, no fixed sleeps in tests (#133)
+- Readiness probe now checks that every migration is applied and answers with a status only; probes are documented in OpenAPI; compose healthcheck for the app (#134)
+- Egress guard for the e2e server, synthetic sample statements (CSV, OFX, QIF, CAMT) with `pnpm samples:gen`, and testing docs (`docs/testing.md`) (completes #135)
+- Local service doubles for tests: FX and price provider, notification sink, webhook receiver, canned OCR, mock OpenID provider with negative modes (part of #135)
+- API tests refuse any non-loopback outbound connection (egress guard; the test database host is allowed) (part of #135)
+- Seeded test kit (`@ledger/core/testkit`): deterministic fake factories and an edge-case catalog (part of #135)
+- Injectable clock for date-dependent API logic (default unchanged) and a test-only clock control route enabled only by TEST_CLOCK_CONTROL=true (part of #135)
+
 ## v1.11.0
 - Dashboard (attention feed, inspector), Scheduled (upcoming, rules), Accounts (archived) and Loans (payoff) sections are collapsible (part of #142)
 - Import review shows Rows, New, Duplicates, Errors and Rules applied as a summary grid (part of #130)

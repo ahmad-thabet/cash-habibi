@@ -30,4 +30,55 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // No-floats guard (#137): core money paths never use float parsing, toFixed or float rounding. Modules that
+    // legitimately use floats (a suggested payment, a 0-1 match score, display) are listed here on purpose.
+    files: ['packages/core/src/**/*.ts'],
+    ignores: [
+      '**/*.test.ts',
+      'packages/core/src/testkit.ts',
+      'packages/core/src/loans.ts',
+      'packages/core/src/matching.ts',
+      'packages/core/src/recurring.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.name='parseFloat']",
+          message: 'No floating point for money.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='toFixed']",
+          message: 'No toFixed in money paths. Use integer minor units.',
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='Math'][callee.property.name=/^(round|floor|ceil|trunc)$/]",
+          message: 'No float rounding in money paths. Use bigint division helpers.',
+        },
+      ],
+    },
+  },
+  {
+    // No fixed sleeps in tests: wait for a condition (expect.poll, locators, the test clock) instead.
+    files: ['**/*.test.ts', '**/*.test.tsx', 'apps/e2e/tests/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.name='parseFloat']",
+          message: 'No floating point for money.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='waitForTimeout']",
+          message: 'No fixed sleeps in tests. Wait for a condition.',
+        },
+        {
+          selector: "NewExpression[callee.name='Promise'] CallExpression[callee.name='setTimeout']",
+          message: 'No fixed sleeps in tests. Wait for a condition or use the test clock.',
+        },
+      ],
+    },
+  },
 );

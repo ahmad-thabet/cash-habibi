@@ -33,6 +33,22 @@ docker compose up -d --build
 
 Migrations run at start. Take a backup first (see [backup](operations/backup.md)).
 
+## Health probes
+
+`GET /healthz` says the process is up. `GET /readyz` says the database answers and every migration is applied; it
+returns 503 while a migration runs or the database is down, and recovers by itself. Both need no login and answer
+with `{"status": ...}` only. Use `/healthz` for container liveness and `/readyz` for a reverse proxy or orchestrator
+readiness check. The bundled `docker-compose.yml` already checks `/readyz` on the app service:
+
+```yaml
+healthcheck:
+  test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/readyz || exit 1']
+  interval: 15s
+  timeout: 3s
+  retries: 5
+  start_period: 30s
+```
+
 ## Data locations
 
 - Postgres: the `ledger-db` volume.

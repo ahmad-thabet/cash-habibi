@@ -280,6 +280,7 @@ export function ledgerTemplateCsv(): string {
  * so validation errors are visible. Deterministic: same file every time.
  * Generated data only; never real user data.
  */
+/* eslint-disable no-restricted-syntax -- fake sample-data generator (random picks), not money logic */
 export function sampleLedgerCsv(today: DateStr = '2026-06-15'): string {
   // mulberry32: tiny deterministic PRNG.
   let state = 0x9e3779b9;
@@ -406,6 +407,7 @@ export function sampleLedgerCsv(today: DateStr = '2026-06-15'): string {
   }
   return [LEDGER_TEMPLATE_COLUMNS.join(','), ...rows, ''].join('\r\n');
 }
+/* eslint-enable no-restricted-syntax */
 
 const blankRow = (line: number): LedgerTemplateRow => ({
   line,

@@ -4,6 +4,7 @@ import type { Db } from '../db/client.js';
 import { jobState, users } from '../db/schema.js';
 import { refreshPrices } from './prices.js';
 import { getProviderSettings, refreshFx } from './providers.js';
+import { clock } from '../clock.js';
 
 type JobName = 'fx_refresh' | 'price_refresh';
 type JobConfig = Pick<
@@ -58,7 +59,7 @@ export interface JobRun {
 export async function runFxRefreshJob(
   db: Db,
   config: JobConfig,
-  now: Date = new Date(),
+  now: Date = clock.now(),
 ): Promise<JobRun> {
   const out: JobRun = { refreshed: [], skipped: [], failed: [] };
   for (const u of await db.select({ id: users.id }).from(users)) {
@@ -81,7 +82,7 @@ export async function runFxRefreshJob(
 export async function runPriceRefreshJob(
   db: Db,
   config: JobConfig,
-  now: Date = new Date(),
+  now: Date = clock.now(),
 ): Promise<JobRun> {
   const out: JobRun = { refreshed: [], skipped: [], failed: [] };
   for (const u of await db.select({ id: users.id }).from(users)) {

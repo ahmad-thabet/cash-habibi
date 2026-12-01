@@ -15,10 +15,13 @@
     "format:check": "prettier --check .",
     "db:check": "bash scripts/check-migrations.sh",
     "licenses:generate": "node scripts/gen-licenses.mjs",
-    "seed:demo": "pnpm --filter @ledger/api seed:demo"
+    "seed:demo": "pnpm --filter @ledger/api seed:demo",
+    "samples:gen": "node scripts/gen-sample-statements.mjs",
+    "samples:check": "node scripts/gen-sample-statements.mjs --check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "globals": "^17.14.0",
     "prettier": "^3.4.0",

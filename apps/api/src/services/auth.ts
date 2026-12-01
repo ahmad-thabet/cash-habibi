@@ -5,6 +5,7 @@ import { v7 as uuidv7 } from 'uuid';
 import type { Db } from '../db/client.js';
 import { seedDefaultCategories } from '../db/seed.js';
 import { currencies, sessions, users } from '../db/schema.js';
+import { clock } from '../clock.js';
 
 export const SESSION_COOKIE = 'ledger_sid';
 export const ANON_CSRF_COOKIE = 'ledger_csrf';
@@ -79,7 +80,7 @@ export async function createSession(
   meta: { userAgent?: string | undefined; ip?: string | undefined },
 ): Promise<{ token: string; expiresAt: Date }> {
   const token = newToken();
-  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+  const expiresAt = new Date(clock.ms() + SESSION_TTL_MS);
   await db.insert(sessions).values({
     id: sha256Hex(token),
     userId,

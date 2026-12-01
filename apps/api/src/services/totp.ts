@@ -4,6 +4,7 @@ import type { Db } from '../db/client.js';
 import { users } from '../db/schema.js';
 import { sha256Hex, type UserRow } from './auth.js';
 import { userCrypto } from './crypto.js';
+import { clock } from '../clock.js';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
@@ -83,7 +84,7 @@ export async function checkSecondFactor(db: Db, user: UserRow, code: string): Pr
   const step = verifyTotp(
     userCrypto(user.id).decrypt<string>(user.totpSecret),
     code.trim(),
-    Date.now(),
+    clock.ms(),
     user.totpLastStep,
   );
   if (step !== null) {

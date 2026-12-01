@@ -8,6 +8,7 @@ import { authIdentities, authSettings, users } from '../db/schema.js';
 import { HttpError } from '../problem.js';
 import { hashPassword, type UserRow } from './auth.js';
 import { appCrypto } from './crypto.js';
+import { clock } from '../clock.js';
 
 /** Generic OpenID Connect (#110): authorization code flow with PKCE, state and nonce. No provider is hardcoded. */
 
@@ -188,7 +189,7 @@ function openFlow(sealed: string | undefined): FlowState {
   if (!sealed) throw new SsoError('invalid_state');
   try {
     const f = appCrypto().decrypt<FlowState>({ v: 1, enc: sealed });
-    if (typeof f.state !== 'string' || f.exp < Date.now()) throw new Error('expired');
+    if (typeof f.state !== 'string' || f.exp < clock.ms()) throw new Error('expired');
     return f;
   } catch {
     throw new SsoError('invalid_state');
@@ -206,7 +207,7 @@ export async function beginLogin(
     state: b64url(randomBytes(24)),
     nonce: b64url(randomBytes(24)),
     verifier,
-    exp: Date.now() + FLOW_TTL_MS,
+    exp: clock.ms() + FLOW_TTL_MS,
     ...(linkUserId ? { linkUserId } : {}),
   };
   const u = new URL(d.authorization_endpoint);
@@ -253,7 +254,7 @@ export function verifyIdToken(
     );
     if (!ok) throw new Error('signature');
     const c = JSON.parse(Buffer.from(parts[1]!, 'base64url').toString('utf8')) as Claims;
-    const nowS = Math.floor((expect.now ?? Date.now()) / 1000);
+    const nowS = Math.floor((expect.now ?? clock.ms()) / 1000);
     const aud = Array.isArray(c.aud) ? c.aud : [c.aud];
     if (c.iss !== expect.issuer) throw new Error('iss');
     if (!aud.includes(expect.clientId)) throw new Error('aud');

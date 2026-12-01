@@ -12,8 +12,8 @@ import {
   parseRate,
   RATE_SCALE,
   RateTable,
-  todayIn,
 } from '@ledger/core';
+import { todayIn } from '../clock.js';
 import { currencyCode, dateStr, rateStr, sessionSecurity } from '../common.js';
 import type { Database } from '../db/client.js';
 import { accounts, currencies, fxRates } from '../db/schema.js';

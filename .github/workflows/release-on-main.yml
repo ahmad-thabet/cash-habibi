@@ -68,6 +68,24 @@ jobs:
             gh release edit "$tag" --notes-file /tmp/notes.md
           fi
 
+  # SBOM from the lockfile (what the image installs), attached to the release.
+  sbom:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Generate the SBOM and attach it to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          docker run --rm -v "$PWD:/src" -w /src aquasec/trivy:0.76.2 fs --format cyclonedx \
+            --output "/src/ledger-${tag}.cdx.json" pnpm-lock.yaml
+          gh release upload "$tag" "ledger-${tag}.cdx.json" --clobber
+
   verify-deploy:
     needs: release
     runs-on: ubuntu-latest

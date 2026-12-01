@@ -1,12 +1,6 @@
 import { and, eq, gte, inArray, isNull, lt, lte, ne, sql } from 'drizzle-orm';
-import {
-  addDays,
-  classify,
-  occurrences,
-  scoreMatch,
-  todayIn,
-  type RecurrenceRule,
-} from '@ledger/core';
+import { addDays, classify, occurrences, scoreMatch, type RecurrenceRule } from '@ledger/core';
+import { todayIn } from '../clock.js';
 import { v7 as uuidv7 } from 'uuid';
 import { isPgError } from '../common.js';
 import type { Db } from '../db/client.js';
