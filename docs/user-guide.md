@@ -78,3 +78,11 @@ Open **Loans** in the menu. Every loan, mortgage, credit card and other liabilit
 Amounts are whole minor units (cents). Interest is the balance times the yearly rate divided by 12, rounded half up, and the last payment absorbs any remainder so the balance ends at exactly zero. A payment that does not cover the monthly interest shows a "never pays off" warning.
 
 Type an extra monthly amount or a one-time payment to see the months and interest it saves. The **Debt payoff planner** compares avalanche (highest rate first), snowball (smallest balance first) and a custom order. It works in one currency at a time and never mixes currencies. Creating the scheduled payment is still done by you on the Scheduled page, using the amount and day shown.
+
+## Dashboard widgets
+
+The dashboard looks the same as before until you add widgets. Choose **Customize** under "Your widgets" to add goals, recent transactions, upcoming scheduled payments, income and savings rate, or portfolio allocation, and to move or remove them with the Up, Down and Remove buttons. Your choice is saved to your account. **Reset to default** removes all extra widgets after you confirm. If one widget cannot load, the others keep working.
+
+## Cost basis method
+
+Investments uses weighted average cost by default. Under **Cost basis method** you can switch to FIFO (oldest units sold first) or Specific lot. Choose a method, press **Compare realized gains** to see the effect on realized gains per currency, then confirm. Nothing you entered changes; only how gains are calculated. With Specific lot, a sell can pick its lots through the API (`PUT /investments/lot-allocations`, lots listed at `GET /investments/lots`); sells without a pick use FIFO and are flagged. Per-account overrides are set through the API (`PUT /investments/cost-basis`). Transfers between accounts still move weighted-average cost.

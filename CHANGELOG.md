@@ -5,6 +5,15 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.9.0
 
+- Fix: pages no longer render before currency decimals are known, which could parse an amount with the wrong decimal places on a first, very fast submit (affects every earlier release).
+- Webhooks: signed outgoing webhooks for new transactions, committed imports, scheduled payments due and budget alerts, with a delivery log, retries, automatic switch-off after repeated failures and a test button. Opt-in, off until you add one (#112)
+
+- Security: two-factor secrets, notification settings and import mappings are now encrypted with a per-user key derived from ENCRYPTION_KEY. Existing values keep working and are upgraded when next saved (ADR 0023)
+
+- Investments: choose how cost basis is calculated (weighted average, FIFO or specific lot) per user, with per-account overrides. Positions and realized gains are recomputed at read time and events are never edited; changing the method shows a before and after comparison. Sells can pick lots, and sells without a pick use FIFO and are flagged (#115)
+
+- Dashboard: optional extra widgets below the usual dashboard (goals, recent transactions, upcoming scheduled payments, income and savings rate, portfolio allocation). Add, remove and reorder with buttons, saved per user, reset to default with a confirmation. The default dashboard is unchanged. Each widget has its own loading, empty and error state (#114)
+
 - Loans: optional terms on loan, mortgage, credit card and other liability accounts (principal, rate, term or payment, start, payment day). Amortization schedule computed at read time in integer minor units (final payment absorbs the remainder), ahead or behind against actual payments, extra monthly and one-time what-if (months and interest saved), a "never pays off" warning, and a snowball, avalanche or custom payoff planner per currency (#113)
 
 - API: personal access tokens (prefix `ldg_pat_`, read or read-write, optional expiry, shown once, stored hashed, last-used time, revoke any time). Bearer auth on `/api/v1` sees only the owner's data, cannot manage users, tokens, SSO, backups or shared FX, stops at once for a deactivated user, and is rate limited per token (`TOKEN_RATE_LIMIT_MAX`). OpenAPI documents bearer auth (#111)

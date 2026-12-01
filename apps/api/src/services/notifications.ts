@@ -1,3 +1,4 @@
+import { emitWebhook } from './webhooks.js';
 import { and, asc, eq, inArray, lte, gte } from 'drizzle-orm';
 import { createTransport } from 'nodemailer';
 import { addDays, todayIn } from '@ledger/core';
@@ -10,7 +11,7 @@ import {
   users,
 } from '../db/schema.js';
 import { HttpError } from '../problem.js';
-import { appCrypto } from './crypto.js';
+import { userCrypto } from './crypto.js';
 
 export type ChannelType = 'webhook' | 'ntfy' | 'email';
 export interface Message {
@@ -70,7 +71,7 @@ export function assertConfig(type: ChannelType, config: Record<string, unknown>)
 
 export type ChannelRow = typeof notificationChannels.$inferSelect;
 export const channelConfig = (c: ChannelRow) =>
-  appCrypto().decrypt<Record<string, string | undefined>>(c.config);
+  userCrypto(c.userId).decrypt<Record<string, string | undefined>>(c.config);
 /** Secrets (webhook secret, ntfy token) are write-only: the API reports that they are set, not their value. */
 export const channelDto = (c: ChannelRow) => {
   const cfg = channelConfig(c);
@@ -159,6 +160,14 @@ export async function runReminders(db: Db, now: Date = new Date()): Promise<{ se
         body: `${p.name} (${amount} minor units of ${o.currency}) is due ${o.dueDate}.`,
       };
       let ok = false;
+      if (kind === 'due')
+        emitWebhook(db, userId, 'scheduled.due', {
+          occurrenceId: o.id,
+          name: p.name,
+          dueDate: o.dueDate,
+          amount: amount,
+          currency: o.currency,
+        });
       for (const c of chans) {
         try {
           await sendTo(c, msg);

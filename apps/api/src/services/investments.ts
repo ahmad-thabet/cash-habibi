@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import {
   computePosition,
@@ -16,6 +16,8 @@ import {
   type InvestmentEventType,
   type Position,
   yearlyActivity,
+  openLots,
+  type CostBasisMethod,
 } from '@ledger/core';
 import type { Db } from '../db/client.js';
 import {
@@ -26,6 +28,7 @@ import {
   investmentEvents,
   prices,
   transactions,
+  costBasisSettings,
 } from '../db/schema.js';
 import { HttpError } from '../problem.js';
 import { BROKERAGE_TYPES } from './accounts.js';
@@ -219,7 +222,68 @@ const toCore = (e: EventRow): InvestmentEvent => ({
   ...(e.splitRatio !== null ? { splitRatio: parseQty(e.splitRatio) } : {}),
   ...(e.grossAmount !== null ? { grossAmount: e.grossAmount } : {}),
   feeAmount: e.feeAmount,
+  ...(e.lotAllocations?.length
+    ? { allocations: e.lotAllocations.map((a) => ({ lot: a.lot, quantity: parseQty(a.quantity) })) }
+    : {}),
 });
+
+export type { CostBasisMethod };
+export interface CostBasisConfig {
+  defaultMethod: CostBasisMethod;
+  accountOverrides: Record<string, CostBasisMethod>;
+}
+const METHODS = new Set<string>(['average', 'fifo', 'specific']);
+
+/** The user's cost-basis settings. No row means weighted average everywhere (the original behavior). */
+export async function getCostBasisConfig(db: Conn, userId: string): Promise<CostBasisConfig> {
+  const [row] = await db
+    .select()
+    .from(costBasisSettings)
+    .where(eq(costBasisSettings.userId, userId));
+  const overrides: Record<string, CostBasisMethod> = {};
+  for (const [k, v] of Object.entries(row?.accountOverrides ?? {}))
+    if (METHODS.has(v)) overrides[k] = v as CostBasisMethod;
+  return {
+    defaultMethod: METHODS.has(row?.defaultMethod ?? '')
+      ? (row!.defaultMethod as CostBasisMethod)
+      : 'average',
+    accountOverrides: overrides,
+  };
+}
+export const methodFor = (c: CostBasisConfig, accountId: string): CostBasisMethod =>
+  c.accountOverrides[accountId] ?? c.defaultMethod;
+/** Name shown on reports. */
+export const methodLabel = (m: CostBasisMethod) => (m === 'average' ? 'weighted-average' : m);
+
+export async function saveCostBasisConfig(
+  db: Conn,
+  userId: string,
+  c: CostBasisConfig,
+): Promise<void> {
+  const accs = Object.keys(c.accountOverrides);
+  if (accs.length) {
+    const own = await db
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(and(eq(accounts.userId, userId), inArray(accounts.id, accs)));
+    if (own.length !== accs.length) throw new HttpError(422, 'Unknown account');
+  }
+  await db
+    .insert(costBasisSettings)
+    .values({
+      userId,
+      defaultMethod: c.defaultMethod,
+      accountOverrides: c.accountOverrides,
+    })
+    .onConflictDoUpdate({
+      target: costBasisSettings.userId,
+      set: {
+        defaultMethod: c.defaultMethod,
+        accountOverrides: c.accountOverrides,
+        updatedAt: sql`now()`,
+      },
+    });
+}
 
 /** Replay order: trade date, then creation order (uuidv7 ids are time-ordered). */
 const byReplay = (a: EventRow, b: EventRow) =>
@@ -598,6 +662,8 @@ export interface PositionRow {
   symbol: string;
   name: string;
   instrumentCurrency: string;
+  costBasisMethod: CostBasisMethod;
+  fifoFallbacks: number;
   quantity: string;
   costBasis: string;
   averageCost: string | null;
@@ -657,13 +723,14 @@ export async function computePositions(db: Conn, userId: string, asOf: string, a
     ).map((a) => [a.id, a]),
   );
   const table = await rateTable(db);
+  const cfg = await getCostBasisConfig(db, userId);
   const missing = new Set<string>();
   const rows: PositionRow[] = [];
   for (const [k, list] of groups) {
     const [aid, iid] = k.split('|') as [string, string];
     const acc = accs.get(aid)!,
       inst = insts.get(iid)!;
-    const p: Position = computePosition(list.sort(byReplay).map(toCore), asOf);
+    const p: Position = computePosition(list.sort(byReplay).map(toCore), asOf, methodFor(cfg, aid));
     let price: string | null = null,
       priceDate: string | null = null,
       mv: bigint | null = null,
@@ -706,6 +773,8 @@ export async function computePositions(db: Conn, userId: string, asOf: string, a
       symbol: inst.symbol,
       name: inst.name,
       instrumentCurrency: inst.currency,
+      costBasisMethod: methodFor(cfg, aid),
+      fifoFallbacks: p.fifoFallbacks ?? 0,
       quantity: fmtScaled(p.quantity),
       costBasis: p.costBasis.toString(),
       averageCost:
@@ -728,7 +797,12 @@ export async function computePositions(db: Conn, userId: string, asOf: string, a
   rows.sort(
     (a, b) => a.accountName.localeCompare(b.accountName) || a.symbol.localeCompare(b.symbol),
   );
-  return { asOf, positions: rows, missingRates: [...missing].sort() };
+  return {
+    asOf,
+    costBasisMethod: cfg.defaultMethod,
+    positions: rows,
+    missingRates: [...missing].sort(),
+  };
 }
 
 export async function performance(db: Conn, userId: string, asOf: string, accountId?: string) {
@@ -907,6 +981,7 @@ export async function yearlySummary(db: Conn, userId: string, year: number, acco
       : []
     ).map((a) => [a.id, a]),
   );
+  const cfg = await getCostBasisConfig(db, userId);
   const rows = [];
   const totals = new Map<
     string,
@@ -914,7 +989,7 @@ export async function yearlySummary(db: Conn, userId: string, year: number, acco
   >();
   for (const [k, list] of groups) {
     const [aid, iid] = k.split('|') as [string, string];
-    const y = yearlyActivity(list.sort(byReplay).map(toCore), year);
+    const y = yearlyActivity(list.sort(byReplay).map(toCore), year, methodFor(cfg, aid));
     if (!y.active) continue;
     const acc = accs.get(aid)!;
     const t = totals.get(acc.currency) ?? {
@@ -931,6 +1006,7 @@ export async function yearlySummary(db: Conn, userId: string, year: number, acco
       accountId: aid,
       accountName: acc.name,
       currency: acc.currency,
+      method: methodLabel(methodFor(cfg, aid)),
       instrumentId: iid,
       symbol: insts.get(iid)!.symbol,
       name: insts.get(iid)!.name,
@@ -946,7 +1022,7 @@ export async function yearlySummary(db: Conn, userId: string, year: number, acco
   );
   return {
     year,
-    method: 'weighted-average',
+    method: methodLabel(cfg.defaultMethod),
     rows,
     totals: [...totals.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
@@ -959,4 +1035,113 @@ export async function yearlySummary(db: Conn, userId: string, year: number, acco
         dividends: t.dividends.toString(),
       })),
   };
+}
+
+/** Realized gains and basis (all time, per account currency) under a proposed config vs the saved one. */
+export async function compareCostBasis(db: Conn, userId: string, proposed: CostBasisConfig) {
+  const current = await getCostBasisConfig(db, userId);
+  const evs = await listEvents(db, userId, {});
+  const groups = new Map<string, EventRow[]>();
+  for (const e of evs) {
+    const k = `${e.accountId}|${e.instrumentId}`;
+    (groups.get(k) ?? groups.set(k, []).get(k)!).push(e);
+  }
+  const accIds = [...new Set(evs.map((e) => e.accountId))];
+  const accs = new Map(
+    (accIds.length ? await db.select().from(accounts).where(inArray(accounts.id, accIds)) : []).map(
+      (a) => [a.id, a],
+    ),
+  );
+  const by = new Map<
+    string,
+    Record<'beforeRealized' | 'afterRealized' | 'beforeBasis' | 'afterBasis', bigint>
+  >();
+  for (const [k, list] of groups) {
+    const aid = k.split('|')[0]!;
+    const cur = accs.get(aid)!.currency;
+    const core = list.sort(byReplay).map(toCore);
+    const b = computePosition(core, undefined, methodFor(current, aid));
+    const a = computePosition(core, undefined, methodFor(proposed, aid));
+    const t = by.get(cur) ?? {
+      beforeRealized: 0n,
+      afterRealized: 0n,
+      beforeBasis: 0n,
+      afterBasis: 0n,
+    };
+    t.beforeRealized += b.realizedPnl;
+    t.afterRealized += a.realizedPnl;
+    t.beforeBasis += b.costBasis;
+    t.afterBasis += a.costBasis;
+    by.set(cur, t);
+  }
+  return {
+    currencies: [...by.entries()]
+      .sort(([x], [y]) => x.localeCompare(y))
+      .map(([currency, t]) => ({
+        currency,
+        beforeRealized: t.beforeRealized.toString(),
+        afterRealized: t.afterRealized.toString(),
+        realizedChange: (t.afterRealized - t.beforeRealized).toString(),
+        beforeBasis: t.beforeBasis.toString(),
+        afterBasis: t.afterBasis.toString(),
+      })),
+  };
+}
+
+/** Open lots of one holding under the method that applies to its account (the lot view). */
+export async function listLots(db: Conn, userId: string, accountId: string, instrumentId: string) {
+  const [acc] = await db
+    .select()
+    .from(accounts)
+    .where(and(eq(accounts.id, accountId), eq(accounts.userId, userId)));
+  if (!acc) throw new HttpError(404, 'Account not found');
+  const cfg = await getCostBasisConfig(db, userId);
+  const method = methodFor(cfg, accountId);
+  const rows = await loadHolding(db, accountId, instrumentId);
+  const core = rows.map(toCore);
+  return {
+    method,
+    fifoFallbacks: computePosition(core, undefined, method).fifoFallbacks ?? 0,
+    lots: openLots(core, undefined, method).map((l) => ({
+      index: l.index,
+      date: l.date,
+      quantity: fmtScaled(l.quantity),
+      cost: l.cost.toString(),
+    })),
+  };
+}
+
+/** Store (or clear, with null) the lots a sell draws from. The event's amounts and dates never change. */
+export async function setLotAllocations(
+  db: Db,
+  userId: string,
+  eventId: string,
+  allocations: { lot: number; quantity: string }[] | null,
+): Promise<EventRow> {
+  return db.transaction(async (tx) => {
+    const ev = await getEvent(tx, userId, eventId);
+    if (ev.type !== 'sell') throw new HttpError(422, 'Only a sell can pick lots');
+    const before = await loadHolding(tx, ev.accountId, ev.instrumentId);
+    const was = computePosition(before.map(toCore), undefined, 'specific').fifoFallbacks ?? 0;
+    const [row] = await tx
+      .update(investmentEvents)
+      .set({ lotAllocations: allocations, updatedAt: sql`now()` })
+      .where(eq(investmentEvents.id, eventId))
+      .returning();
+    const after = await loadHolding(tx, ev.accountId, ev.instrumentId);
+    if (allocations?.length) {
+      let fb: number;
+      try {
+        fb = computePosition(after.map(toCore), undefined, 'specific').fifoFallbacks ?? 0;
+      } catch (e) {
+        throw new HttpError(422, (e as Error).message);
+      }
+      if (fb >= was)
+        throw new HttpError(
+          422,
+          'Those lots do not cover this sell (check lot numbers and quantities)',
+        );
+    }
+    return row!;
+  });
 }

@@ -7,7 +7,7 @@ import { idParam, sessionSecurity } from '../common.js';
 import type { Database } from '../db/client.js';
 import { notificationChannels } from '../db/schema.js';
 import { requireUser } from '../plugins/session.js';
-import { appCrypto } from '../services/crypto.js';
+import { userCrypto } from '../services/crypto.js';
 import {
   assertConfig,
   channelConfig,
@@ -60,7 +60,7 @@ export const notificationRoutes: FastifyPluginAsync<{ database: Database }> = as
           id: uuidv7(),
           userId: me.id,
           type: req.body.type,
-          config: appCrypto().encrypt(req.body.config),
+          config: userCrypto(me.id).encrypt(req.body.config),
           isActive: req.body.isActive ?? true,
         })
         .returning();
@@ -90,7 +90,7 @@ export const notificationRoutes: FastifyPluginAsync<{ database: Database }> = as
       const [row] = await db
         .update(notificationChannels)
         .set({
-          config: appCrypto().encrypt(merged),
+          config: userCrypto(c.userId).encrypt(merged),
           ...(req.body.isActive === undefined ? {} : { isActive: req.body.isActive }),
           updatedAt: new Date().toISOString(),
         })

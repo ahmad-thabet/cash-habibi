@@ -1,3 +1,4 @@
+import { emitWebhook } from './webhooks.js';
 import { and, eq } from 'drizzle-orm';
 import { monthStart, thresholdsReached, todayIn } from '@ledger/core';
 import type { Db } from '../db/client.js';
@@ -156,6 +157,15 @@ export async function runBudgetAlerts(db: Db, now: Date = new Date()): Promise<{
               };
         const r = await deliver(db, s.userId, msg);
         if (!r.ok) continue;
+        if (t !== 0)
+          emitWebhook(db, s.userId, 'budget.alert', {
+            budgetId: st.budgetId,
+            month: st.month,
+            threshold: t,
+            currency: st.currency,
+            spent: String(st.spent),
+            available: String(st.available),
+          });
         await db
           .insert(budgetAlertLog)
           .values({ userId: s.userId, budgetId: st.budgetId, month: st.month, threshold: t })

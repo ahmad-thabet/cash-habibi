@@ -14,6 +14,7 @@ import {
 } from '../theme';
 import { BackupsSettings } from './Backups';
 import { AccessTokensSettings } from './AccessTokens';
+import { WebhooksSettings } from './Webhooks';
 import { SsoSettings } from './Sso';
 import { UsersSettings } from './Users';
 import { RestoreSettings } from './Restore';
@@ -1013,6 +1014,7 @@ export function SettingsPage() {
       {me.data ? <TwoFactor user={me.data} /> : null}
       {me.data ? <SsoSettings user={me.data} /> : null}
       <AccessTokensSettings />
+      <WebhooksSettings />
       <Channels />
       <Providers />
       {me.data?.role === 'admin' ? (

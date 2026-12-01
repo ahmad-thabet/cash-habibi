@@ -14,7 +14,12 @@ import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { requireUser } from '../plugins/session.js';
 import {
+  compareCostBasis,
   computePositions,
+  getCostBasisConfig,
+  listLots,
+  saveCostBasisConfig,
+  setLotAllocations,
   createEvent,
   createInstrument,
   createInvestmentTransfer,
@@ -418,6 +423,71 @@ export const investmentRoutes: FastifyPluginAsync<{ database: Database; config: 
           req.body.instrumentIds,
         ),
       };
+    },
+  );
+
+  // Cost-basis method (#115). Positions and realized gains are recomputed at read time; events are never edited.
+  const methodEnum = z.enum(['average', 'fifo', 'specific']);
+  const configBody = z
+    .object({
+      defaultMethod: methodEnum,
+      accountOverrides: z.record(uuidStr, methodEnum).default({}),
+    })
+    .strict();
+  r.get('/investments/cost-basis', { schema: { tags, security: sessionSecurity } }, async (req) =>
+    getCostBasisConfig(db, requireUser(req).id),
+  );
+  r.put(
+    '/investments/cost-basis',
+    { schema: { tags, security: sessionSecurity, body: configBody } },
+    async (req) => {
+      const me = requireUser(req);
+      await saveCostBasisConfig(db, me.id, req.body);
+      return getCostBasisConfig(db, me.id);
+    },
+  );
+  r.post(
+    '/investments/cost-basis/compare',
+    { schema: { tags, security: sessionSecurity, body: configBody } },
+    async (req) => compareCostBasis(db, requireUser(req).id, req.body),
+  );
+  r.get(
+    '/investments/lots',
+    {
+      schema: {
+        tags,
+        security: sessionSecurity,
+        querystring: z.object({ accountId: uuidStr, instrumentId: uuidStr }),
+      },
+    },
+    async (req) => listLots(db, requireUser(req).id, req.query.accountId, req.query.instrumentId),
+  );
+  r.put(
+    '/investments/lot-allocations',
+    {
+      schema: {
+        tags,
+        security: sessionSecurity,
+        body: z
+          .object({
+            eventId: uuidStr,
+            allocations: z
+              .array(z.object({ lot: z.number().int().min(0), quantity: decimal }).strict())
+              .max(200)
+              .nullable(),
+          })
+          .strict(),
+        response: { 200: evOut },
+      },
+    },
+    async (req) => {
+      const e = await setLotAllocations(
+        db,
+        requireUser(req).id,
+        req.body.eventId,
+        req.body.allocations,
+      );
+      return eventDto(e);
     },
   );
 };

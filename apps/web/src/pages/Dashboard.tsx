@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, type User } from '../api';
 import { formatMinor } from '../money';
+import { DashboardWidgets } from './DashboardWidgets';
 import { useDigits, type Dashboard } from './data';
 
 type Tone = 'brand' | 'ok' | 'warn' | 'crit';
@@ -274,6 +275,8 @@ export function DashboardPage({ user }: { user: User }) {
             </div>
           </div>
         </div>
+
+        <DashboardWidgets user={user} />
       </div>
 
       {/* Right utility column: attention feed + account inspector */}

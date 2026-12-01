@@ -263,9 +263,7 @@ export const importRuleRoutes: FastifyPluginAsync<{ database: Database; config: 
       const hits = rows.filter((row) => ruleMatches({ matchField, matchType, pattern }, row));
       return {
         total: hits.length,
-        matches: hits
-          .slice(0, 50)
-          .map((h) => ({ ...h, amount: h.amount.toString() })),
+        matches: hits.slice(0, 50).map((h) => ({ ...h, amount: h.amount.toString() })),
         proposedCategory,
       };
     },

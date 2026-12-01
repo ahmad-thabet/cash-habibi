@@ -108,6 +108,16 @@ export function InvestmentYearlySection() {
           {t('invYearlyCsv')}
         </a>
       </div>
+      {q.data && (
+        <p className="mb-2 text-xs text-faint">
+          {t('costBasisActive')}:{' '}
+          {t(
+            q.data.method === 'weighted-average'
+              ? 'costBasis_average'
+              : `costBasis_${q.data.method}`,
+          )}
+        </p>
+      )}
       {q.isPending ? (
         <p className="text-faint">{t('loading')}</p>
       ) : q.isError ? (

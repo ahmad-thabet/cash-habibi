@@ -8,7 +8,7 @@ import type { Database } from '../db/client.js';
 import { currencies, users } from '../db/schema.js';
 import { csrfSecret, requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
-import { appCrypto } from '../services/crypto.js';
+import { userCrypto } from '../services/crypto.js';
 import { localLoginAllowed } from '../services/sso.js';
 import { acceptInvite, inviteInfo } from '../services/users.js';
 import { checkSecondFactor } from '../services/totp.js';
@@ -191,7 +191,7 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
       const secret = newTotpSecret();
       await db
         .update(users)
-        .set({ totpSecret: appCrypto().encrypt(secret), updatedAt: new Date().toISOString() })
+        .set({ totpSecret: userCrypto(me.id).encrypt(secret), updatedAt: new Date().toISOString() })
         .where(eq(users.id, me.id));
       return { secret, otpauthUrl: otpauthUrl(secret, me.email) };
     },
@@ -212,7 +212,7 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
         throw new HttpError(409, 'Two-factor authentication is already enabled');
       if (!me.totpSecret) throw new HttpError(409, 'Start setup first');
       const step = verifyTotp(
-        appCrypto().decrypt<string>(me.totpSecret),
+        userCrypto(me.id).decrypt<string>(me.totpSecret),
         req.body.code,
         Date.now(),
         null,

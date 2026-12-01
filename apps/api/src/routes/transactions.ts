@@ -1,3 +1,4 @@
+import { emitWebhook } from '../services/webhooks.js';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -134,6 +135,13 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
         splits: toSplits(b.splits),
       });
       const matched = await autoMatchTransaction(db, me.id, row);
+      emitWebhook(db, me.id, 'transaction.created', {
+        id: row.id,
+        accountId: row.accountId,
+        postedDate: row.postedDate,
+        amount: row.amount.toString(),
+        currency: row.currency,
+      });
       return reply
         .code(201)
         .send({ ...(await txDto(db, [row]))[0]!, autoMatchedOccurrenceId: matched?.id ?? null });

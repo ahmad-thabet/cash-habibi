@@ -2,7 +2,7 @@ import { getTableColumns, eq, inArray, type SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client.js';
 import * as s from '../db/schema.js';
-import { appCrypto } from './crypto.js';
+import { userCrypto } from './crypto.js';
 import { HttpError } from '../problem.js';
 
 export const EXPORT_VERSION = 1;
@@ -100,7 +100,7 @@ export async function exportJson(db: Db, userId: string) {
         if (k !== spec.owner)
           o[k] =
             spec.key === 'import_profiles' && k === 'mapping'
-              ? appCrypto().decrypt(r[k])
+              ? userCrypto(userId).decrypt(r[k])
               : toJson(r[k]);
       return o;
     });
@@ -172,7 +172,7 @@ export async function restoreJson(db: Db, userId: string, doc: ExportDoc): Promi
         for (const [k, c] of Object.entries(cols)) if (k in r) o[k] = fromJson(c, r[k]);
         if (spec.owner) o[spec.owner] = userId;
         if (spec.key === 'import_profiles' && 'mapping' in o)
-          o.mapping = appCrypto().encrypt(o.mapping);
+          o.mapping = userCrypto(userId).encrypt(o.mapping);
         return o;
       };
       let mapped = rows.map(mk);

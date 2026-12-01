@@ -55,6 +55,8 @@ const schema = z
     LOCAL_LOGIN_FORCE: bool.default(false),
     // #111: requests per minute allowed for each personal access token.
     TOKEN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
+    // #112: true also blocks private LAN addresses for outgoing webhooks. Link-local and cloud metadata addresses are always blocked.
+    WEBHOOK_BLOCK_PRIVATE: bool.default(false),
     WEB_DIST: z.string().optional(),
   })
   .superRefine((v, ctx) => {
