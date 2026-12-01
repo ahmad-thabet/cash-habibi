@@ -11,11 +11,21 @@ test.describe('settings, transfers and reports', () => {
     await page.goto('/settings');
     // The settings page also has a segmented "Interface language" control whose
     // aria-label contains "Language", so target the <select> by role explicitly.
+    // The local switch happens before the profile PATCH lands; wait for each PATCH or a later
+    // spec can sign in with the profile still Arabic and fail on English text (#274).
+    const savedAr = page.waitForResponse(
+      (r) => r.url().includes('/api/v1/me') && r.request().method() === 'PATCH',
+    );
     await page.getByRole('combobox', { name: 'Language' }).selectOption('ar');
+    await savedAr;
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     const arSelect = page.getByRole('combobox', { name: 'اللغة' });
     await expect(arSelect).toBeVisible();
+    const savedEn = page.waitForResponse(
+      (r) => r.url().includes('/api/v1/me') && r.request().method() === 'PATCH',
+    );
     await arSelect.selectOption('en');
+    await savedEn;
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
     await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible();
   });
