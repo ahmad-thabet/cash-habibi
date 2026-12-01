@@ -22,6 +22,8 @@ export const PASSWORD = 'correct horse battery';
 const PORT_BASE = 3200;
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+// The API helper returns the server's JSON as the caller's chosen type; journeys assert on exact values.
+/* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Api {
   get<T = any>(url: string): Promise<T>;
   post<T = any>(url: string, body?: unknown): Promise<T>;
@@ -31,6 +33,7 @@ export interface Api {
   /** Raw call that does not assert success, for negative checks. */
   raw(method: string, url: string, body?: unknown): Promise<{ status: number; body: any }>;
 }
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 export interface TestUser {
   email: string;
@@ -142,6 +145,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         } catch {
           /* not up yet */
         }
+        // Readiness poll of the server under test, not a wait inside a test step.
+        // eslint-disable-next-line no-restricted-syntax
         if (!up) await new Promise((r) => setTimeout(r, 500));
       }
       if (!up) {

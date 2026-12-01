@@ -28,10 +28,7 @@ test.describe('landing, language and phone journeys', () => {
     await context.close();
   });
 
-  test('the language setting persists on the profile and flips direction', async ({
-    user,
-    app,
-  }) => {
+  test('the language setting persists on the profile and flips direction', async ({ app }) => {
     await app.goto('/settings');
     const saved = app.waitForResponse(
       (r) => r.url().includes('/api/v1/me') && r.request().method() === 'PATCH',

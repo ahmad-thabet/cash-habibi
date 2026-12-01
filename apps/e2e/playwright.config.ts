@@ -55,12 +55,14 @@ export default defineConfig({
     if (!p) throw new Error(`unknown E2E project ${n}`);
     return journeysOnly && n === 'chromium' ? { ...p, testMatch: JOURNEYS } : p;
   }),
-  webServer: journeysOnly
-    ? undefined
+  ...(journeysOnly
+    ? {}
     : {
-        command: 'node scripts/start-server.mjs',
-        url: 'http://127.0.0.1:3100/healthz',
-        timeout: 120_000,
-        reuseExistingServer: false,
-      },
+        webServer: {
+          command: 'node scripts/start-server.mjs',
+          url: 'http://127.0.0.1:3100/healthz',
+          timeout: 120_000,
+          reuseExistingServer: false,
+        },
+      }),
 });
