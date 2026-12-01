@@ -102,7 +102,8 @@ describe('parser robustness', () => {
       }
     }
     expect(rowErrors).toBeGreaterThan(0); // the mutations do produce row-level errors
-  });
+    // 300 mutated files take ~12s under coverage on a CI runner, so the default 5s is too short.
+  }, 60_000);
 
   it('is deterministic for a seed', () => {
     const a = mutate(rng(5), SEEDS[1]!);
