@@ -62,6 +62,23 @@ describe('concurrent requests', () => {
     ).toBe(1);
   });
 
+  it('stress: repeated concurrent creations never answer 5xx (#297)', async () => {
+    // Widens the race window: the loser's insert must hit the unique index and map to 409.
+    for (let round = 0; round < 8; round++) {
+      const name = `Fake race account ${round}`;
+      const body = {
+        name,
+        type: 'checking',
+        currency: 'USD',
+        openingBalance: '0',
+        openingDate: '2026-01-01',
+      };
+      const res = await Promise.all(Array.from({ length: 5 }, () => post(`${API}/accounts`, body)));
+      expect(res.map((r) => r.statusCode).sort()).toEqual([201, 409, 409, 409, 409]);
+      expect(await count(`select count(*)::int n from accounts where name = '${name}'`)).toBe(1);
+    }
+  });
+
   it('five concurrent commits of one import batch import the rows once', async () => {
     const acc = (
       await post(`${API}/accounts`, {
@@ -103,6 +120,7 @@ describe('concurrent requests', () => {
     expect(
       await count(`select count(*)::int n from transactions where external_id in ('C1','C2')`),
     ).toBe(2);
+
     // and a concurrent double revert undoes it once
     const rev = await Promise.all(
       Array.from({ length: 3 }, () => post(`${API}/imports/${prev.batch.id}/revert`)),
@@ -116,4 +134,52 @@ describe('concurrent requests', () => {
       ),
     ).toBe(0);
   });
+  it('stress: repeated concurrent commits never double-import (#294)', async () => {
+    for (let round = 0; round < 8; round++) {
+      const acc = (
+        await post(`${API}/accounts`, {
+          name: `Fake stress account ${round}`,
+          type: 'checking',
+          currency: 'USD',
+          openingBalance: '0',
+          openingDate: '2026-01-01',
+        })
+      ).json();
+      const profile = (
+        await post(`${API}/import-profiles`, {
+          name: `Fake stress bank ${round}`,
+          format: 'csv',
+          mapping: {
+            hasHeader: true,
+            dateColumn: 'Date',
+            dateFormat: 'DD/MM/YYYY',
+            descriptionColumn: 'Details',
+            externalIdColumn: 'Ref',
+            amountColumn: 'Amount',
+            decimalSeparator: '.',
+            thousandsSeparator: ',',
+          },
+        })
+      ).json();
+      const refs = [`R${round}-1`, `R${round}-2`];
+      const file = [
+        'Date,Details,Ref,Amount',
+        `03/02/2026,Fake coffee,${refs[0]},-12.50`,
+        `04/02/2026,Fake salary,${refs[1]},1000.00`,
+      ].join('\n');
+      const prev = (await upload(file, { accountId: acc.id, profileId: profile.id })).json();
+      const res = await Promise.all(
+        Array.from({ length: 5 }, () => post(`${API}/imports/${prev.batch.id}/commit`)),
+      );
+      const codes = res.map((r) => r.statusCode);
+      expect(codes.filter((x) => x === 200)).toHaveLength(1);
+      expect(codes.filter((x) => x !== 200).every((x) => x === 409)).toBe(true);
+      expect(
+        await count(
+          `select count(*)::int n from transactions where external_id in ('${refs[0]}','${refs[1]}')`,
+        ),
+      ).toBe(2);
+    }
+  }, 120_000);
+
 });
