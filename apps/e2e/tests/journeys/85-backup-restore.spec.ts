@@ -1,16 +1,26 @@
 import { execFileSync } from 'node:child_process';
-import pg from 'pg';
+import { createRequire } from 'node:module';
 import { expect, test } from './fixtures';
 
 // pg_dump refuses a server newer than itself, so the journey only runs when the client matches the database.
+// pg ships no types here; the journey only runs one query with it.
+interface PgClient {
+  connect(): Promise<void>;
+  query(q: string): Promise<{ rows: { server_version_num: string }[] }>;
+  end(): Promise<void>;
+}
+const { Client } = createRequire(import.meta.url)('pg') as {
+  Client: new (o: { connectionString: string | undefined }) => PgClient;
+};
+
 async function clientMatchesServer(): Promise<boolean> {
   try {
     const dump = Number(/(\d+)\./.exec(execFileSync('pg_dump', ['--version']).toString())?.[1]);
-    const client = new pg.Client({ connectionString: process.env.E2E_DATABASE_URL });
+    const client = new Client({ connectionString: process.env.E2E_DATABASE_URL });
     await client.connect();
     const v = await client.query('show server_version_num');
     await client.end();
-    return dump >= Math.floor(Number(v.rows[0].server_version_num) / 10000);
+    return dump >= Math.floor(Number(v.rows[0]?.server_version_num) / 10000);
   } catch {
     return false;
   }
