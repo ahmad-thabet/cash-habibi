@@ -3,7 +3,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { todayIn } from '../clock.js';
-import { currencyCode, dateStr, idParam, minorStr, sessionSecurity } from '../common.js';
+import { currencyCode, dateStr, idParam, isPgError, minorStr, sessionSecurity } from '../common.js';
 import type { Database } from '../db/client.js';
 import { accounts, valuations } from '../db/schema.js';
 import { requireUser } from '../plugins/session.js';
@@ -196,18 +196,27 @@ export const accountRoutes: FastifyPluginAsync<{ database: Database }> = async (
         if (dup.length > 0) throw new HttpError(409, 'An account with this name already exists');
       }
       const { openingBalance, creditLimit, ...rest } = b;
-      const [row] = await db
-        .update(accounts)
-        .set({
-          ...rest,
-          ...(openingBalance !== undefined ? { openingBalance: BigInt(openingBalance) } : {}),
-          ...(creditLimit !== undefined
-            ? { creditLimit: creditLimit === null ? null : BigInt(creditLimit) }
-            : {}),
-          updatedAt: new Date().toISOString(),
-        })
-        .where(eq(accounts.id, acc.id))
-        .returning();
+      let row: typeof accounts.$inferSelect | undefined;
+      try {
+        [row] = await db
+          .update(accounts)
+          .set({
+            ...rest,
+            ...(openingBalance !== undefined ? { openingBalance: BigInt(openingBalance) } : {}),
+            ...(creditLimit !== undefined
+              ? { creditLimit: creditLimit === null ? null : BigInt(creditLimit) }
+              : {}),
+            updatedAt: new Date().toISOString(),
+          })
+          .where(eq(accounts.id, acc.id))
+          .returning();
+      } catch (e) {
+        // A concurrent rename to the same name can pass the pre-check above and lose the race on
+        // accounts_user_id_name_key; that is a conflict, not a 500.
+        if (isPgError(e, '23505'))
+          throw new HttpError(409, 'An account with this name already exists');
+        throw e;
+      }
       return accountDto(row!);
     },
   );
