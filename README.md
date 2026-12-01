@@ -26,6 +26,8 @@ Most finance apps want your data on their servers. Cash-habibi keeps everything 
 
 <div align="center">
 <img src="docs/assets/dashboard-ar.png" alt="Cash-habibi dashboard in Arabic, right-to-left" width="720" />
+<img src="docs/assets/reports.png" alt="Cash-habibi reports — net worth over time, cash flow and income and savings by month" width="720" />
+<img src="docs/assets/settings.png" alt="Cash-habibi settings — language, per-page themes, notifications, security and data" width="720" />
 </div>
 
 ## Quick start

@@ -48,6 +48,7 @@ interface Preview {
     creates?: Creates;
   };
   rows: Row[];
+  statement?: { closingBalance: string; expectedBalance: string; matchesBalance: boolean } | null;
 }
 interface Batch {
   id: string;
@@ -395,6 +396,21 @@ export function ImportPage() {
           {preview.summary.rules?.conflicting ? (
             <p role="status" className="text-sm text-warn">
               {t('rulesConflicting', { count: preview.summary.rules.conflicting })}
+            </p>
+          ) : null}
+          {preview.statement ? (
+            <p
+              role="status"
+              className={`text-sm ${preview.statement.matchesBalance ? 'text-sub' : 'text-warn'}`}
+            >
+              {preview.statement.matchesBalance
+                ? t('stmtClosingMatch', {
+                    amount: `${formatMinor(preview.statement.closingBalance, digits(cur(preview.batch.accountId ?? '')))} ${cur(preview.batch.accountId ?? '')}`,
+                  })
+                : t('stmtClosingMismatch', {
+                    amount: `${formatMinor(preview.statement.closingBalance, digits(cur(preview.batch.accountId ?? '')))} ${cur(preview.batch.accountId ?? '')}`,
+                    expected: `${formatMinor(preview.statement.expectedBalance, digits(cur(preview.batch.accountId ?? '')))} ${cur(preview.batch.accountId ?? '')}`,
+                  })}
             </p>
           ) : null}
           <div className="table-wrap">

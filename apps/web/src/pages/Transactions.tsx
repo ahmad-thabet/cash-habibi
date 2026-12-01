@@ -13,7 +13,8 @@ import { HistoryManageTabs } from './Tabs';
 import { AmountCell } from './AmountCell';
 import { TxSummary } from './TxSummary';
 import { EmptyState, ErrorState, ListSkeleton } from './State';
-import { useAccounts, useCategories, useDigits, type Tx } from './data';
+import { useAccounts, useCategories, useDigits, useTags, type Tx } from './data';
+import { TabList } from './TabList';
 
 interface Page {
   items: Tx[];
@@ -103,6 +104,8 @@ export function TransactionsPage() {
   const { t } = useTranslation();
   const accounts = useAccounts();
   const categories = useCategories();
+  const tags = useTags();
+  const [formTab, setFormTab] = useState('basic');
   const digits = useDigits();
   const qc = useQueryClient();
   const initialQ = useSearch({ strict: false }) as { q?: string };
@@ -190,12 +193,15 @@ export function TransactionsPage() {
     if (amt === null || amt === '0')
       return setError(t('amountInvalid', { digits: digits(acc.currency) }));
     const kind = f.get('direction');
+    const tagIds = f.getAll('tagIds').map(String).filter(Boolean);
     create.mutate({
       accountId: acc.id,
       amount: kind === 'in' ? amt.replace('-', '') : '-' + amt.replace('-', ''),
       postedDate: f.get('postedDate'),
       description: f.get('description') || null,
       categoryId: f.get('categoryId') || null,
+      notes: String(f.get('notes') ?? '').trim() || null,
+      ...(tagIds.length > 0 ? { tagIds } : {}),
     });
   };
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
@@ -477,58 +483,90 @@ export function TransactionsPage() {
                   onFile={setReceiptFile}
                   digitsFor={digits}
                 />
-                <label className="block text-sm font-medium text-sub">
-                  {t('account')}
-                  <select
-                    name="accountId"
-                    required
-                    className={inputClass}
-                    onChange={(e) => setAddAccId(e.target.value)}
-                  >
-                    {txAccounts.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name} ({a.currency})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-sm font-medium text-sub">
-                  {t('type')}
-                  <select name="direction" className={inputClass}>
-                    <option value="out">{t('expense')}</option>
-                    <option value="in">{t('income')}</option>
-                  </select>
-                </label>
-                <MoneyInput
-                  label={t('amount')}
-                  name="amount"
-                  required
-                  currency={(txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency}
-                  digits={digits(
-                    (txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency ?? 'USD',
-                  )}
-                />
-                <Field
-                  label={t('date')}
-                  name="postedDate"
-                  type="date"
-                  required
-                  defaultValue={today()}
-                />
-                <Field label={t('description')} name="description" maxLength={500} />
-                <label className="block text-sm font-medium text-sub">
-                  {t('category')}
-                  <select name="categoryId" className={inputClass}>
-                    <option value="">{t('none')}</option>
-                    {(categories.data ?? [])
-                      .filter((c) => !c.parentId || true)
-                      .map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} ({c.kind})
-                        </option>
-                      ))}
-                  </select>
-                </label>
+                <TabList
+                  label={t('formSections')}
+                  active={formTab}
+                  onChange={setFormTab}
+                  tabs={[
+                    { id: 'basic', label: t('formTabBasic') },
+                    { id: 'advanced', label: t('formTabAdvanced') },
+                  ]}
+                >
+                  {/* Both groups stay mounted so the form submits every field whichever tab is showing. */}
+                  <div hidden={formTab !== 'basic'} className="space-y-3 pt-3">
+                    <label className="block text-sm font-medium text-sub">
+                      {t('account')}
+                      <select
+                        name="accountId"
+                        required
+                        className={inputClass}
+                        onChange={(e) => setAddAccId(e.target.value)}
+                      >
+                        {txAccounts.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name} ({a.currency})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block text-sm font-medium text-sub">
+                      {t('type')}
+                      <select name="direction" className={inputClass}>
+                        <option value="out">{t('expense')}</option>
+                        <option value="in">{t('income')}</option>
+                      </select>
+                    </label>
+                    <MoneyInput
+                      label={t('amount')}
+                      name="amount"
+                      required
+                      currency={
+                        (txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency
+                      }
+                      digits={digits(
+                        (txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency ??
+                          'USD',
+                      )}
+                    />
+                    <Field
+                      label={t('date')}
+                      name="postedDate"
+                      type="date"
+                      required
+                      defaultValue={today()}
+                    />
+                    <Field label={t('description')} name="description" maxLength={500} />
+                    <label className="block text-sm font-medium text-sub">
+                      {t('category')}
+                      <select name="categoryId" className={inputClass}>
+                        <option value="">{t('none')}</option>
+                        {(categories.data ?? [])
+                          .filter((c) => !c.parentId || true)
+                          .map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name} ({c.kind})
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  </div>
+                  <div hidden={formTab !== 'advanced'} className="space-y-3 pt-3">
+                    <label className="block text-sm font-medium text-sub">
+                      {t('tagsLabel')}
+                      <select name="tagIds" multiple className={inputClass}>
+                        {(tags.data ?? []).map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block text-sm font-medium text-sub">
+                      {t('notes')}
+                      <textarea name="notes" maxLength={2000} rows={3} className={inputClass} />
+                    </label>
+                  </div>
+                </TabList>
                 {error && (
                   <p role="alert" className="text-sm text-crit">
                     {error}
