@@ -249,21 +249,31 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
           throw new HttpError(422, 'mapping must be JSON');
         }
       }
-      const { format, mapping } = await loadMapping(db, me.id, fields.profileId, inline).catch(
-        (e: unknown) => {
-          if (e instanceof z.ZodError)
-            throw new HttpError(
-              422,
-              `Invalid mapping: ${e.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`,
-            );
-          throw e;
-        },
-      );
+      const { format, mapping } = await loadMapping(
+        db,
+        me.id,
+        fields.profileId,
+        inline,
+        fields.format === 'qif' || fields.format === 'camt',
+      ).catch((e: unknown) => {
+        if (e instanceof z.ZodError)
+          throw new HttpError(
+            422,
+            `Invalid mapping: ${e.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`,
+          );
+        throw e;
+      });
       const res = await previewImport(db, me.id, {
         accountId: accountId.data,
         filename: file.filename,
         file: file.buf,
-        format: fields.format === 'ofx' ? 'ofx' : format,
+        format:
+          fields.format === 'ofx' || fields.format === 'qif' || fields.format === 'camt'
+            ? fields.format
+            : format,
+        ...(['dmy', 'mdy', 'ymd'].includes(fields.dateOrder ?? '')
+          ? { dateOrder: fields.dateOrder as 'dmy' | 'mdy' | 'ymd' }
+          : {}),
         mapping,
         importRulesEnabled: config.IMPORT_RULES_ENABLED,
       });

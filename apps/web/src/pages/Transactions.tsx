@@ -7,6 +7,7 @@ import { today } from '../dates';
 import { formatMinor, parseMajor, effectiveRate } from '../money';
 import { BulkEditBar, BulkEditHistory } from './BulkEdit';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
+import { ReceiptScan } from './ReceiptScan';
 import { HistoryManageTabs } from './Tabs';
 import { useAccounts, useCategories, useDigits, type Tx } from './data';
 
@@ -104,6 +105,7 @@ export function TransactionsPage() {
   const [accountId, setAccountId] = useState('');
   const [q, setQ] = useState(initialQ.q ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [openAtt, setOpenAtt] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [lastIdx, setLastIdx] = useState<number | null>(null);
@@ -128,9 +130,20 @@ export function TransactionsPage() {
       await qc.invalidateQueries({ queryKey: [k] });
   };
   const create = useMutation({
-    mutationFn: (b: unknown) => api('POST', '/transactions', b),
-    onSuccess: async () => {
+    mutationFn: (b: unknown) => api<{ id: string }>('POST', '/transactions', b),
+    onSuccess: async (tx) => {
       setError(null);
+      if (receiptFile) {
+        // the transaction is saved; attach the untouched original, and say so if that part fails
+        const f = new FormData();
+        f.set('file', receiptFile);
+        try {
+          await upload(`/transactions/${tx.id}/attachments`, f);
+          setReceiptFile(null);
+        } catch (e) {
+          setError(apiErrorMessage(e, t('failed')));
+        }
+      }
       await refresh();
     },
     onError: (e) => setError(apiErrorMessage(e, t('failed'))),
@@ -365,8 +378,14 @@ export function TransactionsPage() {
         }
         manage={
           <>
-            <form onSubmit={submit} className={`${panelClass} space-y-3`}>
+            <form id="add-tx-form" onSubmit={submit} className={`${panelClass} space-y-3`}>
               <h2 className="font-semibold text-fg">{t('addTransaction')}</h2>
+              <ReceiptScan
+                formId="add-tx-form"
+                file={receiptFile}
+                onFile={setReceiptFile}
+                digitsFor={digits}
+              />
               <label className="block text-sm font-medium text-sub">
                 {t('account')}
                 <select name="accountId" required className={inputClass}>

@@ -43,6 +43,7 @@ const KIND: [RegExp, string][] = [
   [/^\/api\/v1\/transactions\/:id\/attachments/, 'tx'],
   [/^\/api\/v1\/transactions\/:id/, 'tx'],
   [/^\/api\/v1\/attachments\/:id/, 'att'],
+  [/^\/api\/v1\/shared\/accounts\/:id/, 'account'],
   [/^\/api\/v1\/accounts\/:id/, 'account'],
   [/^\/api\/v1\/transfers\/:id/, 'transfer'],
   [/^\/api\/v1\/categories\/:id/, 'category'],
@@ -63,6 +64,7 @@ const KIND: [RegExp, string][] = [
   [/^\/api\/v1\/users\/:id/, 'user'],
   [/^\/api\/v1\/access-tokens\/:id/, 'token'],
   [/^\/api\/v1\/webhooks\/:id/, 'webhook'],
+  [/^\/api\/v1\/auth\/sessions\/:id/, 'session'],
 ];
 /** Kinds with no cheap fixture: probed with an unknown id only (404 either way), listed so it is explicit. */
 const NO_FIXTURE = new Set(['import']);
@@ -261,6 +263,7 @@ beforeAll(async () => {
       201,
     )) as { webhook: { id: string } }
   ).webhook.id;
+  F.session = ((await send(a, 'GET', `${API}/auth/sessions`)) as { id: string }[])[0]!.id;
   const batch = (await send(a, 'POST', `${API}/transactions/bulk-edit`, {
     ids: [F.tx],
     payeeId: F.payee,
@@ -297,6 +300,7 @@ afterAll(async () => env.close());
 
 const fill = (path: string, kindFixture: string | undefined) =>
   path
+    .replace(':shareId', UNKNOWN)
     .replace(':entryId', UNKNOWN)
     .replace(':assertionId', F.assertion!)
     .replace(':code', 'EUR')

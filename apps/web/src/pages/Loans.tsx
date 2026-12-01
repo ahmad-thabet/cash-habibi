@@ -46,6 +46,17 @@ interface Plan {
     months: number;
   } | null;
   scheduledPaymentDraft?: { amount: string; dayOfMonth: number; startDate: string | null };
+  rateMode?: 'keep_payment' | 'keep_term';
+  rateChanges?: { effectiveDate: string; annualRateBp: number }[];
+  currentRateBp?: number;
+  sensitivity: {
+    neverPaysOff: boolean;
+    months: number;
+    monthsDifference: number;
+    extraInterest: string;
+    firstPayment: string;
+    lastPayment: string;
+  } | null;
 }
 interface Payoff {
   currency: string;
@@ -54,6 +65,7 @@ interface Payoff {
   neverPaysOff: boolean;
   months: number | null;
   totalInterest: string;
+  futureRateChanges?: Record<string, string>;
   payoff: { id: string; month: number | null; date: string | null; interest: string }[];
 }
 
@@ -68,14 +80,51 @@ function LoanCard({ a }: { a: Account }) {
   const [open, setOpen] = useState(false);
   const extraMinor = parseMajor(extra || '0', digits) ?? '0';
   const onceMinor = parseMajor(once || '0', digits) ?? '0';
+  const [delta, setDelta] = useState('');
+  const deltaBp =
+    delta.trim() === '' || !Number.isFinite(Number(delta)) ? null : Math.round(Number(delta) * 100);
+  const [rc, setRc] = useState<{ d: string; pct: string }[] | null>(null);
+  const [mode, setMode] = useState<'keep_payment' | 'keep_term' | null>(null);
   const plan = useQuery({
-    queryKey: ['loan-plan', a.id, extraMinor, onceMinor],
+    queryKey: ['loan-plan', a.id, extraMinor, onceMinor, deltaBp],
     queryFn: () =>
       api<Plan>(
         'GET',
-        `/accounts/${a.id}/loan-plan?extraMonthly=${extraMinor.replace('-', '')}&oneTime=${onceMinor.replace('-', '')}`,
+        `/accounts/${a.id}/loan-plan?extraMonthly=${extraMinor.replace('-', '')}&oneTime=${onceMinor.replace('-', '')}${deltaBp === null ? '' : `&rateDeltaBp=${deltaBp}`}`,
       ),
+    placeholderData: (prev) => prev,
   });
+  const saveRates = useMutation({
+    mutationFn: (b: object) => api('PUT', `/accounts/${a.id}/loan-rate-changes`, b),
+    onSuccess: async () => {
+      setError(null);
+      setRc(null);
+      setMode(null);
+      await qc.invalidateQueries({ queryKey: ['loan-plan', a.id] });
+    },
+    onError: (e) => setError(apiErrorMessage(e, t('failed'))),
+  });
+  const submitRates = () => {
+    const rows =
+      rc ??
+      (plan.data?.rateChanges ?? []).map((c) => ({
+        d: c.effectiveDate,
+        pct: String(c.annualRateBp / 100),
+      }));
+    const changes = rows.map((r) => ({
+      effectiveDate: r.d,
+      annualRateBp: Math.round(Number(r.pct) * 100),
+    }));
+    if (
+      changes.some(
+        (c) => !c.effectiveDate || !Number.isFinite(c.annualRateBp) || c.annualRateBp < 0,
+      )
+    ) {
+      setError(t('loanInvalid'));
+      return;
+    }
+    saveRates.mutate({ mode: mode ?? plan.data?.rateMode ?? 'keep_payment', changes });
+  };
   const save = useMutation({
     mutationFn: (b: object) => api('PUT', `/accounts/${a.id}/loan-terms`, b),
     onSuccess: async () => {
@@ -167,6 +216,24 @@ function LoanCard({ a }: { a: Account }) {
                   })}
             </p>
           )}
+          <Field
+            label={t('loanSensitivity')}
+            value={delta}
+            onChange={(e) => setDelta(e.target.value)}
+            inputMode="decimal"
+          />
+          {p.sensitivity && (
+            <p role="status" className="font-medium text-warn">
+              {p.sensitivity.neverPaysOff
+                ? t('loanNever')
+                : t('loanSensitivityResult', {
+                    first: money(p.sensitivity.firstPayment),
+                    last: money(p.sensitivity.lastPayment),
+                    months: p.sensitivity.months,
+                    extra: money(p.sensitivity.extraInterest),
+                  })}
+            </p>
+          )}
           {p.scheduledPaymentDraft && (
             <p className="text-faint">
               {t('loanDraft', {
@@ -223,6 +290,84 @@ function LoanCard({ a }: { a: Account }) {
             </details>
           )}
         </div>
+      )}
+      {p && tm && (
+        <details>
+          <summary className="cursor-pointer text-sm font-medium text-sub">
+            {t('loanRateChanges')}
+          </summary>
+          <div className="mt-2 space-y-2">
+            <p className="text-xs text-faint">{t('loanRateChangesHint')}</p>
+            {(
+              rc ??
+              (p.rateChanges ?? []).map((c) => ({
+                d: c.effectiveDate,
+                pct: String(c.annualRateBp / 100),
+              }))
+            ).map((row, i, all) => (
+              <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+                <Field
+                  label={t('loanRateFrom')}
+                  type="date"
+                  value={row.d}
+                  onChange={(e) =>
+                    setRc(all.map((x, j) => (j === i ? { ...x, d: e.target.value } : x)))
+                  }
+                />
+                <Field
+                  label={t('loanRatePct')}
+                  inputMode="decimal"
+                  value={row.pct}
+                  onChange={(e) =>
+                    setRc(all.map((x, j) => (j === i ? { ...x, pct: e.target.value } : x)))
+                  }
+                />
+                <button
+                  type="button"
+                  className="min-h-11 px-2 text-sm text-crit"
+                  onClick={() => setRc(all.filter((_, j) => j !== i))}
+                >
+                  {t('delete')}
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="text-sm text-brand underline underline-offset-2"
+              onClick={() =>
+                setRc([
+                  ...(rc ??
+                    (p.rateChanges ?? []).map((c) => ({
+                      d: c.effectiveDate,
+                      pct: String(c.annualRateBp / 100),
+                    }))),
+                  { d: '', pct: '' },
+                ])
+              }
+            >
+              {t('loanAddRateChange')}
+            </button>
+            <label className="block text-sm font-medium">
+              {t('loanRateMode')}
+              <select
+                className={inputClass}
+                value={mode ?? p.rateMode ?? 'keep_payment'}
+                onChange={(e) => setMode(e.target.value as 'keep_payment' | 'keep_term')}
+              >
+                <option value="keep_payment">{t('loanModePayment')}</option>
+                <option value="keep_term">{t('loanModeTerm')}</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              className={buttonClass}
+              disabled={saveRates.isPending}
+              onClick={submitRates}
+            >
+              {t('save')}
+            </button>
+          </div>
+        </details>
       )}
       {p && (
         <details>
@@ -373,6 +518,16 @@ function PayoffPlanner({ debts }: { debts: Account[] }) {
               <p className="text-fg">
                 {t('payoffResult', { months: res.months ?? 0, interest: money(res.totalInterest) })}
               </p>
+              {Object.keys(res.futureRateChanges ?? {}).length > 0 && (
+                <p className="text-warn">
+                  {t('payoffFutureRate', {
+                    names: Object.keys(res.futureRateChanges ?? {})
+                      .map((id) => debts.find((d) => d.id === id)?.name)
+                      .filter(Boolean)
+                      .join(', '),
+                  })}
+                </p>
+              )}
               <ul className="text-sub">
                 {res.payoff.map((p) => (
                   <li key={p.id}>

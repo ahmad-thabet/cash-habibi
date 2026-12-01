@@ -111,4 +111,50 @@ describe('cost-basis methods (#115)', () => {
       422,
     );
   });
+
+  it('previews a split without writing and flags cached prices (#121)', async () => {
+    const acct = await send('POST', `${API}/accounts`, {
+      name: 'Fake Broker 2',
+      type: 'brokerage',
+      currency: 'USD',
+      openingBalance: '1000000',
+      openingDate: '2024-01-01',
+    });
+    const inst = await send('POST', `${API}/instruments`, {
+      symbol: 'DEMOB',
+      name: 'DEMOB Co',
+      type: 'stock',
+      currency: 'USD',
+    });
+    await send('POST', `${API}/investment-events`, {
+      accountId: acct.id,
+      instrumentId: inst.id,
+      type: 'buy',
+      tradeDate: '2025-01-10',
+      quantity: '10',
+      unitPrice: '10',
+    });
+    await send(
+      'PUT',
+      `${API}/prices`,
+      { instrumentId: inst.id, date: '2025-02-01', close: '11' },
+      200,
+    );
+    const pv = await send(
+      'POST',
+      `${API}/investments/split-preview`,
+      { accountId: acct.id, instrumentId: inst.id, tradeDate: '2025-03-01', splitRatio: '2' },
+      200,
+    );
+    expect(pv.before).toMatchObject({ quantity: '10.0000000000', costBasis: '10000' });
+    expect(pv.after).toMatchObject({ quantity: '20.0000000000', costBasis: '10000' });
+    expect(pv.pricesBefore).toBe(1);
+    const evs = await send(
+      'GET',
+      `${API}/investment-events?instrumentId=${inst.id}`,
+      undefined,
+      200,
+    );
+    expect(evs).toHaveLength(1);
+  });
 });

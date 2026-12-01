@@ -86,3 +86,7 @@ The dashboard looks the same as before until you add widgets. Choose **Customize
 ## Cost basis method
 
 Investments uses weighted average cost by default. Under **Cost basis method** you can switch to FIFO (oldest units sold first) or Specific lot. Choose a method, press **Compare realized gains** to see the effect on realized gains per currency, then confirm. Nothing you entered changes; only how gains are calculated. With Specific lot, a sell can pick its lots through the API (`PUT /investments/lot-allocations`, lots listed at `GET /investments/lots`); sells without a pick use FIFO and are flagged. Per-account overrides are set through the API (`PUT /investments/cost-basis`). Transfers between accounts still move weighted-average cost.
+
+## Stock splits
+
+Record a split as an investment event with its ratio (2 for a 2 for 1 split, 0.1 for a 1 for 10 reverse split). Before it is saved, Ledger shows the units before and after and asks you to confirm. Units are adjusted when positions are calculated, under every cost basis method; each lot splits in proportion and total cost does not change. Your earlier buys and sells are never edited. A reverse split can leave a fraction of a unit (units keep ten decimal places); record any cash paid in lieu as a normal sell. Some price providers already adjust old prices for splits: if saved prices exist from before the split date, Ledger shows a notice so you can check them and avoid adjusting twice.

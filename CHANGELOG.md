@@ -3,9 +3,20 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.10.0
+
+- Receipts: optional local OCR (compose profile "ocr", RECEIPT_OCR_ENABLED, off by default) reads a receipt photo or PDF on your server and prefills the add-transaction form for review, flagging unsure fields; the original is attached when you save (#119)
+- Sharing: share an account read-only with another user by email, with an optional expiry; notes are hidden unless you switch them on, attachments are never shared, revoking takes effect at once, and a new "Shared with me" page lists what others shared (#116)
+- Activity: a per-user log of changes to transactions, accounts, categories, budgets, scheduled payments and investment events, written in the same database transaction as each change, with before and after values and 12 months of retention (#117)
+- Security: Settings now lists your signed-in sessions, lets you sign out one or all others, and shows 90 days of sign-in and security events; changing two-factor settings signs out other sessions, and admins can force a sign-out (#118)
+- Loans: variable-rate loans with dated rate changes, a choice to keep the payment or keep the term, a "what if the rate rises" view, and a flag in the payoff planner for loans whose rate changes later (#122)
+- Investments: adding a stock split now shows the units before and after and asks you to confirm, notes saved prices that may already be split-adjusted, and keeps lots and total cost correct under every cost basis method (#121)
+- Imports: QIF and CAMT.053 statement files go through the same preview, duplicate check, rules and revert as CSV and OFX; QIF asks you to choose the date order and never guesses (#120)
+
 ## v1.9.0
 
 - Fix: pages no longer render before currency decimals are known, which could parse an amount with the wrong decimal places on a first, very fast submit (affects every earlier release).
+
 - Webhooks: signed outgoing webhooks for new transactions, committed imports, scheduled payments due and budget alerts, with a delivery log, retries, automatic switch-off after repeated failures and a test button. Opt-in, off until you add one (#112)
 
 - Security: two-factor secrets, notification settings and import mappings are now encrypted with a per-user key derived from ENCRYPTION_KEY. Existing values keep working and are upgraded when next saved (ADR 0023)

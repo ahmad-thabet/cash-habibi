@@ -31,10 +31,11 @@ test.describe('investments: buy, sell, split, dividend', () => {
       // No r.ok() in the predicate: a rejected save must surface its real status
       // immediately instead of hanging the wait until the 60s timeout.
       const saved = page.waitForResponse(
-        (r) =>
-          r.url().includes('/api/v1/investment-events') && r.request().method() === 'POST',
+        (r) => r.url().includes('/api/v1/investment-events') && r.request().method() === 'POST',
       );
       await eventForm.getByRole('button', { name: 'Save event' }).click();
+      // A split asks for confirmation after showing its effect.
+      if (type === 'split') await eventForm.getByRole('button', { name: 'Add this split' }).click();
       expect((await saved).status()).toBe(201);
       // The form resets in onSuccess after the POST; matching `.first()` would pass
       // against the previous event's row and let the next fill race that reset.

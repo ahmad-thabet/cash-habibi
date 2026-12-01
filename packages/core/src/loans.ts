@@ -263,3 +263,101 @@ export function payoffPlan(p: PayoffInput): PayoffResult {
     neverPaysOff: !all,
   };
 }
+
+// ---- Variable-rate loans (#122) ---------------------------------------------
+
+export interface RateChange {
+  /** The change applies to every payment dated on or after this day. */
+  effective: DateStr;
+  annualRateBp: number;
+}
+export type RateChangeMode = 'keep_payment' | 'keep_term';
+export interface VariableInput extends ScheduleInput {
+  changes: RateChange[];
+  /**
+   * keep_payment: the payment stays, the term moves.
+   * keep_term: the payment is recomputed (rounded up) so the loan still ends on the original term,
+   * which is the term the initial rate and payment give.
+   */
+  mode: RateChangeMode;
+}
+export interface VariableSchedule extends Schedule {
+  /** Rate in force for each row, in basis points. */
+  rates: number[];
+}
+
+/** Amortizes a loan whose rate changes on given dates. Interest each month uses the rate in force on the payment date. */
+export function amortizeVariable(i: VariableInput): VariableSchedule {
+  if (i.principal <= 0n) throw new Error('Principal must be positive');
+  if (i.payment <= 0n) throw new Error('Payment must be positive');
+  for (const c of [{ annualRateBp: i.annualRateBp }, ...i.changes])
+    if (c.annualRateBp < 0 || !Number.isInteger(c.annualRateBp)) throw new Error('Invalid rate');
+  const changes = [...i.changes].sort((a, b) =>
+    a.effective < b.effective ? -1 : a.effective > b.effective ? 1 : 0,
+  );
+  const day = i.paymentDay ?? parseDate(i.startDate).d;
+  const extra = i.extraMonthly ?? 0n;
+  const baseTerm = amortize({ ...i, extraMonthly: 0n, oneTime: 0n }).months;
+  const rows: ScheduleRow[] = [];
+  const rates: number[] = [];
+  let bal = i.principal;
+  let regular = i.payment;
+  let rate = i.annualRateBp;
+  let totalInterest = 0n;
+  let totalPaid = 0n;
+  for (let n = 1; n <= MAX_MONTHS && bal > 0n; n++) {
+    const date = paymentDate(i.startDate, day, n);
+    let next = i.annualRateBp;
+    for (const c of changes) if (c.effective <= date) next = c.annualRateBp;
+    if (next !== rate) {
+      rate = next;
+      if (i.mode === 'keep_term' && baseTerm > 0 && baseTerm - (n - 1) >= 1)
+        regular = paymentForTerm(bal, rate, baseTerm - (n - 1));
+    }
+    const interest = monthlyInterest(bal, rate);
+    const due = bal + interest;
+    let pay = regular + extra + (n === 1 ? (i.oneTime ?? 0n) : 0n);
+    if (pay > due) pay = due;
+    if (pay <= interest && n > 1 && pay < due) {
+      // Payment no longer covers interest: stop instead of growing forever.
+      return { rows, rates, months: rows.length, totalInterest, totalPaid, neverPaysOff: true };
+    }
+    bal = due - pay;
+    totalInterest += interest;
+    totalPaid += pay;
+    rows.push({ n, date, payment: pay, interest, principal: pay - interest, balance: bal });
+    rates.push(rate);
+  }
+  return { rows, rates, months: rows.length, totalInterest, totalPaid, neverPaysOff: bal > 0n };
+}
+
+export interface Sensitivity {
+  base: VariableSchedule;
+  shocked: VariableSchedule;
+  extraInterest: bigint;
+  monthsDifference: number;
+}
+/** "If the rate rose by X basis points from a date": every rate from that date on is raised by deltaBp. */
+export function rateSensitivity(i: VariableInput, from: DateStr, deltaBp: number): Sensitivity {
+  if (!Number.isInteger(deltaBp)) throw new Error('Invalid rate change');
+  const bump = (r: number) => Math.max(0, r + deltaBp);
+  const base = amortizeVariable(i);
+  const atFrom =
+    [...i.changes].filter((c) => c.effective <= from).pop()?.annualRateBp ?? i.annualRateBp;
+  const shocked = amortizeVariable({
+    ...i,
+    changes: [
+      ...i.changes.filter((c) => c.effective < from),
+      { effective: from, annualRateBp: bump(atFrom) },
+      ...i.changes
+        .filter((c) => c.effective > from)
+        .map((c) => ({ ...c, annualRateBp: bump(c.annualRateBp) })),
+    ],
+  });
+  return {
+    base,
+    shocked,
+    extraInterest: shocked.totalInterest - base.totalInterest,
+    monthsDifference: shocked.months - base.months,
+  };
+}
