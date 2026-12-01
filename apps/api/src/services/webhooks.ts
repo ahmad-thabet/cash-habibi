@@ -305,7 +305,7 @@ export function emitWebhook(
 
 export async function testWebhook(db: Db, userId: string, id: string) {
   const w = await getWebhook(db, userId, id);
-  return deliverOne(db, w, 'webhook.test', { message: 'Test delivery from Ledger' }, false);
+  return deliverOne(db, w, 'webhook.test', { message: 'Test delivery from Cash-habibi' }, false);
 }
 
 export async function listDeliveries(db: Db, userId: string, id: string) {

@@ -1,6 +1,6 @@
 /** English UI strings. See CONTRIBUTING-translations.md for how to add a language or a key. */
 const en = {
-  appName: 'ledger',
+  appName: 'Cash-habibi',
   email: 'Email',
   password: 'Password',
   passwordHint: 'At least 12 characters',
@@ -32,7 +32,7 @@ const en = {
   searchGlobal: 'Search transactions…',
   themeToggle: 'Switch between light and dark theme',
   aboutTitle: 'About',
-  aboutSource: 'ledger is free software under the AGPL-3.0. You can get the source code here:',
+  aboutSource: 'Cash-habibi is free software under the AGPL-3.0. You can get the source code here:',
   aboutSourceLink: 'Source code',
   pageThemes: 'Page themes',
   pageThemesNote: 'Override the global theme per page. Stored in this browser only.',
@@ -311,14 +311,14 @@ const en = {
   saved: 'Saved',
   restoreTitle: 'Restore from a backup',
   restoreIntro:
-    'Pick a backup file from the backup folder. To restore a file from elsewhere, copy it into that folder first. Ledger takes a safety backup of the current data before it replaces anything.',
+    'Pick a backup file from the backup folder. To restore a file from elsewhere, copy it into that folder first. Cash-habibi takes a safety backup of the current data before it replaces anything.',
   restoreNoFiles: 'No backup files in the backup folder yet',
   restoreFile: 'Backup file',
   restoreChoose: 'Choose a file',
   restorePreview: 'Check this backup',
-  restoreMade: 'Made {{date}} by Ledger {{version}}',
+  restoreMade: 'Made {{date}} by Cash-habibi {{version}}',
   restoreWarn_newerSchema:
-    'This backup was made by a newer version of Ledger. Update Ledger first.',
+    'This backup was made by a newer version of Cash-habibi. Update Cash-habibi first.',
   restoreWarn_encryptionKey:
     'The restored data needs the same ENCRYPTION_KEY that was in use when the backup was made.',
   restoreWarn_attachments:

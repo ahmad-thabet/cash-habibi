@@ -59,7 +59,7 @@ export const budgetAlertRoutes: FastifyPluginAsync<{ database: Database; config:
     async (req) => {
       const res = await deliver(db, requireUser(req).id, {
         title: 'Budget alert test',
-        body: 'Test alert from Ledger. Budget alerts can reach you here.',
+        body: 'Test alert from Cash-habibi. Budget alerts can reach you here.',
       });
       if (res.channels === 0) throw new HttpError(422, 'Add an active notification channel first');
       return { ok: res.ok, error: res.ok ? null : res.errors.join('; ') };

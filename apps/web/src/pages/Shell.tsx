@@ -286,7 +286,7 @@ export function Shell({ email }: { email: string }) {
       if (h) {
         h.tabIndex = -1;
         h.focus({ preventScroll: true });
-        document.title = `${h.textContent ?? ''} · Ledger`.trim();
+        document.title = `${h.textContent ?? ''} · Cash-habibi`.trim();
       }
     }, 50);
     return () => window.clearTimeout(id);

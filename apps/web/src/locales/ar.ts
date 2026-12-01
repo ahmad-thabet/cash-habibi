@@ -1,6 +1,6 @@
 /** Arabic UI strings. Keys must mirror en.ts exactly (the i18n parity test enforces it). */
 const ar = {
-  appName: 'دفتر',
+  appName: 'Cash-habibi',
   email: 'البريد الإلكتروني',
   password: 'كلمة المرور',
   passwordHint: '12 حرفًا على الأقل',
@@ -32,7 +32,7 @@ const ar = {
   searchGlobal: 'ابحث في المعاملات…',
   themeToggle: 'التبديل بين المظهر الفاتح والداكن',
   aboutTitle: 'حول التطبيق',
-  aboutSource: 'ledger برنامج حر بترخيص AGPL-3.0. يمكنك الحصول على الشيفرة المصدرية من هنا:',
+  aboutSource: 'Cash-habibi برنامج حر بترخيص AGPL-3.0. يمكنك الحصول على الشيفرة المصدرية من هنا:',
   aboutSourceLink: 'الشيفرة المصدرية',
   pageThemes: 'مظاهر الصفحات',
   pageThemesNote: 'تجاوز المظهر العام لكل صفحة. يُحفظ في هذا المتصفح فقط.',
@@ -306,13 +306,13 @@ const ar = {
   saved: 'تم الحفظ',
   restoreTitle: 'الاستعادة من نسخة احتياطية',
   restoreIntro:
-    'اختر ملف نسخة احتياطية من مجلد النسخ. لاستعادة ملف من مكان آخر، انسخه إلى هذا المجلد أولاً. يأخذ Ledger نسخة أمان من البيانات الحالية قبل استبدال أي شيء.',
+    'اختر ملف نسخة احتياطية من مجلد النسخ. لاستعادة ملف من مكان آخر، انسخه إلى هذا المجلد أولاً. يأخذ Cash-habibi نسخة أمان من البيانات الحالية قبل استبدال أي شيء.',
   restoreNoFiles: 'لا توجد ملفات نسخ احتياطي في المجلد بعد',
   restoreFile: 'ملف النسخة الاحتياطية',
   restoreChoose: 'اختر ملفاً',
   restorePreview: 'فحص هذه النسخة',
-  restoreMade: 'تم إنشاؤها {{date}} بواسطة Ledger {{version}}',
-  restoreWarn_newerSchema: 'أُنشئت هذه النسخة بإصدار أحدث من Ledger. حدّث Ledger أولاً.',
+  restoreMade: 'تم إنشاؤها {{date}} بواسطة Cash-habibi {{version}}',
+  restoreWarn_newerSchema: 'أُنشئت هذه النسخة بإصدار أحدث من Cash-habibi. حدّث Cash-habibi أولاً.',
   restoreWarn_encryptionKey:
     'تحتاج البيانات المستعادة إلى نفس ENCRYPTION_KEY المستخدم عند إنشاء النسخة.',
   restoreWarn_attachments: 'ملفات المرفقات ليست جزءاً من النسخة. استعد وحدة تخزينها بشكل منفصل.',
