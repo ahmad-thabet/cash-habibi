@@ -589,6 +589,16 @@ async function commitTemplateImport(
 ) {
   const inserted = await db.transaction(async (tx) => {
     const d = tx as unknown as Db;
+    // #294: one commit per batch at a time. The advisory lock serializes concurrent commits of
+    // the same batch; the status re-check inside it turns the loser into a 409, never a double import.
+    await d.execute(sql`select pg_advisory_xact_lock(hashtext(${batchId}))`);
+    const [cur] = await d
+      .select({ status: importBatches.status })
+      .from(importBatches)
+      .where(eq(importBatches.id, batchId));
+    if (!cur) throw new HttpError(404, 'Import not found');
+    if (cur.status !== 'previewed')
+      throw new HttpError(409, `Import is ${cur.status}, not previewed`);
     for (const c of stored.creates?.categories ?? []) {
       await d
         .insert(categories)
@@ -780,6 +790,16 @@ async function commitImportOnce(
   }
   const inserted = await db.transaction(async (tx) => {
     const d = tx as unknown as Db;
+    // #294: one commit per batch at a time. The advisory lock serializes concurrent commits of
+    // the same batch; the status re-check inside it turns the loser into a 409, never a double import.
+    await d.execute(sql`select pg_advisory_xact_lock(hashtext(${batch.id}))`);
+    const [cur] = await d
+      .select({ status: importBatches.status })
+      .from(importBatches)
+      .where(eq(importBatches.id, batch.id));
+    if (!cur) throw new HttpError(404, 'Import not found');
+    if (cur.status !== 'previewed')
+      throw new HttpError(409, `Import is ${cur.status}, not previewed`);
     if (!batch.accountId) throw new HttpError(409, 'Import batch has no account');
     const [acc] = await d.select().from(accounts).where(eq(accounts.id, batch.accountId));
     if (!acc) throw new HttpError(404, 'Account not found');
