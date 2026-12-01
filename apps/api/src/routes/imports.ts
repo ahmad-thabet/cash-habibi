@@ -415,7 +415,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
     { schema: { tags: ['export'], security: sessionSecurity } },
     async (req, reply) =>
       reply
-        .header('content-disposition', 'attachment; filename="ledger-export.json"')
+        .header('content-disposition', 'attachment; filename="cash-habibi-export.json"')
         .type('application/json')
         .send(JSON.stringify(await exportJson(db, requireUser(req).id))),
   );

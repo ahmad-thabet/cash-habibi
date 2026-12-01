@@ -12,7 +12,7 @@ export default function Landing() {
   return (
     <div className="mx-auto max-w-5xl space-y-12 p-6">
       <header className="flex items-center justify-between gap-3">
-        <span className="text-lg font-bold text-fg">ledger</span>
+        <span className="text-lg font-bold text-fg">Cash-habibi</span>
         <div className="flex items-center gap-3">
           <div role="group" aria-label={t('landingLanguage')} className="flex gap-1 text-sm">
             {(Object.keys(LANGS) as Lang[]).map((l) => (

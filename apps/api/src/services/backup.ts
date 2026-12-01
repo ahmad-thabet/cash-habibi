@@ -123,7 +123,7 @@ async function notifyFailure(db: Db, userId: string, error: string) {
     .where(and(eq(notificationChannels.userId, userId), eq(notificationChannels.isActive, true)));
   for (const c of chans)
     try {
-      await sendTo(c, { title: 'Ledger backup failed', body: error.slice(0, 300) });
+      await sendTo(c, { title: 'Cash-habibi backup failed', body: error.slice(0, 300) });
     } catch {
       /* the failure is still shown in Settings */
     }

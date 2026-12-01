@@ -1,6 +1,6 @@
 {
-  "name": "ledger",
-  "short_name": "ledger",
+  "name": "Cash-habibi",
+  "short_name": "Cash-habibi",
   "description": "Self-hosted personal finance tracker",
   "start_url": "/",
   "scope": "/",

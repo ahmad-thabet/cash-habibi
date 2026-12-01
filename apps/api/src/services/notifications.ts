@@ -28,7 +28,7 @@ export const senders: {
   ntfy: Sender;
   email: (smtpUrl: string | undefined, from: string) => Sender;
 } & { smtpUrl?: string | undefined; from: string } = {
-  from: 'ledger@localhost',
+  from: 'cash-habibi@localhost',
   async webhook(c, m) {
     const r = await fetch(c.url!, {
       method: 'POST',
