@@ -321,8 +321,8 @@ export function ReportsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
-        <h1 className="me-auto text-xl font-bold text-fg">{t('reportsTitle')}</h1>
-        <label className="text-sm">
+        <h1 className="w-full text-xl font-bold text-fg sm:me-auto sm:w-auto">{t('reportsTitle')}</h1>
+        <label className="min-w-0 flex-1 text-sm sm:flex-none">
           {t('from')}
           <input
             type="date"
@@ -331,7 +331,7 @@ export function ReportsPage() {
             className={denseInputClass}
           />
         </label>
-        <label className="text-sm">
+        <label className="min-w-0 flex-1 text-sm sm:flex-none">
           {t('to')}
           <input
             type="date"
