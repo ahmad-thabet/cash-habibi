@@ -1035,6 +1035,8 @@ const en = {
   formTabAdvanced: 'Advanced',
   tagsLabel: 'Tags',
   importStatRows: 'Rows',
+  stmtClosingMatch: 'Statement closing balance {{amount}} matches the account balance after this import.',
+  stmtClosingMismatch: 'Statement closing balance {{amount}} does not match the balance after this import ({{expected}}).',
   importStatNew: 'New',
   importStatDup: 'Duplicates',
   importStatErr: 'Errors',
