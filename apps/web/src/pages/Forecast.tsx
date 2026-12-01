@@ -124,35 +124,39 @@ export function ForecastSection() {
                   points={a.points}
                   label={t('forecastChartLabel', { name: a.name })}
                 />
-                <table className="w-full text-xs font-mono tabular-nums">
-                  <caption className="sr-only">{t('forecastChartLabel', { name: a.name })}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col" className="text-start">
-                        {t('forecastNow')}
-                      </th>
-                      <th scope="col" className="text-end">
-                        {t('forecastLowest')}
-                      </th>
-                      <th scope="col" className="text-end">
-                        {t('forecastEnd', { date: q.data.to })}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td className="text-start">{formatMinor(a.startBalance, d)}</td>
-                      <td
-                        className={`text-end ${a.lowest.balance.startsWith('-') ? 'text-crit' : ''}`}
-                      >
-                        {formatMinor(a.lowest.balance, d)} · {a.lowest.date}
-                      </td>
-                      <td className={`text-end ${end.startsWith('-') ? 'text-crit' : ''}`}>
-                        {formatMinor(end, d)}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                <div className="table-wrap">
+                  <table className="stack-sm w-full text-xs font-mono tabular-nums">
+                    <caption className="sr-only">
+                      {t('forecastChartLabel', { name: a.name })}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col" className="text-start">
+                          {t('forecastNow')}
+                        </th>
+                        <th scope="col" className="text-end">
+                          {t('forecastLowest')}
+                        </th>
+                        <th scope="col" className="text-end">
+                          {t('forecastEnd', { date: q.data.to })}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="text-start">{formatMinor(a.startBalance, d)}</td>
+                        <td
+                          className={`text-end ${a.lowest.balance.startsWith('-') ? 'text-crit' : ''}`}
+                        >
+                          {formatMinor(a.lowest.balance, d)} · {a.lowest.date}
+                        </td>
+                        <td className={`text-end ${end.startsWith('-') ? 'text-crit' : ''}`}>
+                          {formatMinor(end, d)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </li>
             );
           })}

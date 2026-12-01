@@ -5,7 +5,10 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, resetCsrf } from '../api';
 import { applyTheme, effectiveTheme, getTheme, setTheme, type Theme } from '../theme';
+import { labelStackTables } from '../stacktables';
 import { useCurrencies, type Dashboard } from './data';
+import { ProfileMenu } from './ProfileMenu';
+import { ErrorState, ListSkeleton } from './State';
 
 type WithVT = Document & { startViewTransition?: (cb: () => void) => void };
 
@@ -48,7 +51,7 @@ function Logo() {
       <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand to-brand-deep shadow-lg shadow-brand/30">
         <svg
           viewBox="0 0 24 24"
-          className="size-5 text-white"
+          className="size-5 text-on-brand"
           fill="none"
           stroke="currentColor"
           strokeWidth="2.2"
@@ -88,6 +91,23 @@ export function Shell({ email }: { email: string }) {
     applyTheme(effectiveTheme(theme, pathname));
   }, [theme, pathname]);
   const [drawer, setDrawer] = useState(false);
+  // Desktop sidebar collapse is remembered in this browser only.
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('ledger.sidebarCollapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleCollapsed = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem('ledger.sidebarCollapsed', next ? '1' : '0');
+    } catch {
+      /* private mode: the choice just is not remembered */
+    }
+  };
   const [q, setQ] = useState('');
   const online = useOnline();
   // Amounts are parsed with each currency's decimal places: never show a page that could guess them.
@@ -142,29 +162,66 @@ export function Shell({ email }: { email: string }) {
     { to: '/import', label: t('navImport'), icon: ICONS.import },
   ];
 
+  const groups: { label: string; to: string[] }[] = [
+    { label: t('navGroupOverview'), to: ['/'] },
+    { label: t('navGroupMoney'), to: ['/accounts', '/transactions', '/scheduled', '/loans'] },
+    { label: t('navGroupPlan'), to: ['/investments', '/reports', '/goals'] },
+    { label: t('navGroupShare'), to: ['/shared', '/activity', '/people'] },
+    { label: t('navGroupManage'), to: ['/import', '/settings'] },
+  ];
   const navList = (
     <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
-      {nav.map((item) => (
-        <Link
-          key={item.to}
-          to={item.to}
-          onClick={vtGo(item.to)}
-          activeOptions={{ exact: item.to === '/' }}
-          className="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-dim transition hover:bg-white/5 hover:text-fg"
-          activeProps={{ className: 'bg-brand/10 text-fg shadow-[0_0_24px_rgba(59,130,246,0.18)]' }}
-        >
-          <span className="absolute inset-s-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-brand opacity-0 transition group-data-[status=active]:opacity-100" />
-          <Icon d={item.icon} />
-          <span className="flex-1">{item.label}</span>
-          {item.badge ? (
-            <span className="rounded-full bg-crit/90 px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
-              {item.badge}
-            </span>
-          ) : null}
-        </Link>
+      {groups.map((g) => (
+        <div key={g.label} role="group" aria-label={g.label} className="flex flex-col gap-1">
+          <p aria-hidden className="px-3 pb-1 pt-5 text-xs font-semibold text-faint first:pt-0">
+            {g.label}
+          </p>
+          {nav
+            .filter((n) => g.to.includes(n.to))
+            .map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={vtGo(item.to)}
+                activeOptions={{ exact: item.to === '/' }}
+                className="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-dim transition hover:bg-white/5 hover:text-fg"
+                activeProps={{
+                  className: 'bg-brand/10 text-fg shadow-[0_0_24px_rgba(59,130,246,0.18)]',
+                }}
+              >
+                <span className="absolute inset-s-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-brand opacity-0 transition group-data-[status=active]:opacity-100" />
+                <Icon d={item.icon} />
+                <span className="flex-1">{item.label}</span>
+                {item.badge ? (
+                  <span className="rounded-full bg-crit/90 px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+                    {item.badge}
+                  </span>
+                ) : null}
+              </Link>
+            ))}
+        </div>
       ))}
     </nav>
   );
+
+  const here = nav.find((n) => n.to !== '/' && pathname.startsWith(n.to));
+  const crumbs = here ? (
+    <nav aria-label={t('breadcrumb')} className="mb-3 text-xs text-faint">
+      <ol className="flex items-center gap-2">
+        <li>
+          <Link to="/" onClick={vtGo('/')} className="hover:text-fg">
+            {t('navDashboard')}
+          </Link>
+        </li>
+        <li aria-hidden="true" className="rtl:rotate-180">
+          ›
+        </li>
+        <li aria-current="page" className="text-dim">
+          {here.label}
+        </li>
+      </ol>
+    </nav>
+  ) : null;
 
   const profile = (
     <div className="border-t border-edge/40 p-4">
@@ -178,11 +235,12 @@ export function Shell({ email }: { email: string }) {
             {t('ownerRole')}
           </p>
         </div>
-        <button
-          onClick={() => logout.mutate()}
-          aria-label={t('signOut')}
-          title={t('signOut')}
-          className="rounded-lg border border-edge/60 p-2 text-dim transition hover:border-crit/60 hover:text-crit"
+        <Link
+          to="/settings"
+          onClick={vtGo('/settings')}
+          aria-label={t('profileSettings')}
+          title={t('profileSettings')}
+          className="rounded-lg border border-edge/60 p-2 text-dim transition hover:text-fg"
         >
           <svg
             viewBox="0 0 24 24"
@@ -191,25 +249,164 @@ export function Shell({ email }: { email: string }) {
             stroke="currentColor"
             strokeWidth="1.8"
             strokeLinecap="round"
-            strokeLinejoin="round"
             aria-hidden
           >
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+            <path d={ICONS.settings} />
           </svg>
-        </button>
+        </Link>
+        <ProfileMenu
+          theme={theme}
+          onToggleTheme={() => {
+            const next: Theme = theme === 'dark' ? 'light' : 'dark';
+            setTheme(next);
+            setThemeState(next);
+          }}
+          onSignOut={() => logout.mutate()}
+          onNavigate={() => setDrawer(false)}
+        />
       </div>
     </div>
   );
 
+  // Phone card layout for tables: keep cell labels in step with the header row as rows change.
+  useEffect(() => {
+    const main = document.getElementById('main-content');
+    if (!main) return;
+    const run = () => labelStackTables(main);
+    run();
+    const obs = new MutationObserver(run);
+    obs.observe(main, { childList: true, subtree: true });
+    return () => obs.disconnect();
+  }, [pathname]);
+
+  // On navigation: move focus to the page heading and put it in the document title.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const h = document.querySelector<HTMLElement>('main h1');
+      if (h) {
+        h.tabIndex = -1;
+        h.focus({ preventScroll: true });
+        document.title = `${h.textContent ?? ''} · Ledger`.trim();
+      }
+    }, 50);
+    return () => window.clearTimeout(id);
+  }, [pathname]);
+
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-ink"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main-content')?.focus();
+        }}
+      >
+        {t('skipToContent')}
+      </a>
+      {/* Phone bottom tab bar: main destinations plus More (opens the full menu) */}
+      <nav
+        aria-label={t('mainNavigation')}
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-edge/40 bg-panel/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      >
+        {nav.slice(0, 4).map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            onClick={vtGo(item.to)}
+            activeOptions={{ exact: item.to === '/' }}
+            className="relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-dim"
+            activeProps={{ className: 'text-brand' }}
+          >
+            <Icon d={item.icon} />
+            <span className="max-w-full truncate">{item.label}</span>
+            {item.badge ? (
+              <span className="absolute end-1/4 top-1.5 size-2 rounded-full bg-crit" aria-hidden />
+            ) : null}
+          </Link>
+        ))}
+        <button
+          onClick={() => setDrawer(true)}
+          aria-haspopup="dialog"
+          className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-dim"
+        >
+          <Icon d="M4 6h16M4 12h16M4 18h16" />
+          <span>{t('navMore')}</span>
+        </button>
+      </nav>
       {/* Desktop sidebar */}
-      <aside className="vt-nav sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col border-e border-edge/40 bg-panel/60 lg:flex">
-        <div className="px-4 pb-2 pt-5">
+      <aside
+        className={`vt-nav sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col border-e border-edge/40 bg-panel/60 ${collapsed ? '' : 'lg:flex'}`}
+      >
+        <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-5">
           <Logo />
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={t('navCollapse')}
+            title={t('navCollapse')}
+            className="rounded-lg border border-edge/60 p-2 text-dim transition hover:text-fg"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="size-4 rtl:rotate-180"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+          </button>
         </div>
         {navList}
         {profile}
+      </aside>
+
+      {/* Tablet icon rail (768 to 1279px) */}
+      <aside
+        aria-label={t('mainNavigation')}
+        className={`vt-nav sticky top-0 hidden h-screen w-16 shrink-0 flex-col items-center gap-1 border-e border-edge/40 bg-panel/60 py-4 md:flex ${collapsed ? '' : 'lg:hidden'}`}
+      >
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-label={t('navExpand')}
+          title={t('navExpand')}
+          className="mb-2 hidden size-11 place-items-center rounded-xl text-dim transition hover:bg-white/5 hover:text-fg lg:grid"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="size-4 rtl:rotate-180"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
+        {nav.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            onClick={vtGo(item.to)}
+            activeOptions={{ exact: item.to === '/' }}
+            title={item.label}
+            className="relative grid size-11 place-items-center rounded-xl text-dim transition hover:bg-white/5 hover:text-fg"
+            activeProps={{ className: 'bg-brand/10 text-fg' }}
+          >
+            <Icon d={item.icon} />
+            <span className="sr-only">{item.label}</span>
+            {item.badge ? (
+              <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-crit" aria-hidden />
+            ) : null}
+          </Link>
+        ))}
       </aside>
 
       {/* Mobile drawer */}
@@ -285,7 +482,7 @@ export function Shell({ email }: { email: string }) {
                   onChange={(e) => setQ(e.target.value)}
                   aria-label={t('searchGlobal')}
                   placeholder={t('searchGlobal')}
-                  className="w-60 rounded-lg border border-edge/40 bg-panel py-2 pe-3 ps-9 text-sm text-fg placeholder:text-faint outline-none transition focus:border-brand/60 focus:ring-2 focus:ring-brand/20 xl:w-96"
+                  className="w-60 rounded-lg border border-edge/40 bg-panel py-2 pe-3 ps-9 text-sm text-fg placeholder:text-faint outline-none transition focus:border-brand focus:ring-2 focus:ring-brand xl:w-96"
                 />
               </div>
             </form>
@@ -363,25 +560,25 @@ export function Shell({ email }: { email: string }) {
           </div>
         </header>
 
+        {!online && (
+          <div
+            role="status"
+            className="border-b border-warn/40 bg-warn/10 px-4 py-2 text-sm text-warn"
+          >
+            {t('offlineBanner')}
+          </div>
+        )}
+
         {/* Workspace */}
-        <main className="vt-main min-w-0 flex-1">
+        <main id="main-content" tabIndex={-1} className="vt-main min-w-0 flex-1 outline-none">
           <div key={pathname} className="page-enter mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
+            {crumbs}
             {currencies.data ? (
               <Outlet />
             ) : currencies.isError ? (
-              <div role="alert" className="space-y-2 text-sm">
-                <p className="text-crit">{t('failed')}</p>
-                <button
-                  onClick={() => void currencies.refetch()}
-                  className="rounded-lg border border-edge/60 px-3 py-1.5 text-sub hover:text-fg"
-                >
-                  {t('retry')}
-                </button>
-              </div>
+              <ErrorState error={currencies.error} onRetry={() => void currencies.refetch()} />
             ) : (
-              <p role="status" className="text-sm text-faint">
-                {t('loadingEllipsis')}
-              </p>
+              <ListSkeleton />
             )}
           </div>
         </main>

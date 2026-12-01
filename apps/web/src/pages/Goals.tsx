@@ -5,6 +5,7 @@ import { api, apiErrorMessage } from '../api';
 import { formatMinor, parseMajor } from '../money';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { useAccounts, useDigits, usePickerCurrencies } from './data';
+import { ErrorState, ListSkeleton } from './State';
 
 interface Goal {
   id: string;
@@ -152,7 +153,8 @@ export function GoalsPage() {
           {apiErrorMessage(list.error, t('failed'))}
         </p>
       )}
-      {list.isPending && <p className="text-sm text-faint">{t('loadingEllipsis')}</p>}
+      {list.isPending && <ListSkeleton />}
+      {list.isError && <ErrorState error={list.error} onRetry={() => list.refetch()} />}
       <ul className="grid gap-4 md:grid-cols-2">
         {(list.data ?? []).map((g) => (
           <GoalCard

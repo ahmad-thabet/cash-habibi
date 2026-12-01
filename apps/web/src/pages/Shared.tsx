@@ -5,6 +5,7 @@ import { api } from '../api';
 import { formatMinor } from '../money';
 import { buttonClass, panelClass } from './Field';
 import { useDigits } from './data';
+import { ErrorState, ListSkeleton } from './State';
 
 interface SharedAccount {
   id: string;
@@ -56,7 +57,8 @@ export function SharedPage() {
       <p role="note" className={`${panelClass} text-sm text-sub`}>
         {t('sharedReadOnly')}
       </p>
-      {list.isPending && <p className="text-sm text-faint">{t('loadingEllipsis')}</p>}
+      {list.isPending && <ListSkeleton />}
+      {list.isError && <ErrorState error={list.error} onRetry={() => list.refetch()} />}
       {list.isError && (
         <p role="alert" className="text-sm text-crit">
           {t('failed')}
