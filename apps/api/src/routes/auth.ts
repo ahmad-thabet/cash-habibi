@@ -26,6 +26,7 @@ import {
   isValidTimeZone,
   newToken,
   publicUser,
+  requireSetupToken,
   setupFirstUser,
   verifyPassword,
 } from '../services/auth.js';
@@ -100,11 +101,14 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
           displayName: z.string().min(1).max(100).optional(),
           baseCurrency: currency.default('USD'),
           timezone: tz.default(config.TZ_DEFAULT),
+          // #313: first-run setup is gated on the setup token; see requireSetupToken.
+          setupToken: z.string().max(128).optional(),
         }),
         response: { 201: userSchema },
       },
     },
     async (req, reply) => {
+      await requireSetupToken(db, config.SETUP_TOKEN, req.body.setupToken);
       const user = await setupFirstUser(db, req.body);
       await startSession(req, reply, user.id);
       return reply.code(201).send(publicUser(user));
