@@ -1,6 +1,6 @@
 # Architecture
 
-ledger is a TypeScript monorepo: one API, one web app, shared domain logic, one Postgres.
+Cash-habibi is a TypeScript monorepo: one API, one web app, shared domain logic, one Postgres.
 
 ```
 apps/

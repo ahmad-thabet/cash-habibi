@@ -1,6 +1,6 @@
 # Outgoing webhooks
 
-Ledger can tell your other tools when something happens. Nothing is sent until you add a webhook under **Settings > Webhooks**.
+Cash-habibi can tell your other tools when something happens. Nothing is sent until you add a webhook under **Settings > Webhooks**.
 
 ## Events
 
