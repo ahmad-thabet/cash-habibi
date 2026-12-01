@@ -44,14 +44,14 @@ section matching the new tag into the GitHub release notes.
 - Egress guard for the e2e server, synthetic sample statements (CSV, OFX, QIF, CAMT) with `pnpm samples:gen`, and testing docs (`docs/testing.md`) (completes #135)
 - Local service doubles for tests: FX and price provider, notification sink, webhook receiver, canned OCR, mock OpenID provider with negative modes (part of #135)
 - API tests refuse any non-loopback outbound connection (egress guard; the test database host is allowed) (part of #135)
-- Seeded test kit (`@ledger/core/testkit`): deterministic fake factories and an edge-case catalog (part of #135)
+- Seeded test kit (`@cash-habibi/core/testkit`): deterministic fake factories and an edge-case catalog (part of #135)
 - Injectable clock for date-dependent API logic (default unchanged) and a test-only clock control route enabled only by TEST_CLOCK_CONTROL=true (part of #135)
 
 ## v1.11.0
 - Dashboard (attention feed, inspector), Scheduled (upcoming, rules), Accounts (archived) and Loans (payoff) sections are collapsible (part of #142)
 - Import review shows Rows, New, Duplicates, Errors and Rules applied as a summary grid (part of #130)
 - Investments sections (performance, positions, events) are collapsible, remembered per browser (part of #142)
-- JS size budgets (`pnpm --filter @ledger/web budgets`) set from a measured baseline, an off-by-default visual snapshot spec and a doc section (part of #125)
+- JS size budgets (`pnpm --filter @cash-habibi/web budgets`) set from a measured baseline, an off-by-default visual snapshot spec and a doc section (part of #125)
 - Scheduled payment form splits into Basic and Advanced tabs (weekend shifting, repayment person, estimate); tab buttons no longer submit forms (part of #130)
 - More space above sidebar group headings (part of #127)
 - Sidebar items grouped by task (Overview, Money, Plan, Share, Manage) and the desktop sidebar can collapse to the icon rail, remembered in this browser (part of #127)

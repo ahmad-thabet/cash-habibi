@@ -14,7 +14,7 @@ import {
   parseRate,
   RateTable,
   toPlainDate,
-} from '@ledger/core';
+} from '@cash-habibi/core';
 import { todayIn } from '../clock.js';
 import {
   currencyCode,

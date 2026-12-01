@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { todayIn } from '@ledger/core';
+import { todayIn } from '@cash-habibi/core';
 import { runBudgetAlerts } from './services/budgetAlerts.js';
 import { senders, type Message } from './services/notifications.js';
 import { client, createTestEnv, type TestEnv } from './test/helpers.js';

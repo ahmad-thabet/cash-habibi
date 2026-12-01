@@ -5,7 +5,7 @@ import {
   projectBalance,
   type ForecastEvent,
   type KnownOccurrence,
-} from '@ledger/core';
+} from '@cash-habibi/core';
 import { todayIn } from '../clock.js';
 import type { Db } from '../db/client.js';
 import { accounts, paymentOccurrences, scheduledPayments, users } from '../db/schema.js';

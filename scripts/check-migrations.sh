@@ -6,7 +6,7 @@ before=$(find drizzle -type f | sort | xargs cat | sha256sum)
 pnpm exec drizzle-kit generate --name ci_check >/dev/null
 after=$(find drizzle -type f | sort | xargs cat | sha256sum)
 if [ "$before" != "$after" ]; then
-  echo "Schema is not in sync with migrations. Run: pnpm --filter @ledger/api db:generate" >&2
+  echo "Schema is not in sync with migrations. Run: pnpm --filter @cash-habibi/api db:generate" >&2
   git status --short drizzle >&2 || true
   exit 1
 fi

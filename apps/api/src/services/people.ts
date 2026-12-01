@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
-import { occurrences } from '@ledger/core';
+import { occurrences } from '@cash-habibi/core';
 import { toRecurrence } from './scheduled.js';
 import type { Db } from '../db/client.js';
 import { HttpError } from '../problem.js';

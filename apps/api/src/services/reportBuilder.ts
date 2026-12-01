@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
-import { addMonths, monthStart, rollUp } from '@ledger/core';
+import { addMonths, monthStart, rollUp } from '@cash-habibi/core';
 import type { Db } from '../db/client.js';
 import { accounts, categories, payees, savedReports, tags, transactionTags } from '../db/schema.js';
 import { HttpError } from '../problem.js';

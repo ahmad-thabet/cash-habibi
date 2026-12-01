@@ -147,10 +147,10 @@ try {
   console.log(`upgrade test from ${tag}`);
   sh('git', ['worktree', 'add', '--detach', work, tag]);
   sh('pnpm', ['install', '--frozen-lockfile'], work);
-  sh('pnpm', ['--filter', '@ledger/core', 'build'], work);
-  sh('pnpm', ['--filter', '@ledger/api', 'build'], work);
-  sh('pnpm', ['--filter', '@ledger/core', 'build']);
-  sh('pnpm', ['--filter', '@ledger/api', 'build']);
+  sh('pnpm', ['--filter', '@cash-habibi/core', 'build'], work);
+  sh('pnpm', ['--filter', '@cash-habibi/api', 'build'], work);
+  sh('pnpm', ['--filter', '@cash-habibi/core', 'build']);
+  sh('pnpm', ['--filter', '@cash-habibi/api', 'build']);
   await admin(`CREATE DATABASE ${name}`);
 
   const port = 3140;

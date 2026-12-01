@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
-import { addMonths, goalProgress, trailingMonthlyTrend } from '@ledger/core';
+import { addMonths, goalProgress, trailingMonthlyTrend } from '@cash-habibi/core';
 import { todayIn } from '../clock.js';
 import type { Db } from '../db/client.js';
 import { accounts, savingsGoalAccounts, savingsGoals, users } from '../db/schema.js';

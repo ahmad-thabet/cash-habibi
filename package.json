@@ -1,5 +1,5 @@
 {
-  "name": "ledger",
+  "name": "cash-habibi",
   "private": true,
   "version": "0.0.0",
   "packageManager": "pnpm@10.0.0",
@@ -15,7 +15,7 @@
     "format:check": "prettier --check .",
     "db:check": "bash scripts/check-migrations.sh",
     "licenses:generate": "node scripts/gen-licenses.mjs",
-    "seed:demo": "pnpm --filter @ledger/api seed:demo",
+    "seed:demo": "pnpm --filter @cash-habibi/api seed:demo",
     "samples:gen": "node scripts/gen-sample-statements.mjs",
     "samples:check": "node scripts/gen-sample-statements.mjs --check"
   },

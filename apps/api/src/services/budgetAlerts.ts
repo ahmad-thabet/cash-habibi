@@ -1,6 +1,6 @@
 import { emitWebhook } from './webhooks.js';
 import { and, eq } from 'drizzle-orm';
-import { monthStart, thresholdsReached } from '@ledger/core';
+import { monthStart, thresholdsReached } from '@cash-habibi/core';
 import { todayIn } from '../clock.js';
 import type { Db } from '../db/client.js';
 import { budgetAlertLog, budgetAlertSettings, users } from '../db/schema.js';
