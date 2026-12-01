@@ -69,6 +69,8 @@ Local commands: tier 1 `pnpm lint && pnpm typecheck && pnpm --filter @cash-habib
 tier 2 `pnpm --filter @cash-habibi/api test` then the smoke specs with `pnpm --filter @cash-habibi/e2e exec playwright test tests/00-happy-path.spec.ts tests/68-same-origin.spec.ts tests/70-axe.spec.ts`;
 tier 3 `pnpm --filter @cash-habibi/e2e exec playwright test`.
 
+Test databases (#202): CI uses its own Postgres service containers. Local `TEST_DATABASE_URL`/`E2E_DATABASE_URL` must point at the dev branch of the dedicated test Neon project, never at the production project: the e2e server and API tests create throwaway `e2e_*`/`t_*` databases, and those must never share storage with the live `ledger` database.
+
 Reading a failure: open the run, then the job summary. It lists failed tests first, then flaky ones, with the
 slowest tests and coverage. Failing e2e jobs keep traces, videos and screenshots as artifacts (7 days).
 
