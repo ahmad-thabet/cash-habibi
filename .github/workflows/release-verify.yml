@@ -28,7 +28,7 @@ jobs:
           --health-cmd "pg_isready -U ledger" --health-interval 5s --health-timeout 3s --health-retries 10
     env:
       E2E_DATABASE_URL: postgres://ledger:ledger@127.0.0.1:5432/postgres
-      E2E_IMAGE: ledger:release
+      E2E_IMAGE: cash-habibi:release
       E2E_JOURNEYS_ONLY: '1'
     steps:
       - uses: actions/checkout@v7
@@ -39,9 +39,9 @@ jobs:
           file: docker/Dockerfile
           load: true
           push: false
-          tags: ledger:release
+          tags: cash-habibi:release
           cache-from: type=gha
-      - run: scripts/image-check.sh ledger:release
+      - run: scripts/image-check.sh cash-habibi:release
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -49,9 +49,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # The tests run in the Playwright runner; the servers under test are containers of the release image.
-      - run: pnpm --filter @ledger/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @cash-habibi/e2e exec playwright install --with-deps chromium
       - name: Smoke journeys and the backup journey against the image
-        run: pnpm --filter @ledger/e2e exec playwright test tests/journeys --grep "@smoke|backup and restore"
+        run: pnpm --filter @cash-habibi/e2e exec playwright test tests/journeys --grep "@smoke|backup and restore"
       - if: failure()
         run: docker ps -a
   upgrade:

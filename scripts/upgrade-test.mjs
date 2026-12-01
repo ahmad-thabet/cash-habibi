@@ -4,7 +4,7 @@
 // Needs TEST_DATABASE_URL (server admin URL). Creates and drops a throwaway database.
 import console from 'node:console';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -147,10 +147,15 @@ try {
   console.log(`upgrade test from ${tag}`);
   sh('git', ['worktree', 'add', '--detach', work, tag]);
   sh('pnpm', ['install', '--frozen-lockfile'], work);
-  sh('pnpm', ['--filter', '@ledger/core', 'build'], work);
-  sh('pnpm', ['--filter', '@ledger/api', 'build'], work);
-  sh('pnpm', ['--filter', '@ledger/core', 'build']);
-  sh('pnpm', ['--filter', '@ledger/api', 'build']);
+  // The previous release predates the rename: read its package scope from the worktree
+  // instead of assuming the current one (#177).
+  const prevScope = JSON.parse(
+    readFileSync(path.join(work, 'packages/core/package.json'), 'utf8'),
+  ).name.split('/')[0];
+  sh('pnpm', ['--filter', `${prevScope}/core`, 'build'], work);
+  sh('pnpm', ['--filter', `${prevScope}/api`, 'build'], work);
+  sh('pnpm', ['--filter', '@cash-habibi/core', 'build']);
+  sh('pnpm', ['--filter', '@cash-habibi/api', 'build']);
   await admin(`CREATE DATABASE ${name}`);
 
   const port = 3140;

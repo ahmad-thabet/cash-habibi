@@ -123,7 +123,7 @@ export const notificationRoutes: FastifyPluginAsync<{ database: Database }> = as
     async (req) => {
       const c = await getChannel(db, requireUser(req).id, req.params.id);
       try {
-        await sendTo(c, { title: 'Ledger test', body: 'This is a test notification.' });
+        await sendTo(c, { title: 'Cash-habibi test', body: 'This is a test notification.' });
         return { ok: true, error: null };
       } catch (e) {
         return { ok: false, error: (e as Error).message };

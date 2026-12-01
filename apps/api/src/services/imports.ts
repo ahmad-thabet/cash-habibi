@@ -12,7 +12,7 @@ import {
   parseCamt053,
   type QifDateOrder,
   type DateFormat,
-} from '@ledger/core';
+} from '@cash-habibi/core';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import type { Db } from '../db/client.js';
@@ -27,7 +27,7 @@ import {
   transactionTags,
   transactions,
 } from '../db/schema.js';
-import { convert, FxRateNotFoundError, money } from '@ledger/core';
+import { convert, FxRateNotFoundError, money } from '@cash-habibi/core';
 import { userCrypto } from './crypto.js';
 import { HttpError } from '../problem.js';
 import { loadRates } from './reports.js';

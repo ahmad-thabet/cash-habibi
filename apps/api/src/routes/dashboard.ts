@@ -12,7 +12,7 @@ import {
   parseRate,
   RATE_SCALE,
   RateTable,
-} from '@ledger/core';
+} from '@cash-habibi/core';
 import { todayIn } from '../clock.js';
 import { currencyCode, dateStr, rateStr, sessionSecurity } from '../common.js';
 import type { Database } from '../db/client.js';

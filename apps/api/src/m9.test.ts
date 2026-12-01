@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { todayIn } from '@ledger/core';
+import { todayIn } from '@cash-habibi/core';
 import { loadConfig } from './config.js';
 import { runFxRefreshJob, runPriceRefreshJob } from './services/jobs.js';
 import { providers } from './services/prices.js';

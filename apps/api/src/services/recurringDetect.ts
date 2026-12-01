@@ -1,5 +1,5 @@
 import { and, eq, gte, isNull, lt, or, sql } from 'drizzle-orm';
-import { addMonths, detectRecurring, type DetectedRecurring } from '@ledger/core';
+import { addMonths, detectRecurring, type DetectedRecurring } from '@cash-habibi/core';
 import { todayIn } from '../clock.js';
 import type { Db } from '../db/client.js';
 import {

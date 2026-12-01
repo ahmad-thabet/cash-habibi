@@ -8,7 +8,7 @@ import { migrationsFolder, runMigrations } from './db/migrate.js';
 /**
  * #138: migrations from an empty database. The schema they produce must match the checked-in snapshot
  * (`src/test/schema.snapshot.json`); an intentional schema change updates the snapshot in the same PR
- * (`UPDATE_SCHEMA_SNAPSHOT=1 pnpm --filter @ledger/api test migrations`). Two instances starting together apply
+ * (`UPDATE_SCHEMA_SNAPSHOT=1 pnpm --filter @cash-habibi/api test migrations`). Two instances starting together apply
  * each migration once. The duration of a full migration is printed as a trend value.
  */
 const SNAPSHOT = join(import.meta.dirname, 'test', 'schema.snapshot.json');

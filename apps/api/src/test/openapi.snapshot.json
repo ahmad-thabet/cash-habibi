@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "ledger API",
+    "title": "Cash-habibi API",
     "version": "0.0.0"
   },
   "components": {

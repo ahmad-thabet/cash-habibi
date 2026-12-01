@@ -143,7 +143,7 @@ export async function restoreBackup(
   if (header.schemaVersion > (await currentSchemaVersion(db)))
     throw new HttpError(
       422,
-      'This backup was made by a newer version of Ledger. Update Ledger first, then restore.',
+      'This backup was made by a newer version of Cash-habibi. Update Cash-habibi first, then restore.',
     );
   try {
     await pgRun('pg_restore', ['--list'], dump);

@@ -38,6 +38,9 @@ importers:
       '@aws-sdk/client-s3':
         specifier: ^3.1179.0
         version: 3.1179.0
+      '@cash-habibi/core':
+        specifier: workspace:^
+        version: link:../../packages/core
       '@fastify/cookie':
         specifier: ^11.1.5
         version: 11.1.5
@@ -59,9 +62,6 @@ importers:
       '@fastify/swagger-ui':
         specifier: ^6.1.5
         version: 6.1.5
-      '@ledger/core':
-        specifier: workspace:^
-        version: link:../../packages/core
       '@node-rs/argon2':
         specifier: ^2.2.2
         version: 2.2.2
@@ -135,6 +135,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@cash-habibi/core':
+        specifier: workspace:^
+        version: link:../../packages/core
       '@fontsource/ibm-plex-sans-arabic':
         specifier: ^5.3.0
         version: 5.3.0
@@ -144,9 +147,6 @@ importers:
       '@fontsource/plus-jakarta-sans':
         specifier: ^5.3.0
         version: 5.3.0
-      '@ledger/core':
-        specifier: workspace:^
-        version: link:../../packages/core
       '@tanstack/react-query':
         specifier: ^5.108.4
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)

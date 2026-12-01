@@ -5,7 +5,7 @@ import { createTestEnv, type TestEnv } from './test/helpers.js';
 /**
  * #140: the OpenAPI document is checked in as `src/test/openapi.snapshot.json`. Release CI diffs it against the
  * snapshot of the previous release tag (scripts/openapi-diff.mjs), so an API change is always a visible diff.
- * Update with `UPDATE_OPENAPI_SNAPSHOT=1 pnpm --filter @ledger/api test openapi`.
+ * Update with `UPDATE_OPENAPI_SNAPSHOT=1 pnpm --filter @cash-habibi/api test openapi`.
  */
 const SNAPSHOT = new URL('./test/openapi.snapshot.json', import.meta.url);
 let env: TestEnv;

@@ -1,4 +1,4 @@
-import { addDays, todayIn } from '@ledger/core';
+import { addDays, todayIn } from '@cash-habibi/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { exportJson, restoreJson } from './services/export.js';
 import { client, createTestEnv, type TestEnv } from './test/helpers.js';

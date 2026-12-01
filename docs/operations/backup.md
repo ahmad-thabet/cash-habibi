@@ -8,7 +8,7 @@ A `.ledgerbak` file holds the database only. Attachment files are not included (
 
 ### Restore in the app
 
-Settings, Restore from a backup: pick a file from the backup folder (copy a file there first if it came from elsewhere), enter the passphrase, check the preview (date, version, counts), type `RESTORE` and confirm. Ledger first writes a safety backup (`ledger-<time>-safety.ledgerbak`, never pruned), then replaces the whole database and runs any newer migrations. A backup from a newer Ledger version is refused. You sign in again afterwards. The clearing and loading happen in one transaction, so a failed restore changes nothing. Restore needs the same `ENCRYPTION_KEY` as when the backup was made, and attachment files are restored separately.
+Settings, Restore from a backup: pick a file from the backup folder (copy a file there first if it came from elsewhere), enter the passphrase, check the preview (date, version, counts), type `RESTORE` and confirm. Cash-habibi first writes a safety backup (`ledger-<time>-safety.ledgerbak`, never pruned), then replaces the whole database and runs any newer migrations. A backup from a newer Cash-habibi version is refused. You sign in again afterwards. The clearing and loading happen in one transaction, so a failed restore changes nothing. Restore needs the same `ENCRYPTION_KEY` as when the backup was made, and attachment files are restored separately.
 
 ## What runs (compose `backup` service)
 

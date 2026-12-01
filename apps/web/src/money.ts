@@ -9,7 +9,7 @@ export function formatMinor(minor: string, digits: number): string {
   return `${neg ? '-' : ''}${grouped}${digits ? '.' + frac : ''}`;
 }
 
-import { parseAmountInput, type AmountParse } from '@ledger/core/amount';
+import { parseAmountInput, type AmountParse } from '@cash-habibi/core/amount';
 
 export type { AmountParse };
 /** Full result with the reason, for inline messages: too many decimals, unclear separators, not a number. */

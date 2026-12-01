@@ -11,7 +11,7 @@ import { importBatches, importProfiles } from '../db/schema.js';
 import { userCrypto } from '../services/crypto.js';
 import { requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
-import { ledgerTemplateCsv, peopleTemplateCsv, sampleLedgerCsv } from '@ledger/core';
+import { ledgerTemplateCsv, peopleTemplateCsv, sampleLedgerCsv } from '@cash-habibi/core';
 import { todayIn } from '../clock.js';
 import { CSV_RESOURCE_NAMES, exportCsv, exportJson } from '../services/export.js';
 import {
@@ -415,7 +415,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
     { schema: { tags: ['export'], security: sessionSecurity } },
     async (req, reply) =>
       reply
-        .header('content-disposition', 'attachment; filename="ledger-export.json"')
+        .header('content-disposition', 'attachment; filename="cash-habibi-export.json"')
         .type('application/json')
         .send(JSON.stringify(await exportJson(db, requireUser(req).id))),
   );

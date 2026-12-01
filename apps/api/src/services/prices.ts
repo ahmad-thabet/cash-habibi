@@ -1,5 +1,5 @@
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
-import { parseQty } from '@ledger/core';
+import { parseQty } from '@cash-habibi/core';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import { instruments, prices } from '../db/schema.js';
@@ -69,7 +69,7 @@ type Quote = { date: string; close: string }[];
 async function yahoo(symbol: string): Promise<Quote> {
   const r = await providers.fetch(
     `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5d&interval=1d`,
-    { headers: { 'user-agent': 'ledger/0.1' } },
+    { headers: { 'user-agent': 'cash-habibi/0.1' } },
   );
   if (!r.ok) throw new Error(`Yahoo returned ${r.status}`);
   const j = (await r.json()) as {

@@ -70,7 +70,7 @@ export function verifyTotp(
   return null;
 }
 
-export const otpauthUrl = (secret: string, account: string, issuer = 'Ledger'): string =>
+export const otpauthUrl = (secret: string, account: string, issuer = 'Cash-habibi'): string =>
   `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 
 export function newRecoveryCodes(n = 8): { codes: string[]; hashes: string[] } {

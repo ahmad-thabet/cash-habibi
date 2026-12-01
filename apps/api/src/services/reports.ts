@@ -17,7 +17,7 @@ import {
   rollUp,
   seriesDates,
   type RateRow,
-} from '@ledger/core';
+} from '@cash-habibi/core';
 import type { Db } from '../db/client.js';
 import {
   accounts,

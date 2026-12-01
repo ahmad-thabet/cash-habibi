@@ -4,7 +4,7 @@
  * ledger and investments with fictional tickers). It goes through the real API (in-process), so it
  * obeys the same validation as the app. It refuses to touch an instance that already has an owner.
  */
-import { addMonths, monthStart } from '@ledger/core';
+import { addMonths, monthStart } from '@cash-habibi/core';
 import { todayIn } from '../clock.js';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config.js';
