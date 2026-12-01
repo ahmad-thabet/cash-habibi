@@ -8,6 +8,9 @@ import {
   parseDateWithFormat,
   parseLedgerTemplate,
   parseOfx,
+  parseQif,
+  parseCamt053,
+  type QifDateOrder,
   type DateFormat,
 } from '@ledger/core';
 import { v7 as uuidv7 } from 'uuid';
@@ -103,12 +106,48 @@ function resolveCol(ref: string | number | undefined, header: string[] | null): 
   return i === -1 ? null : i;
 }
 
+export function decodeStatement(buf: Buffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+  } catch {
+    return new TextDecoder('windows-1252').decode(buf);
+  }
+}
+
 export function parseRows(
-  format: 'csv' | 'ofx',
+  format: 'csv' | 'ofx' | 'qif' | 'camt',
   text: string,
   m: Mapping,
   digits: number,
+  dateOrder?: QifDateOrder,
 ): PreviewRow[] {
+  if (format === 'qif' || format === 'camt') {
+    const parsed = format === 'qif' ? parseQif(text, dateOrder ?? 'dmy') : parseCamt053(text);
+    const ok = parsed.rows.map((t, i): PreviewRow => {
+      const amt = parseAmountMinor(t.amount, digits, {
+        decimalSeparator: '.',
+        thousandsSeparator: '',
+      });
+      const base = {
+        line: i + 1,
+        postedDate: t.date,
+        description: [t.name, t.memo].filter(Boolean).join(' ') || null,
+        externalId: t.ref,
+      };
+      if (amt === null) return { ...base, amount: null, status: 'error', reason: 'Invalid amount' };
+      return { ...base, amount: amt.toString(), status: 'ok' };
+    });
+    const bad = parsed.errors.map((e): PreviewRow => ({
+      line: e.line,
+      postedDate: null,
+      amount: null,
+      description: null,
+      externalId: null,
+      status: 'error',
+      reason: e.message,
+    }));
+    return [...ok, ...bad];
+  }
   if (format === 'ofx') {
     const { transactions: txs } = parseOfx(text);
     return txs.map((t, i) => {
@@ -255,7 +294,11 @@ export async function loadMapping(
   userId: string,
   profileId: string | undefined,
   inline: unknown | undefined,
+  statement = false,
 ) {
+  // QIF and CAMT.053 are self-describing: no mapping or profile needed.
+  if (statement && !profileId && !inline)
+    return { format: 'csv' as const, mapping: mappingSchema.parse({}) };
   if (profileId) {
     const [p] = await db
       .select()
@@ -278,8 +321,10 @@ export async function previewImport(
     accountId: string;
     filename: string;
     file: Buffer;
-    format: 'csv' | 'xlsx' | 'ofx';
+    format: 'csv' | 'xlsx' | 'ofx' | 'qif' | 'camt';
     mapping: Mapping;
+    /** QIF only: caller-chosen date order, never guessed. */
+    dateOrder?: QifDateOrder;
     /** #76: apply import categorization rules to the preview rows (never writes transactions). */
     importRulesEnabled?: boolean;
   },
@@ -304,8 +349,10 @@ export async function previewImport(
       409,
       `This file was already imported (batch ${existing.id}). Revert that batch first to import it again.`,
     );
-  const text = new TextDecoder('utf-8').decode(input.file);
-  let rows = parseRows(input.format, text, input.mapping, digits);
+  if (input.format === 'qif' && !input.dateOrder)
+    throw new HttpError(422, 'Choose the QIF date order (dmy, mdy or ymd)');
+  const text = decodeStatement(input.file);
+  let rows = parseRows(input.format, text, input.mapping, digits, input.dateOrder);
   rows = rows
     .map((r) =>
       r.status === 'ok' && r.postedDate! < acc.openingDate

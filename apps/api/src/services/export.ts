@@ -1,4 +1,4 @@
-import { getTableColumns, eq, inArray, type SQL } from 'drizzle-orm';
+import { getTableColumns, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client.js';
 import * as s from '../db/schema.js';
@@ -129,6 +129,8 @@ export type ExportDoc = Awaited<ReturnType<typeof exportJson>>;
 export async function restoreJson(db: Db, userId: string, doc: ExportDoc): Promise<void> {
   if (doc.version !== EXPORT_VERSION) throw new Error(`Unsupported export version ${doc.version}`);
   await db.transaction(async (tx) => {
+    // #117: a full restore is not logged row by row (the activity-log triggers read this flag).
+    await tx.execute(sql`SELECT set_config('ledger.skip_activity', 'on', true)`);
     // wipe in reverse FK order
     for (const spec of [...SPECS].reverse()) {
       const t = spec.table as unknown as Record<string, never>;

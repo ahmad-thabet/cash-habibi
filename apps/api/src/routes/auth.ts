@@ -9,6 +9,7 @@ import { currencies, users } from '../db/schema.js';
 import { csrfSecret, requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
 import { userCrypto } from '../services/crypto.js';
+import { recordEvent, revokeOtherSessions } from '../services/security.js';
 import { localLoginAllowed } from '../services/sso.js';
 import { acceptInvite, inviteInfo } from '../services/users.js';
 import { checkSecondFactor } from '../services/totp.js';
@@ -19,6 +20,7 @@ import {
   SESSION_TTL_MS,
   authenticate,
   createSession,
+  sha256Hex,
   csrfFor,
   deleteSession,
   isValidTimeZone,
@@ -66,6 +68,10 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
     });
     reply.setCookie(SESSION_COOKIE, token, cookieOpts(SESSION_TTL_MS));
     reply.clearCookie(ANON_CSRF_COOKIE, { path: '/' });
+    await recordEvent(db, userId, 'login', {
+      userAgent: req.headers['user-agent'],
+      ip: req.ip,
+    });
     return token;
   };
 
@@ -124,12 +130,23 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
     async (req, reply) => {
       if (!(await localLoginAllowed(db, config)))
         throw new HttpError(403, 'Local login is disabled. Sign in with SSO.');
+      const meta = { userAgent: req.headers['user-agent'], ip: req.ip };
       const user = await authenticate(db, req.body.email, req.body.password);
-      if (!user) throw new HttpError(401, 'Invalid email or password');
+      if (!user) {
+        // A failed attempt is recorded for the account it targeted, when there is one.
+        const [target] = await db
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.email, req.body.email.toLowerCase()));
+        if (target) await recordEvent(db, target.id, 'login_failed', meta);
+        throw new HttpError(401, 'Invalid email or password');
+      }
       if (user.totpEnabledAt) {
         if (!req.body.totpCode) throw new HttpError(401, 'Two-factor code required');
-        if (!(await checkSecondFactor(db, user, req.body.totpCode)))
+        if (!(await checkSecondFactor(db, user, req.body.totpCode))) {
+          await recordEvent(db, user.id, 'login_failed', meta);
           throw new HttpError(401, 'Invalid two-factor code');
+        }
       }
       if (req.sessionToken) await deleteSession(db, req.sessionToken);
       await startSession(req, reply, user.id);
@@ -228,6 +245,16 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
           updatedAt: new Date().toISOString(),
         })
         .where(eq(users.id, me.id));
+      // Changing a 2FA setting signs out every other session.
+      const keep = req.sessionToken ? sha256Hex(req.sessionToken) : undefined;
+      await recordEvent(db, me.id, 'totp_enabled', {
+        userAgent: req.headers['user-agent'],
+        ip: req.ip,
+      });
+      await revokeOtherSessions(db, me.id, keep, 'sessions_revoked', {
+        userAgent: req.headers['user-agent'],
+        ip: req.ip,
+      });
       return { recoveryCodes: rec.codes };
     },
   );
@@ -261,6 +288,10 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
           updatedAt: new Date().toISOString(),
         })
         .where(eq(users.id, me.id));
+      const keep = req.sessionToken ? sha256Hex(req.sessionToken) : undefined;
+      const meta = { userAgent: req.headers['user-agent'], ip: req.ip };
+      await recordEvent(db, me.id, 'totp_disabled', meta);
+      await revokeOtherSessions(db, me.id, keep, 'sessions_revoked', meta);
       return reply.code(204).send(null);
     },
   );

@@ -78,8 +78,7 @@ function RuleCell({
 }) {
   const { t } = useTranslation();
   const rule = row.rule!;
-  if (row.status !== 'ok')
-    return <span className="text-xs text-faint">{t('ruleNotApplied')}</span>;
+  if (row.status !== 'ok') return <span className="text-xs text-faint">{t('ruleNotApplied')}</span>;
   const dir = BigInt(row.amount ?? '0') < 0n ? 'expense' : 'income';
   const options = categories.filter((c) => !c.isArchived && c.kind === dir);
   const current =
@@ -105,14 +104,18 @@ function RuleCell({
         ))}
       </select>
       {rule.ruleStatus === 'matched' && override === undefined ? (
-        <span className="text-xs text-faint">{t('ruleMatchedBy', { name: ruleName(rule.ruleId) })}</span>
+        <span className="text-xs text-faint">
+          {t('ruleMatchedBy', { name: ruleName(rule.ruleId) })}
+        </span>
       ) : null}
       {rule.ruleStatus === 'skipped' ? (
         <span className="text-xs text-warn">{rule.ruleSkipReason ?? t('ruleSkipped')}</span>
       ) : null}
       {rule.otherMatches?.length ? (
         <span className="text-xs text-warn">
-          {t('ruleConflict', { names: rule.otherMatches.map((o) => ruleName(o.ruleId)).join(', ') })}
+          {t('ruleConflict', {
+            names: rule.otherMatches.map((o) => ruleName(o.ruleId)).join(', '),
+          })}
         </span>
       ) : null}
       {rule.ruleStatus === 'unmatched' ? (
@@ -206,6 +209,9 @@ export function ImportPage() {
       f.delete('profileId');
       f.delete('accountId');
       f.set('format', 'ledger-template');
+    } else if (source === 'stmt-qif' || source === 'stmt-camt') {
+      f.delete('profileId');
+      f.set('format', source === 'stmt-qif' ? 'qif' : 'camt');
     }
     doPreview.mutate(f);
   };
@@ -284,6 +290,8 @@ export function ImportPage() {
               onChange={(e) => setSource(e.target.value)}
             >
               <option value="template">{t('sourceTemplate')}</option>
+              <option value="stmt-qif">{t('sourceQif')}</option>
+              <option value="stmt-camt">{t('sourceCamt')}</option>
               {(profiles.data ?? []).map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name} ({p.format})
@@ -305,13 +313,27 @@ export function ImportPage() {
               </select>
             </label>
           )}
+          {source === 'stmt-qif' && (
+            <label className="block text-sm font-medium">
+              {t('qifDateOrder')}
+              <select name="dateOrder" required defaultValue="" className={sel}>
+                <option value="" disabled>
+                  {t('qifChooseOrder')}
+                </option>
+                <option value="dmy">{t('qifDmy')}</option>
+                <option value="mdy">{t('qifMdy')}</option>
+                <option value="ymd">{t('qifYmd')}</option>
+              </select>
+              <span className="mt-1 block text-xs text-faint">{t('qifOrderHint')}</span>
+            </label>
+          )}
           <label className="block text-sm font-medium">
             {t('fileCsvOfx')}
             <input
               name="file"
               type="file"
               required
-              accept=".csv,.ofx,.txt"
+              accept=".csv,.ofx,.qif,.xml,.txt"
               className="mt-1 block w-full text-sm"
             />
           </label>

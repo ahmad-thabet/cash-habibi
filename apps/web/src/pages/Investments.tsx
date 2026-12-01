@@ -18,6 +18,13 @@ interface Inst {
   currency: string;
   priceSource: string | null;
 }
+interface SplitPreview {
+  method: string;
+  before: { quantity: string; costBasis: string };
+  after: { quantity: string; costBasis: string };
+  pricesBefore: number;
+  pricesOnOrAfter: number;
+}
 interface Pos {
   accountId: string;
   accountName: string;
@@ -111,6 +118,11 @@ export function InvestmentsPage() {
     ])
       await qc.invalidateQueries({ queryKey: [k] });
   };
+  const [pendingSplit, setPendingSplit] = useState<{
+    body: Record<string, unknown>;
+    preview: SplitPreview;
+    form: HTMLFormElement;
+  } | null>(null);
   const onError = (e: unknown) => setError(apiErrorMessage(e, t('failed')));
   const ok = async (msg?: string) => {
     setError(null);
@@ -188,6 +200,22 @@ export function InvestmentsPage() {
           t('nonNegAmount', { field: t(`f_${field}`), digits: digits(acc.currency) }),
         );
       body[key] = minor;
+    }
+    if (body.type === 'split') {
+      // A split changes positions, so show the effect first and ask for confirmation (#121).
+      if (!body.splitRatio) return setError(t('splitNeedsRatio'));
+      api<SplitPreview>('POST', '/investments/split-preview', {
+        accountId: body.accountId,
+        instrumentId: body.instrumentId,
+        tradeDate: body.tradeDate,
+        splitRatio: body.splitRatio,
+      })
+        .then((preview) => {
+          setError(null);
+          setPendingSplit({ body, preview, form });
+        })
+        .catch(onError);
+      return;
     }
     mut.mutate(
       { method: 'POST', path: '/investment-events', body },
@@ -428,6 +456,44 @@ export function InvestmentsPage() {
           </button>
           {brokerage.length === 0 && (
             <p className="text-xs text-faint">{t('createBrokerageFirst')}</p>
+          )}
+          {pendingSplit && (
+            <div
+              role="alertdialog"
+              aria-label={t('splitPreviewTitle')}
+              className="space-y-1 rounded-md border border-edge p-2 text-xs"
+            >
+              <p className="font-semibold text-fg">{t('splitPreviewTitle')}</p>
+              <p>
+                {t('splitPreviewUnits', {
+                  before: pendingSplit.preview.before.quantity.replace(/\.?0+$/, ''),
+                  after: pendingSplit.preview.after.quantity.replace(/\.?0+$/, ''),
+                })}
+              </p>
+              <p>{t('splitPreviewCostSame')}</p>
+              {pendingSplit.preview.pricesBefore > 0 && (
+                <p className="text-warn">{t('splitPriceNotice')}</p>
+              )}
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  className="rounded-md bg-brand-deep px-3 py-1 text-white"
+                  onClick={() => {
+                    const { body, form } = pendingSplit;
+                    setPendingSplit(null);
+                    mut.mutate(
+                      { method: 'POST', path: '/investment-events', body },
+                      { onSuccess: () => form.reset() },
+                    );
+                  }}
+                >
+                  {t('splitConfirm')}
+                </button>
+                <button type="button" className="underline" onClick={() => setPendingSplit(null)}>
+                  {t('cancel')}
+                </button>
+              </div>
+            </div>
           )}
         </form>
         <form onSubmit={addInstrument} className="space-y-2 text-sm">

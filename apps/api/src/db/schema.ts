@@ -96,6 +96,10 @@ export const sessions = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }).notNull(),
     userAgent: text('user_agent'),
     ip: inet(),
+    // #118: last request seen on this session, updated at most every few minutes.
+    lastActiveAt: timestamp('last_active_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     foreignKey({
@@ -170,6 +174,8 @@ export const accounts = pgTable(
     loanPayment: bigint('loan_payment', { mode: 'bigint' }),
     loanStartDate: date('loan_start_date'),
     loanPaymentDay: smallint('loan_payment_day'),
+    // #122: what a rate change does: keep the payment (term moves) or keep the term (payment moves).
+    loanRateMode: text('loan_rate_mode').default('keep_payment').notNull(),
   },
   (table) => [
     foreignKey({
@@ -1842,5 +1848,145 @@ export const webhookDeliveries = pgTable(
     }).onDelete('cascade'),
     index('webhook_deliveries_webhook_idx').on(table.webhookId, table.createdAt),
     check('webhook_deliveries_status_check', sql`status = ANY (ARRAY['ok'::text, 'failed'::text])`),
+  ],
+);
+
+/** #122: dated rate changes for a variable-rate loan. No rows means the loan keeps its initial rate. */
+export const loanRateChanges = pgTable(
+  'loan_rate_changes',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    accountId: uuid('account_id').notNull(),
+    effectiveDate: date('effective_date').notNull(),
+    annualRateBp: integer('annual_rate_bp').notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.accountId],
+      foreignColumns: [accounts.id],
+      name: 'loan_rate_changes_account_id_fkey',
+    }).onDelete('cascade'),
+    unique('loan_rate_changes_account_date_key').on(table.accountId, table.effectiveDate),
+    check('loan_rate_changes_rate_check', sql`annual_rate_bp >= 0 AND annual_rate_bp <= 100000`),
+  ],
+);
+
+/** #118: authentication and security history per user, kept 90 days. The IP is shown only to the user it belongs to. */
+export const securityEvents = pgTable(
+  'security_events',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    kind: text().notNull(),
+    userAgent: text('user_agent'),
+    ip: inet(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'security_events_user_id_fkey',
+    }).onDelete('cascade'),
+    index('security_events_user_created_idx').on(table.userId, table.createdAt),
+    check(
+      'security_events_kind_check',
+      sql`kind = ANY (ARRAY['login'::text, 'sso_login'::text, 'login_failed'::text, 'totp_enabled'::text, 'totp_disabled'::text, 'token_created'::text, 'token_revoked'::text, 'session_revoked'::text, 'sessions_revoked'::text, 'forced_sign_out'::text])`,
+    ),
+  ],
+);
+
+/**
+ * #117: activity log. Rows are written by database triggers in the same transaction as the change, so the log can
+ * never disagree with the data. Only changed columns are kept. Derived history: dropping it is safe.
+ */
+export const activityLog = pgTable(
+  'activity_log',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    entityType: text('entity_type').notNull(),
+    entityId: uuid('entity_id').notNull(),
+    action: text().notNull(),
+    /** 'user' or 'import'. Bulk edits, tokens and jobs are not told apart yet. */
+    actor: text().default('user').notNull(),
+    /** The import batch for actor 'import'. */
+    actorRef: uuid('actor_ref'),
+    before: jsonb(),
+    after: jsonb(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'activity_log_user_id_fkey',
+    }).onDelete('cascade'),
+    index('activity_log_user_created_idx').on(table.userId, table.createdAt),
+    index('activity_log_created_idx').on(table.createdAt),
+    check(
+      'activity_log_action_check',
+      sql`action = ANY (ARRAY['create'::text, 'update'::text, 'delete'::text])`,
+    ),
+    check('activity_log_actor_check', sql`actor = ANY (ARRAY['user'::text, 'import'::text])`),
+  ],
+);
+
+/** #116: read-only access to one account for another user on the same server. Revocable at any time, optional expiry. */
+export const accountShares = pgTable(
+  'account_shares',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    accountId: uuid('account_id').notNull(),
+    ownerId: uuid('owner_id').notNull(),
+    granteeId: uuid('grantee_id').notNull(),
+    includeNotes: boolean('include_notes').default(false).notNull(),
+    includeAttachments: boolean('include_attachments').default(false).notNull(),
+    expiresOn: date('expires_on'),
+    revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'string' }),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.accountId],
+      foreignColumns: [accounts.id],
+      name: 'account_shares_account_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.ownerId],
+      foreignColumns: [users.id],
+      name: 'account_shares_owner_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.granteeId],
+      foreignColumns: [users.id],
+      name: 'account_shares_grantee_id_fkey',
+    }).onDelete('cascade'),
+    uniqueIndex('account_shares_active_key')
+      .on(table.accountId, table.granteeId)
+      .where(sql`revoked_at IS NULL`),
+    index('account_shares_grantee_idx').on(table.granteeId),
+    check('account_shares_not_self_check', sql`owner_id <> grantee_id`),
   ],
 );

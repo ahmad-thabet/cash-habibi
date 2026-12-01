@@ -129,6 +129,71 @@ describe('loan planner API (#113)', () => {
       422,
     );
   });
+  it('variable rate (#122): changes, modes, sensitivity and the planner flag', async () => {
+    const url = `${API}/accounts/${loan.id}/loan-rate-changes`;
+    expect(await call(a, 'GET', url)).toEqual({ mode: 'keep_payment', changes: [] });
+    await call(
+      a,
+      'PUT',
+      url,
+      { mode: 'keep_payment', changes: [{ effectiveDate: '2026-04-01', annualRateBp: -1 }] },
+      400,
+    );
+    await call(
+      a,
+      'PUT',
+      url,
+      {
+        mode: 'keep_payment',
+        changes: [
+          { effectiveDate: '2026-04-01', annualRateBp: 1800 },
+          { effectiveDate: '2026-04-01', annualRateBp: 1900 },
+        ],
+      },
+      422,
+    );
+    const base = await call(a, 'GET', `${API}/accounts/${loan.id}/loan-plan`);
+    await call(a, 'PUT', url, {
+      mode: 'keep_payment',
+      changes: [{ effectiveDate: '2026-04-01', annualRateBp: 1800 }],
+    });
+    const p = await call(
+      a,
+      'GET',
+      `${API}/accounts/${loan.id}/loan-plan?rateDeltaBp=100&rateFrom=2026-04-01`,
+    );
+    expect(p.rateChanges).toEqual([{ effectiveDate: '2026-04-01', annualRateBp: 1800 }]);
+    expect(p.schedule[0].interest).toBe('10000'); // before the change
+    expect(p.schedule[3].interest).toBe('' + Math.round(Number(p.schedule[2].balance) * 0.015)); // 18% a year
+    expect(BigInt(p.totalInterest)).toBeGreaterThan(BigInt(base.totalInterest));
+    expect(BigInt(p.sensitivity.extraInterest)).toBeGreaterThan(0n);
+    await call(a, 'PUT', url, {
+      mode: 'keep_term',
+      changes: [{ effectiveDate: '2026-04-01', annualRateBp: 1800 }],
+    });
+    const kt = await call(a, 'GET', `${API}/accounts/${loan.id}/loan-plan`);
+    expect(kt.months).toBe(12);
+    expect(BigInt(kt.schedule[4].payment)).toBeGreaterThan(BigInt(kt.schedule[0].payment));
+    const card = await account(a, 'Fake var card', 'credit_card', '-300000');
+    await call(a, 'PUT', `${API}/accounts/${card.id}/loan-terms`, {
+      principal: '300000',
+      annualRateBp: 2400,
+      payment: '10000',
+      startDate: '2026-01-01',
+      paymentDay: 1,
+    });
+    await call(a, 'PUT', `${API}/accounts/${card.id}/loan-rate-changes`, {
+      mode: 'keep_payment',
+      changes: [{ effectiveDate: '2099-01-01', annualRateBp: 1000 }],
+    });
+    const pl = await call(a, 'POST', `${API}/loans/payoff-plan`, {
+      accountIds: [card.id],
+      monthly: '50000',
+      strategy: 'avalanche',
+    });
+    expect(pl.futureRateChanges).toEqual({ [card.id]: '2099-01-01' });
+    await call(a, 'PUT', url, { mode: 'keep_payment', changes: [] });
+  });
   it("never exposes another user's loan", async () => {
     b = await (async () => {
       const inv = await call(a, 'POST', `${API}/users/invites`, { email: 'b@example.test' }, 201);
@@ -149,6 +214,14 @@ describe('loan planner API (#113)', () => {
     })();
     await call(b, 'GET', `${API}/accounts/${loan.id}/loan-plan`, undefined, 404);
     await call(b, 'PUT', `${API}/accounts/${loan.id}/loan-terms`, terms, 404);
+    await call(b, 'GET', `${API}/accounts/${loan.id}/loan-rate-changes`, undefined, 404);
+    await call(
+      b,
+      'PUT',
+      `${API}/accounts/${loan.id}/loan-rate-changes`,
+      { mode: 'keep_term', changes: [] },
+      404,
+    );
     await call(
       b,
       'POST',

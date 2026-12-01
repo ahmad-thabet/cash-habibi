@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
 import type { Database } from '../db/client.js';
 import type { Config } from '../config.js';
+import { touchSession } from '../services/security.js';
 import { HttpError } from '../problem.js';
 import { findTokenUser, TOKEN_PREFIX, type TokenScope } from '../services/accessTokens.js';
 import {
@@ -10,6 +11,7 @@ import {
   csrfFor,
   findSessionUser,
   safeEqual,
+  sha256Hex,
   type UserRow,
 } from '../services/auth.js';
 
@@ -34,6 +36,11 @@ const TOKEN_DENIED = [
   /^\/api\/v1\/backups(\/|$)/,
   /^\/api\/v1\/auth(\/|$)/,
   /^\/api\/v1\/access-tokens(\/|$)/,
+  // Sharing is session-only: tokens never grant, revoke or read shared accounts.
+  /^\/api\/v1\/shared(\/|$)/,
+  /^\/api\/v1\/accounts\/[^/]+\/shares(\/|$)/,
+  // Receipt scanning is a session-only UI flow.
+  /^\/api\/v1\/receipts(\/|$)/,
 ];
 const tokenMayNot = (method: string, url: string): boolean => {
   const path = url.split('?')[0] ?? '';
@@ -54,6 +61,7 @@ export const sessionPlugin = fp<{ database: Database; config: Config }>(
         if (user) {
           req.user = user;
           req.sessionToken = token;
+          await touchSession(database.db, sha256Hex(token));
         }
       }
       // Bearer is considered only when there is no session cookie, so CSRF is never skipped for a browser session.

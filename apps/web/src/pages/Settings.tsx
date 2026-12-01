@@ -14,6 +14,7 @@ import {
 } from '../theme';
 import { BackupsSettings } from './Backups';
 import { AccessTokensSettings } from './AccessTokens';
+import { SecuritySettings } from './Security';
 import { WebhooksSettings } from './Webhooks';
 import { SsoSettings } from './Sso';
 import { UsersSettings } from './Users';
@@ -1012,6 +1013,7 @@ export function SettingsPage() {
       <CurrencySettings />
       <ImportRulesSettings />
       {me.data ? <TwoFactor user={me.data} /> : null}
+      <SecuritySettings />
       {me.data ? <SsoSettings user={me.data} /> : null}
       <AccessTokensSettings />
       <WebhooksSettings />
