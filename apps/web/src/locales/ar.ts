@@ -1015,6 +1015,7 @@ const ar = {
   formSections: 'أقسام النموذج',
   formTabBasic: 'أساسي',
   formTabAdvanced: 'متقدم',
+  tagsLabel: 'الوسوم',
   importStatRows: 'الصفوف',
   importStatNew: 'جديد',
   importStatDup: 'مكرر',

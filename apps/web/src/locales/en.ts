@@ -1033,6 +1033,7 @@ const en = {
   formSections: 'Form sections',
   formTabBasic: 'Basic',
   formTabAdvanced: 'Advanced',
+  tagsLabel: 'Tags',
   importStatRows: 'Rows',
   importStatNew: 'New',
   importStatDup: 'Duplicates',

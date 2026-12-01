@@ -52,6 +52,13 @@ export interface Dashboard {
   needsReviewCount: number;
 }
 
+export interface Named {
+  id: string;
+  name: string;
+}
+export const useTags = () =>
+  useQuery({ queryKey: ['tags'], queryFn: () => api<Named[]>('GET', '/tags') });
+
 export const useAccounts = (includeArchived = false) =>
   useQuery({
     queryKey: ['accounts', { includeArchived }],
