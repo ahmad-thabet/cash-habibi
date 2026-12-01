@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   EMAIL,
   PASSWORD,
+  SETUP_TOKEN,
   accountRow,
   addAccount,
   addDays,
@@ -18,6 +19,7 @@ test.describe('happy path', () => {
     await page.getByLabel('Your name').fill('Owner');
     await page.getByLabel('Email').fill(EMAIL);
     await page.getByLabel(/^Password/).fill(PASSWORD);
+    await page.getByLabel('Setup token').fill(SETUP_TOKEN);
     await page.getByLabel('Base currency').selectOption('JOD');
     const setupRes = page.waitForResponse((r) => r.url().includes('/api/v1/auth/setup') && r.ok());
     await page.getByRole('button', { name: 'Create account' }).click();
