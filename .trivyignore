@@ -1,0 +1,5 @@
+# Exceptions for the image scan (#140). Every line needs a reason and an expiry (exp:YYYY-MM-DD); an expired line stops matching.
+# Go standard library CVEs inside the esbuild binaries that pnpm installs under node_modules. esbuild is a build tool,
+# never started by the app at runtime, so the vulnerable code is not reachable. Revisit when esbuild is updated.
+CVE-2024-24790 exp:2027-03-01
+CVE-2025-68121 exp:2027-03-01

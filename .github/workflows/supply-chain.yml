@@ -57,7 +57,7 @@ jobs:
       # Fails on a critical vulnerability that has a fix; the report lists high ones too.
       - name: Scan the image
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 image \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro" aquasec/trivy:0.76.2 image --ignorefile /.trivyignore \
             --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 ledger:scan | tee -a "$GITHUB_STEP_SUMMARY"
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 image \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro" aquasec/trivy:0.76.2 image --ignorefile /.trivyignore \
             --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet ledger:scan
