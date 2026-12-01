@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { LANGS, setLanguage, type Lang } from '../i18n';
 import { buttonClass } from './Field';
 
-const SOURCE_URL = 'https://github.com/ahmad-thabet/personal-finance-tracker';
+const SOURCE_URL = 'https://github.com/ahmad-thabet/cash-habibi';
 const FEATURES = ['accounts', 'transactions', 'budgets', 'scheduled', 'investments', 'reports'];
 
 /** Public front door for signed-out visitors. Static content only: no requests to other sites, no analytics, no app version. */
