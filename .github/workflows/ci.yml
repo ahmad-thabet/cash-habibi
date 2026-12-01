@@ -1,9 +1,20 @@
 name: CI
+# Free-tier minutes: a pull request into integration runs only the fast `test` job. The full suite
+# (e2e, image, compose-smoke) runs on pull requests into main (the milestone release) and, through
+# workflow_call, on the merge commit before release-on-main publishes anything. There is no push
+# trigger: it only repeated the pull request run. Docs-only changes skip CI. A new push cancels the
+# previous run of the same pull request.
 on:
-  push:
-    branches: [main, integration]
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   workflow_call:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -33,6 +44,7 @@ jobs:
       - run: pnpm db:check
       - run: pnpm build
   e2e:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     needs: test
     timeout-minutes: 20
@@ -66,6 +78,7 @@ jobs:
           path: apps/e2e/playwright-report
           retention-days: 7
   image:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     needs: test
     steps:
@@ -78,6 +91,7 @@ jobs:
           push: false
           tags: ledger:ci
   compose-smoke:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     needs: test
     timeout-minutes: 15
