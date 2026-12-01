@@ -11,6 +11,8 @@ COPY apps/web/package.json apps/web/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
 COPY packages packages
 COPY apps apps
+# The web build reads the release version from the newest CHANGELOG heading.
+COPY CHANGELOG.md ./
 RUN pnpm --filter @cash-habibi/core build && pnpm --filter @cash-habibi/api build && pnpm --filter @cash-habibi/web build
 # Keep production dependencies of the API only; the web app is already built to static files.
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile --prod --filter @cash-habibi/api...
