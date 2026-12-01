@@ -37,6 +37,7 @@ const ar = {
   aboutTitle: 'حول التطبيق',
   aboutSource: 'Cash-habibi برنامج حر بترخيص AGPL-3.0. يمكنك الحصول على الشيفرة المصدرية من هنا:',
   aboutSourceLink: 'الشيفرة المصدرية',
+  aboutVersion: 'الإصدار',
   pageThemes: 'مظاهر الصفحات',
   pageThemesNote: 'تجاوز المظهر العام لكل صفحة. يُحفظ في هذا المتصفح فقط.',
   pageThemeFor: 'مظهر {{page}}',
