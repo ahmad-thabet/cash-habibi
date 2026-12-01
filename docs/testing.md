@@ -50,6 +50,10 @@ The e2e server starts with `scripts/egress-guard.mjs` preloaded, so it can only 
 test database. For time-dependent specs set `TEST_CLOCK_CONTROL=true` and use `/__test/clock`. A spec that needs a
 provider starts a double on loopback and points the setting at it.
 
+README screenshots (`docs/assets/*.png`) are generated, not edited by hand: `pnpm build`, then
+`pnpm --filter @cash-habibi/e2e exec node scripts/capture-readme.mjs` boots the app on a throwaway
+database seeded with `seed:demo` data and captures dashboard, reports and Settings in English and Arabic.
+
 ## Sample statements
 
 `pnpm samples:gen` writes CSV, OFX, QIF and CAMT.053 files to `samples/statements` from a fixed seed.
