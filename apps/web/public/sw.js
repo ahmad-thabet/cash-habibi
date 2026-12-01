@@ -1,7 +1,7 @@
 /* global self, caches, fetch, URL */
 // Offline shell only. App pages and static assets are cached; /api is never cached,
 // so financial data is never served stale or kept in a cache after sign-out.
-const CACHE = 'ledger-shell-v2';
+const CACHE = 'cash-habibi-shell-v3';
 const SHELL = ['/', '/offline.html', '/manifest.webmanifest', '/icon-192.png'];
 
 self.addEventListener('install', (e) => {
