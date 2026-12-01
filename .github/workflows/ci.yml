@@ -1,8 +1,12 @@
 name: CI
+# Free-tier minutes: a pull request into a release branch or integration runs only tier 1. The rest of the
+# suite runs on pull requests into main (the milestone release) and, through workflow_call, on the merge commit
+# before release-on-main publishes anything. There is no push trigger: it only repeated the pull request run.
 on:
-  push:
-    branches: [main, integration]
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   workflow_call:
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -42,6 +46,7 @@ jobs:
           path: ci-results
           retention-days: 7
   tier2-api:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     name: 'Tier 2: API integration'
     runs-on: ubuntu-latest
     needs: tier1
@@ -91,6 +96,7 @@ jobs:
           path: ci-results
           retention-days: 7
   tier2-build-smoke:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     name: 'Tier 2: build + e2e smoke'
     runs-on: ubuntu-latest
     needs: tier1
@@ -139,6 +145,7 @@ jobs:
             apps/e2e/playwright-report
           retention-days: 7
   tier2-journeys:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     name: 'Tier 2: journey smoke (shard ${{ matrix.shard }})'
     runs-on: ubuntu-latest
     needs: tier1
@@ -182,6 +189,7 @@ jobs:
             apps/e2e/playwright-report
           retention-days: 7
   tier3-e2e:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     name: 'Tier 3: full e2e'
     runs-on: ubuntu-latest
     needs: [tier2-api, tier2-build-smoke]
@@ -230,6 +238,7 @@ jobs:
             apps/e2e/playwright-report
           retention-days: 7
   quarantined:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     name: 'Quarantined tests (non-blocking)'
     runs-on: ubuntu-latest
     needs: tier1
@@ -260,6 +269,7 @@ jobs:
       # Exits 0 when nothing is quarantined.
       - run: pnpm --filter @ledger/e2e exec playwright test --grep @quarantine --pass-with-no-tests
   image:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     needs: tier1
     steps:
@@ -274,6 +284,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
   compose-smoke:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     needs: tier1
     timeout-minutes: 15

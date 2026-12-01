@@ -12,7 +12,7 @@ test.describe('app shell on a phone (#127)', () => {
     await bar.getByRole('link', { name: 'Accounts' }).click();
     await expect(page).toHaveURL(/\/accounts$/);
     await bar.getByRole('button', { name: 'More' }).click();
-    await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
   });
 
