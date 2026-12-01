@@ -1,6 +1,6 @@
 // CHF, not EUR: the shared e2e server already has a EUR rate from the portfolio spec, so the warning would not show.
 import { expect, test } from '@playwright/test';
-import { addAccount, login, openManage } from './helpers';
+import { addAccount, apiWrite, clickAndWaitPost, login, openManage } from './helpers';
 
 test('add-transaction summary shows the amount and warns when the rate is missing (#130)', async ({
   page,
@@ -17,4 +17,36 @@ test('add-transaction summary shows the amount and warns when the rate is missin
   const summary = page.getByRole('complementary', { name: 'Summary' });
   await expect(summary).toContainText('-12.50 CHF');
   await expect(summary.getByRole('alert')).toContainText('No exchange rate');
+});
+
+test('add form: the Advanced tab saves tags and notes (#280)', async ({ page }) => {
+  await login(page);
+  await addAccount(page, 'Tabs JOD', 'checking', 'JOD', '100');
+  const tag = (await apiWrite(page, 'POST', '/tags', { name: 'tabs-tag' })) as { id: string };
+  await page.goto('/transactions');
+  await openManage(page);
+  const form = page.locator('#add-tx-form');
+  // Advanced fields stay hidden until the tab is opened.
+  await expect(form.getByLabel('Notes')).toBeHidden();
+  await form.getByRole('tab', { name: 'Advanced' }).click();
+  await form.getByLabel('Tags').selectOption({ label: 'tabs-tag' });
+  await form.getByLabel('Notes').fill('Advanced notes here');
+  await form.getByRole('tab', { name: 'Basic' }).click();
+  await form.getByLabel('Account').selectOption({ label: 'Tabs JOD (JOD)' });
+  await form.getByLabel('Amount').fill('10');
+  await form.getByLabel('Description').fill('Tabs test');
+  await clickAndWaitPost(
+    page,
+    form.getByRole('button', { name: 'Add transaction' }),
+    '/api/v1/transactions',
+  );
+  // Saved with the advanced fields even though the Basic tab was showing at submit.
+  const listRes = await page.request.get('/api/v1/transactions?limit=5');
+  expect(listRes.ok()).toBeTruthy();
+  const list = (await listRes.json()) as {
+    items: { description: string | null; notes: string | null; tagIds: string[] }[];
+  };
+  const row = list.items.find((x) => x.description === 'Tabs test');
+  expect(row?.notes).toBe('Advanced notes here');
+  expect(row?.tagIds).toContain(tag.id);
 });

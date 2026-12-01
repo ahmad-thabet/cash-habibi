@@ -10,6 +10,7 @@ import {
   parseOfx,
   parseQif,
   parseCamt053,
+  type CamtParse,
   type QifDateOrder,
   type DateFormat,
 } from '@cash-habibi/core';
@@ -115,13 +116,19 @@ export function decodeStatement(buf: Buffer): string {
   }
 }
 
+export interface ParsedRows {
+  rows: PreviewRow[];
+  /** CAMT.053 only: the statement's closing balance as decimal text, when the file carries one. */
+  closingBalance: string | null;
+}
+
 export function parseRows(
   format: 'csv' | 'ofx' | 'qif' | 'camt',
   text: string,
   m: Mapping,
   digits: number,
   dateOrder?: QifDateOrder,
-): PreviewRow[] {
+): ParsedRows {
   if (format === 'qif' || format === 'camt') {
     const parsed = format === 'qif' ? parseQif(text, dateOrder ?? 'dmy') : parseCamt053(text);
     const ok = parsed.rows.map((t, i): PreviewRow => {
@@ -147,11 +154,16 @@ export function parseRows(
       status: 'error',
       reason: e.message,
     }));
-    return [...ok, ...bad];
+    return {
+      rows: [...ok, ...bad],
+      closingBalance: format === 'camt' ? (parsed as CamtParse).closingBalance : null,
+    };
   }
   if (format === 'ofx') {
     const { transactions: txs } = parseOfx(text);
-    return txs.map((t, i) => {
+    return {
+      closingBalance: null,
+      rows: txs.map((t, i) => {
       const amt = parseAmountMinor(t.amount, digits, {
         decimalSeparator: '.',
         thousandsSeparator: '',
@@ -165,7 +177,8 @@ export function parseRows(
       if (amt === null)
         return { ...base, amount: null, status: 'error' as const, reason: 'Invalid amount' };
       return { ...base, amount: amt.toString(), status: 'ok' as const };
-    });
+      }),
+    };
   }
   const rows = parseCsv(text, m.delimiter).slice(m.skipRows);
   const header = m.hasHeader ? (rows.shift() ?? []) : null;
@@ -181,7 +194,7 @@ export function parseRows(
     throw new HttpError(422, 'Mapping: amount (or debit/credit) columns not found');
   const lineBase = m.skipRows + (m.hasHeader ? 1 : 0);
   const fmt = { decimalSeparator: m.decimalSeparator, thousandsSeparator: m.thousandsSeparator };
-  return rows.map((r, idx): PreviewRow => {
+  const mapped = rows.map((r, idx): PreviewRow => {
     const line = lineBase + idx + 1;
     const cell = (i: number | null) => (i === null ? '' : (r[i] ?? '').trim());
     const description =
@@ -215,6 +228,7 @@ export function parseRows(
     if (amt === null) return { ...out, status: 'error', reason: 'Invalid amount' };
     return { ...out, amount: amt.toString(), status: 'ok' };
   });
+  return { rows: mapped, closingBalance: null };
 }
 
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
@@ -353,7 +367,8 @@ export async function previewImport(
   if (input.format === 'qif' && !input.dateOrder)
     throw new HttpError(422, 'Choose the QIF date order (dmy, mdy or ymd)');
   const text = decodeStatement(input.file);
-  let rows = parseRows(input.format, text, input.mapping, digits, input.dateOrder);
+  const parsed = parseRows(input.format, text, input.mapping, digits, input.dateOrder);
+  let rows = parsed.rows;
   rows = rows
     .map((r) =>
       r.status === 'ok' && r.postedDate! < acc.openingDate
@@ -387,6 +402,33 @@ export async function previewImport(
     };
   }
   const s = summarize(rows);
+  // #120: when the statement carries a closing balance (CAMT.053), say whether it matches the
+  // account after this import: current balance (opening + non-deleted transactions) plus the rows
+  // this file would import. Information only; it never blocks anything.
+  let statement:
+    | { closingBalance: string; expectedBalance: string; matchesBalance: boolean }
+    | null = null;
+  if (parsed.closingBalance) {
+    const closingMinor = parseAmountMinor(parsed.closingBalance, digits, {
+      decimalSeparator: '.',
+      thousandsSeparator: '',
+    });
+    if (closingMinor !== null) {
+      const res = await db.execute<{ s: string | null }>(
+        sql`select coalesce(sum(amount), 0)::text as s from transactions where account_id = ${acc.id} and deleted_at is null`,
+      );
+      const current = acc.openingBalance + BigInt(res.rows[0]?.s ?? '0');
+      const toImport = rows
+        .filter((r) => r.status === 'ok')
+        .reduce((a, r) => a + BigInt(r.amount!), 0n);
+      const expected = current + toImport;
+      statement = {
+        closingBalance: closingMinor.toString(),
+        expectedBalance: expected.toString(),
+        matchesBalance: expected === closingMinor,
+      };
+    }
+  }
   const vals = {
     rowsTotal: s.rowsTotal,
     rowsImported: s.rowsImported,
@@ -402,7 +444,7 @@ export async function previewImport(
         .insert(importBatches)
         .values({ id: uuidv7(), userId, accountId: acc.id, fileSha256: hash, ...vals })
         .returning();
-  return { batch: batch!, ...s, rules: rulesSummary, rows };
+  return { batch: batch!, ...s, rules: rulesSummary, rows, statement };
 }
 
 // ---- ledger template: the built-in format. Each row names its account; no mapping or profile needed. ----

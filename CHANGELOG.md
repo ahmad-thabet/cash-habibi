@@ -3,6 +3,12 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.14.0
+- README screenshots regenerated from demo data: dashboard, reports and Settings in English and Arabic, with a checked-in capture script (#147).
+- Test and e2e databases moved to a dedicated Neon project so test runs can never share storage with the production database (#202).
+- Add Basic and Advanced tabs to the add-transaction form; the Advanced tab holds optional tags and notes (#280).
+- Import preview of a CAMT.053 statement now shows whether the statement's closing balance matches the account balance after the import (#120).
+
 ## v1.13.0
 - Fix a race where concurrent commits of one import batch could all succeed and duplicate rows; commits are now serialized per batch (#294).
 - Fix a race where concurrent identical account creations could answer 500 instead of 409 for the losers (#297).

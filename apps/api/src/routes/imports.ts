@@ -288,6 +288,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
           ...(res.rules ? { rules: res.rules } : {}),
         },
         rows: res.rows,
+        statement: res.statement,
       });
     },
   );

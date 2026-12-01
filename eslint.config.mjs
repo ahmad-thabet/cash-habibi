@@ -10,6 +10,7 @@ export default tseslint.config(
       'apps/web/vite.config.ts',
       'scripts/rtl-check.mjs',
       'apps/e2e/scripts/start-server.mjs',
+      'apps/e2e/scripts/capture-readme.mjs',
     ],
   },
   js.configs.recommended,
