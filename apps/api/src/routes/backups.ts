@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { sessionSecurity } from '../common.js';
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
-import { requireUser } from '../plugins/session.js';
+import { requireAdmin } from '../plugins/session.js';
 import { listBackupFiles, previewRestore, restoreBackup } from '../services/restore.js';
 import { backupStatus, createBackup, putSettings } from '../services/backup.js';
 
@@ -17,7 +17,7 @@ export const backupRoutes: FastifyPluginAsync<{ database: Database; config: Conf
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ['backups'];
   r.get('/backups', { schema: { tags, security: sessionSecurity } }, async (req) =>
-    backupStatus(db, requireUser(req).id),
+    backupStatus(db, requireAdmin(req).id),
   );
   r.put(
     '/backups/settings',
@@ -36,10 +36,10 @@ export const backupRoutes: FastifyPluginAsync<{ database: Database; config: Conf
         }),
       },
     },
-    async (req) => putSettings(db, requireUser(req).id, req.body),
+    async (req) => putSettings(db, requireAdmin(req).id, req.body),
   );
   r.post('/backups/run', { schema: { tags, security: sessionSecurity } }, async (req, reply) => {
-    const res = await createBackup(db, config, requireUser(req).id, 'manual');
+    const res = await createBackup(db, config, requireAdmin(req).id, 'manual');
     return reply.code(res.status === 'ok' ? 201 : 422).send(res);
   });
   const target = z.object({
@@ -47,7 +47,7 @@ export const backupRoutes: FastifyPluginAsync<{ database: Database; config: Conf
     passphrase: z.string().max(256).nullable().optional(),
   });
   r.get('/backups/files', { schema: { tags, security: sessionSecurity } }, async (req) =>
-    listBackupFiles(db, config, requireUser(req).id),
+    listBackupFiles(db, config, requireAdmin(req).id),
   );
   r.post(
     '/backups/restore/preview',
@@ -56,7 +56,7 @@ export const backupRoutes: FastifyPluginAsync<{ database: Database; config: Conf
       previewRestore(
         db,
         config,
-        requireUser(req).id,
+        requireAdmin(req).id,
         req.body.fileName,
         req.body.passphrase ?? null,
       ),
@@ -71,7 +71,7 @@ export const backupRoutes: FastifyPluginAsync<{ database: Database; config: Conf
       },
     },
     async (req) =>
-      restoreBackup(database, config, requireUser(req).id, {
+      restoreBackup(database, config, requireAdmin(req).id, {
         fileName: req.body.fileName,
         passphrase: req.body.passphrase ?? null,
         confirm: req.body.confirm,

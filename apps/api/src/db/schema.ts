@@ -65,8 +65,14 @@ export const users = pgTable(
     totpLastStep: bigint('totp_last_step', { mode: 'number' }),
     totpRecovery: jsonb('totp_recovery'),
     providerSettings: jsonb('provider_settings').default({}).notNull(),
+    // #109: the migration makes the existing owner an admin; invitees are members.
+    role: text().default('admin').notNull(),
+    isActive: boolean('is_active').default(true).notNull(),
+    // #110: created through SSO auto-provisioning, so it has no usable local password.
+    ssoOnly: boolean('sso_only').default(false).notNull(),
   },
   (table) => [
+    check('users_role_check', sql`role = ANY (ARRAY['admin'::text, 'member'::text])`),
     foreignKey({
       columns: [table.baseCurrency],
       foreignColumns: [currencies.code],
@@ -157,6 +163,13 @@ export const accounts = pgTable(
     isArchived: boolean('is_archived').default(false).notNull(),
     sortOrder: integer('sort_order').default(0).notNull(),
     notes: text(),
+    // #113: optional loan terms. All null means the account has none.
+    loanPrincipal: bigint('loan_principal', { mode: 'bigint' }),
+    loanRateBp: integer('loan_rate_bp'),
+    loanTermMonths: integer('loan_term_months'),
+    loanPayment: bigint('loan_payment', { mode: 'bigint' }),
+    loanStartDate: date('loan_start_date'),
+    loanPaymentDay: smallint('loan_payment_day'),
   },
   (table) => [
     foreignKey({
@@ -717,6 +730,8 @@ export const investmentEvents = pgTable(
     fxRate: numeric('fx_rate', { precision: 20, scale: 10 }),
     cashTransactionId: uuid('cash_transaction_id'),
     notes: text(),
+    /** #115: specific-lot picks for a sell, [{lot, quantity}]. Null means no allocation (FIFO fallback). */
+    lotAllocations: jsonb('lot_allocations').$type<{ lot: number; quantity: string }[] | null>(),
   },
   (table) => [
     foreignKey({
@@ -1572,5 +1587,260 @@ export const savingsGoalAccounts = pgTable(
       name: 'savings_goal_accounts_account_id_fkey',
     }),
     primaryKey({ columns: [table.goalId, table.accountId], name: 'savings_goal_accounts_pkey' }),
+  ],
+);
+
+/** #109: single-use invite links. Only the sha256 of the token is stored. */
+export const userInvites = pgTable(
+  'user_invites',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    tokenHash: text('token_hash').notNull(),
+    email: text().notNull(),
+    role: text().default('member').notNull(),
+    createdBy: uuid('created_by').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true, mode: 'string' }),
+    usedBy: uuid('used_by'),
+  },
+  (table) => [
+    unique('user_invites_token_hash_key').on(table.tokenHash),
+    check('user_invites_role_check', sql`role = ANY (ARRAY['admin'::text, 'member'::text])`),
+    foreignKey({
+      columns: [table.createdBy],
+      foreignColumns: [users.id],
+      name: 'user_invites_created_by_fkey',
+    }),
+    foreignKey({
+      columns: [table.usedBy],
+      foreignColumns: [users.id],
+      name: 'user_invites_used_by_fkey',
+    }),
+  ],
+);
+
+/** #109: who created, deactivated, reactivated or changed the role of whom. No data content. */
+export const adminActions = pgTable(
+  'admin_actions',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    actorId: uuid('actor_id').notNull(),
+    action: text().notNull(),
+    targetEmail: text('target_email').notNull(),
+    detail: text(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.actorId],
+      foreignColumns: [users.id],
+      name: 'admin_actions_actor_id_fkey',
+    }),
+    index('admin_actions_created_idx').on(table.createdAt),
+  ],
+);
+
+/** #110: a linked SSO identity. Accounts link by issuer plus subject, never by email alone. */
+export const authIdentities = pgTable(
+  'auth_identities',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    issuer: text().notNull(),
+    subject: text().notNull(),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true, mode: 'string' }),
+  },
+  (table) => [
+    unique('auth_identities_issuer_subject_key').on(table.issuer, table.subject),
+    index('auth_identities_user_idx').on(table.userId),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'auth_identities_user_id_fkey',
+    }).onDelete('cascade'),
+  ],
+);
+
+/** #110: the single instance-wide SSO provider (one row, id = 1). The client secret is encrypted. */
+export const authSettings = pgTable(
+  'auth_settings',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: smallint().primaryKey().notNull(),
+    issuer: text().notNull(),
+    clientId: text('client_id').notNull(),
+    clientSecret: jsonb('client_secret').notNull(),
+    scopes: text().default('openid email profile').notNull(),
+    buttonLabel: text('button_label').default('SSO').notNull(),
+    autoProvision: boolean('auto_provision').default(true).notNull(),
+    allowedEmailDomain: text('allowed_email_domain'),
+    localLoginDisabled: boolean('local_login_disabled').default(false).notNull(),
+  },
+  () => [check('auth_settings_single_row', sql`id = 1`)],
+);
+
+/** #111: personal access tokens. Only the sha256 of the token is stored; `prefix` is the first characters, for the list. */
+export const accessTokens = pgTable(
+  'access_tokens',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    name: text().notNull(),
+    tokenHash: text('token_hash').notNull(),
+    prefix: text().notNull(),
+    scope: text().default('read').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true, mode: 'string' }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'string' }),
+  },
+  (table) => [
+    unique('access_tokens_token_hash_key').on(table.tokenHash),
+    index('access_tokens_user_idx').on(table.userId),
+    check('access_tokens_scope_check', sql`scope = ANY (ARRAY['read'::text, 'write'::text])`),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'access_tokens_user_id_fkey',
+    }).onDelete('cascade'),
+  ],
+);
+
+/** #114: a user's chosen extra dashboard widgets, in order. No row means the default dashboard. */
+export const dashboardLayouts = pgTable(
+  'dashboard_layouts',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    userId: uuid('user_id').primaryKey().notNull(),
+    widgets: jsonb().$type<string[]>().default([]).notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'dashboard_layouts_user_id_fkey',
+    }).onDelete('cascade'),
+  ],
+);
+
+/** #115: how cost basis is calculated, per user, with optional per-account overrides. No row = average. */
+export const costBasisSettings = pgTable(
+  'cost_basis_settings',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    userId: uuid('user_id').primaryKey().notNull(),
+    defaultMethod: text('default_method').default('average').notNull(),
+    accountOverrides: jsonb('account_overrides')
+      .$type<Record<string, string>>()
+      .default({})
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'cost_basis_settings_user_id_fkey',
+    }).onDelete('cascade'),
+    check(
+      'cost_basis_settings_method_check',
+      sql`default_method = ANY (ARRAY['average'::text, 'fifo'::text, 'specific'::text])`,
+    ),
+  ],
+);
+
+/** #112: outgoing webhooks. The signing secret is encrypted with the owner's key and shown once. */
+export const webhooks = pgTable(
+  'webhooks',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    url: text().notNull(),
+    secret: jsonb().notNull(),
+    events: jsonb().$type<string[]>().default([]).notNull(),
+    enabled: boolean().default(true).notNull(),
+    consecutiveFailures: integer('consecutive_failures').default(0).notNull(),
+    disabledReason: text('disabled_reason'),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'webhooks_user_id_fkey',
+    }).onDelete('cascade'),
+    index('webhooks_user_id_idx').on(table.userId),
+  ],
+);
+
+/** #112: delivery log. Only the last 50 per webhook are kept. */
+export const webhookDeliveries = pgTable(
+  'webhook_deliveries',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    webhookId: uuid('webhook_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    event: text().notNull(),
+    status: text().notNull(),
+    responseCode: integer('response_code'),
+    durationMs: integer('duration_ms').notNull(),
+    attempts: integer().notNull(),
+    error: text(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.webhookId],
+      foreignColumns: [webhooks.id],
+      name: 'webhook_deliveries_webhook_id_fkey',
+    }).onDelete('cascade'),
+    index('webhook_deliveries_webhook_idx').on(table.webhookId, table.createdAt),
+    check('webhook_deliveries_status_check', sql`status = ANY (ARRAY['ok'::text, 'failed'::text])`),
   ],
 );

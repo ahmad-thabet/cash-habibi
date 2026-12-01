@@ -22,7 +22,7 @@ Most finance apps want your data on their servers. ledger keeps everything — a
 - **The full picture.** Bank accounts, cash, credit cards, loans, property, gold. Stocks, ETFs and crypto with live prices (Yahoo / CoinGecko). Net worth over time, cash flow, budgets, spending by category, tag or payee.
 - **Never miss a bill.** Recurring and one-off scheduled payments with weekend shifting, auto-matching against imported statements, and reminders through ntfy, webhook or email.
 - **Imports that forgive.** CSV/OFX statement import with a preview step, duplicate detection and one-click revert. Receipts and invoices attach right to transactions.
-- **Yours alone.** One owner account, Argon2id passwords, optional TOTP two-factor, AES-256-GCM encryption at rest. English and Arabic, fully right-to-left. Installable as a PWA.
+- **Yours, or your household's.** An owner-administered instance: the owner invites people, and each user's ledger is separate. Argon2id passwords, optional TOTP two-factor, optional OpenID Connect single sign-on, AES-256-GCM encryption at rest. English and Arabic, fully right-to-left. Installable as a PWA.
 
 <div align="center">
 <img src="docs/assets/dashboard-ar.png" alt="ledger dashboard in Arabic, right-to-left" width="720" />

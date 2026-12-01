@@ -13,6 +13,10 @@ import {
   type PageThemes as PageThemesMap,
 } from '../theme';
 import { BackupsSettings } from './Backups';
+import { AccessTokensSettings } from './AccessTokens';
+import { WebhooksSettings } from './Webhooks';
+import { SsoSettings } from './Sso';
+import { UsersSettings } from './Users';
 import { RestoreSettings } from './Restore';
 import { useCategories, useCurrencies, useImportRules, type ImportRule } from './data';
 
@@ -1008,10 +1012,18 @@ export function SettingsPage() {
       <CurrencySettings />
       <ImportRulesSettings />
       {me.data ? <TwoFactor user={me.data} /> : null}
+      {me.data ? <SsoSettings user={me.data} /> : null}
+      <AccessTokensSettings />
+      <WebhooksSettings />
       <Channels />
       <Providers />
-      <BackupsSettings />
-      <RestoreSettings />
+      {me.data?.role === 'admin' ? (
+        <>
+          <UsersSettings meId={me.data.id} />
+          <BackupsSettings />
+          <RestoreSettings />
+        </>
+      ) : null}
       <About />
     </div>
   );

@@ -20,9 +20,12 @@ import multipart from '@fastify/multipart';
 import { reportRoutes } from './routes/reports.js';
 import { peopleRoutes } from './routes/people.js';
 import { configureCrypto } from './services/crypto.js';
+import { configureWebhooks } from './services/webhooks.js';
+import { webhookRoutes } from './routes/webhooks.js';
 import { notificationRoutes } from './routes/notifications.js';
 import { senders } from './services/notifications.js';
 import { settingsRoutes } from './routes/settings.js';
+import { userRoutes } from './routes/users.js';
 import { goalRoutes } from './routes/goals.js';
 import { backupRoutes } from './routes/backups.js';
 import { attachmentRoutes } from './routes/attachments.js';
@@ -37,6 +40,10 @@ import { scheduledRoutes } from './routes/scheduled.js';
 import { taxonomyRoutes } from './routes/taxonomy.js';
 import { transactionRoutes } from './routes/transactions.js';
 import { authRoutes } from './routes/auth.js';
+import { ssoRoutes } from './routes/sso.js';
+import { dashboardLayoutRoutes } from './routes/dashboardLayout.js';
+import { loanRoutes } from './routes/loans.js';
+import { accessTokenRoutes } from './routes/accessTokens.js';
 import { healthRoutes } from './routes/health.js';
 import { AuthError } from './services/auth.js';
 
@@ -52,6 +59,7 @@ export async function buildApp({
   logger = false,
 }: AppDeps): Promise<FastifyInstance> {
   configureCrypto(config.ENCRYPTION_KEY);
+  configureWebhooks({ blockPrivate: config.WEBHOOK_BLOCK_PRIVATE });
   const app = Fastify({
     logger: logger
       ? { level: 'info', redact: ['req.headers.cookie', 'req.headers.authorization'] }
@@ -68,7 +76,15 @@ export async function buildApp({
     openapi: {
       info: { title: 'ledger API', version: '0.0.0' },
       components: {
-        securitySchemes: { session: { type: 'apiKey', in: 'cookie', name: 'ledger_sid' } },
+        securitySchemes: {
+          session: { type: 'apiKey', in: 'cookie', name: 'ledger_sid' },
+          // #111: personal access tokens (Settings > Access tokens). Read or read-write scope; cannot manage users, tokens, SSO, backups or shared FX.
+          bearer: {
+            type: 'http',
+            scheme: 'bearer',
+            description: 'Personal access token starting with ldg_pat_',
+          },
+        },
       },
     },
     transform: jsonSchemaTransform,
@@ -138,15 +154,21 @@ export async function buildApp({
     }
   });
 
-  await app.register(sessionPlugin, { database });
+  await app.register(sessionPlugin, { database, config });
   await app.register(healthRoutes, { database });
   await app.register(authRoutes, { prefix: '/api/v1', config, database });
+  await app.register(ssoRoutes, { prefix: '/api/v1', config, database });
+  await app.register(dashboardLayoutRoutes, { prefix: '/api/v1', database });
+  await app.register(webhookRoutes, { prefix: '/api/v1', database });
+  await app.register(loanRoutes, { prefix: '/api/v1', database });
+  await app.register(accessTokenRoutes, { prefix: '/api/v1', database });
   for (const plugin of [
     accountRoutes,
     taxonomyRoutes,
     scheduledRoutes,
     transactionRoutes,
     goalRoutes,
+    userRoutes,
     dashboardRoutes,
   ])
     await app.register(plugin, { prefix: '/api/v1', database });

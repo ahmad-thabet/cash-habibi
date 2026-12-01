@@ -49,6 +49,14 @@ const schema = z
     TZ_DEFAULT: z.string().default('Asia/Amman'),
     LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().default(5),
     LOGIN_RATE_LIMIT_WINDOW: z.string().default('1 minute'),
+    // v1.9.0: generic OpenID Connect sign-in (#110). Off by default; nothing is reachable until an admin configures a provider.
+    SSO_ENABLED: bool.default(false),
+    // Break-glass (#110): true re-enables local password login even if an admin switched it off, without database access.
+    LOCAL_LOGIN_FORCE: bool.default(false),
+    // #111: requests per minute allowed for each personal access token.
+    TOKEN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
+    // #112: true also blocks private LAN addresses for outgoing webhooks. Link-local and cloud metadata addresses are always blocked.
+    WEBHOOK_BLOCK_PRIVATE: bool.default(false),
     WEB_DIST: z.string().optional(),
   })
   .superRefine((v, ctx) => {

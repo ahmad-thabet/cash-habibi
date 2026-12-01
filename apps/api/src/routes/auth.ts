@@ -8,7 +8,9 @@ import type { Database } from '../db/client.js';
 import { currencies, users } from '../db/schema.js';
 import { csrfSecret, requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
-import { appCrypto } from '../services/crypto.js';
+import { userCrypto } from '../services/crypto.js';
+import { localLoginAllowed } from '../services/sso.js';
+import { acceptInvite, inviteInfo } from '../services/users.js';
 import { checkSecondFactor } from '../services/totp.js';
 import { newRecoveryCodes, newTotpSecret, otpauthUrl, verifyTotp } from '../services/totp.js';
 import {
@@ -36,6 +38,7 @@ const userSchema = z.object({
   weekendDays: z.array(z.number().int()),
   weekStartsOn: z.number().int(),
   totpEnabled: z.boolean(),
+  role: z.enum(['admin', 'member']),
 });
 
 const tz = z.string().refine(isValidTimeZone, 'Unknown IANA timezone');
@@ -119,6 +122,8 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
       },
     },
     async (req, reply) => {
+      if (!(await localLoginAllowed(db, config)))
+        throw new HttpError(403, 'Local login is disabled. Sign in with SSO.');
       const user = await authenticate(db, req.body.email, req.body.password);
       if (!user) throw new HttpError(401, 'Invalid email or password');
       if (user.totpEnabledAt) {
@@ -129,6 +134,43 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
       if (req.sessionToken) await deleteSession(db, req.sessionToken);
       await startSession(req, reply, user.id);
       return publicUser(user);
+    },
+  );
+
+  // ---- #109: invite links. Public, rate limited, tokens are single use and stored hashed.
+  const inviteLimit = {
+    rateLimit: { max: config.LOGIN_RATE_LIMIT_MAX, timeWindow: config.LOGIN_RATE_LIMIT_WINDOW },
+  };
+  r.get(
+    '/auth/invite/:token',
+    {
+      config: inviteLimit,
+      schema: { tags: ['auth'], params: z.object({ token: z.string().min(20).max(100) }) },
+    },
+    async (req) => inviteInfo(db, req.params.token),
+  );
+  r.post(
+    '/auth/invite/accept',
+    {
+      config: inviteLimit,
+      schema: {
+        tags: ['auth'],
+        body: z.object({
+          token: z.string().min(20).max(100),
+          password: z.string().min(12).max(256),
+          displayName: z.string().min(1).max(100).optional(),
+          baseCurrency: currency.default('USD'),
+          timezone: tz.default(config.TZ_DEFAULT),
+        }),
+        response: { 201: userSchema },
+      },
+    },
+    async (req, reply) => {
+      const { token, ...rest } = req.body;
+      const user = await acceptInvite(db, token, rest);
+      if (req.sessionToken) await deleteSession(db, req.sessionToken);
+      await startSession(req, reply, user.id);
+      return reply.code(201).send(publicUser(user));
     },
   );
 
@@ -149,7 +191,7 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
       const secret = newTotpSecret();
       await db
         .update(users)
-        .set({ totpSecret: appCrypto().encrypt(secret), updatedAt: new Date().toISOString() })
+        .set({ totpSecret: userCrypto(me.id).encrypt(secret), updatedAt: new Date().toISOString() })
         .where(eq(users.id, me.id));
       return { secret, otpauthUrl: otpauthUrl(secret, me.email) };
     },
@@ -170,7 +212,7 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
         throw new HttpError(409, 'Two-factor authentication is already enabled');
       if (!me.totpSecret) throw new HttpError(409, 'Start setup first');
       const step = verifyTotp(
-        appCrypto().decrypt<string>(me.totpSecret),
+        userCrypto(me.id).decrypt<string>(me.totpSecret),
         req.body.code,
         Date.now(),
         null,

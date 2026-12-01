@@ -43,10 +43,21 @@ const child = spawn(process.execPath, [path.join(root, 'apps/api/dist/main.js')]
   },
 });
 
+// Drop the throwaway database once the API is down, so repeated runs do not fill the server.
+const dropDb = async () => {
+  try {
+    const c = new pg.Client({ connectionString: adminUrl });
+    await c.connect();
+    await c.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+    await c.end();
+  } catch {
+    // best effort
+  }
+};
 const shutdown = () => {
   child.kill('SIGTERM');
-  setTimeout(() => process.exit(0), 500);
+  setTimeout(() => void dropDb().finally(() => process.exit(0)), 500);
 };
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
-child.on('exit', (code) => process.exit(code ?? 0));
+child.on('exit', (code) => void dropDb().finally(() => process.exit(code ?? 0)));

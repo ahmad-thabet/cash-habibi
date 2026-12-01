@@ -3,6 +3,7 @@ import {
   computePosition,
   costOfQuantity,
   marketValue,
+  openLots,
   parseQty,
   unrealizedPnl,
   yearlyActivity,
@@ -167,5 +168,72 @@ describe('yearlyActivity', () => {
     expect(a.realized + b.realized).toBe(all.realizedPnl);
     expect(a.dividends + b.dividends).toBe(all.dividends);
     expect(yearlyActivity(ev, 2024).active).toBe(false);
+  });
+});
+
+describe('cost-basis methods (fictional DEMOA)', () => {
+  const q = (n: number) => parseQty(String(n));
+  const ev = (
+    type: InvestmentEvent['type'],
+    tradeDate: string,
+    quantity: number,
+    gross: number,
+    extra: Partial<InvestmentEvent> = {},
+  ): InvestmentEvent => ({
+    type,
+    tradeDate,
+    quantity: q(quantity),
+    grossAmount: BigInt(gross),
+    ...extra,
+  });
+  const base = [
+    ev('buy', '2024-01-01', 10, 1000),
+    ev('buy', '2024-02-01', 10, 2000),
+    ev('sell', '2024-03-01', 10, 3000, { feeAmount: 10n }),
+  ];
+
+  it('average keeps the original result; fifo uses the oldest lot', () => {
+    expect(computePosition(base).realizedPnl).toBe(1490n);
+    const f = computePosition(base, undefined, 'fifo');
+    expect(f.realizedPnl).toBe(1990n);
+    expect(f.costBasis).toBe(2000n);
+    expect(f.quantity).toBe(q(10));
+  });
+
+  it('applies splits to lots and handles a partial lot', () => {
+    const ev2: InvestmentEvent[] = [
+      ...base.slice(0, 2),
+      { type: 'split', tradeDate: '2024-02-15', splitRatio: q(2) },
+      ev('sell', '2024-03-01', 15, 3000),
+    ];
+    const f = computePosition(ev2, undefined, 'fifo');
+    expect(f.quantity).toBe(q(25));
+    expect(f.costBasis).toBe(2250n);
+    expect(f.realizedPnl).toBe(2250n); // 15 of the first lot's 20 units cost 750
+  });
+
+  it('specific lot uses the allocation, else falls back to fifo and flags it', () => {
+    const spec = base.map((e) =>
+      e.type === 'sell' ? { ...e, allocations: [{ lot: 1, quantity: q(10) }] } : e,
+    );
+    const s = computePosition(spec, undefined, 'specific');
+    expect(s.realizedPnl).toBe(990n);
+    expect(s.fifoFallbacks).toBeUndefined();
+    const nf = computePosition(base, undefined, 'specific');
+    expect(nf.realizedPnl).toBe(1990n);
+    expect(nf.fifoFallbacks).toBe(1);
+  });
+});
+
+describe('openLots', () => {
+  it('lists lots with units left after fifo sells, keeping original indexes', () => {
+    const q = (n: number) => parseQty(String(n));
+    const evs: InvestmentEvent[] = [
+      { type: 'buy', tradeDate: '2024-01-01', quantity: q(10), grossAmount: 1000n },
+      { type: 'buy', tradeDate: '2024-02-01', quantity: q(10), grossAmount: 2000n },
+      { type: 'sell', tradeDate: '2024-03-01', quantity: q(15), grossAmount: 3000n },
+    ];
+    const lots = openLots(evs);
+    expect(lots).toEqual([{ index: 1, date: '2024-02-01', quantity: q(5), cost: 1000n }]);
   });
 });

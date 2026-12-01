@@ -20,6 +20,7 @@ import { AccountsPage } from './pages/Accounts';
 import { DashboardPage } from './pages/Dashboard';
 import { ImportPage } from './pages/Import';
 import { GoalsPage } from './pages/Goals';
+import { LoansPage } from './pages/Loans';
 import { ReportsPage } from './pages/Reports';
 import { PeoplePage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
@@ -27,6 +28,7 @@ import { InvestmentsPage } from './pages/Investments';
 import { ScheduledPage } from './pages/Scheduled';
 import { Shell } from './pages/Shell';
 import { TransactionsPage } from './pages/Transactions';
+import { AcceptInvitePage } from './pages/AcceptInvite';
 import { LoginPage } from './pages/Login';
 import { SetupPage } from './pages/Setup';
 
@@ -74,12 +76,14 @@ const routeTree = root.addChildren([
       }),
       createRoute({ getParentRoute: () => shell, path: '/reports', component: ReportsPage }),
       createRoute({ getParentRoute: () => shell, path: '/goals', component: GoalsPage }),
+      createRoute({ getParentRoute: () => shell, path: '/loans', component: LoansPage }),
       createRoute({ getParentRoute: () => shell, path: '/people', component: PeoplePage }),
       createRoute({ getParentRoute: () => shell, path: '/settings', component: SettingsPage }),
     ]);
   })(),
   createRoute({ getParentRoute: () => root, path: '/login', component: LoginPage }),
   createRoute({ getParentRoute: () => root, path: '/setup', component: SetupPage }),
+  createRoute({ getParentRoute: () => root, path: '/invite/$token', component: AcceptInvitePage }),
 ]);
 const router = createRouter({ routeTree });
 

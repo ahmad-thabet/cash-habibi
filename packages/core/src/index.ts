@@ -12,3 +12,4 @@ export * from './reports.js';
 export * from './forecast.js';
 export * from './recurring.js';
 export * from './goals.js';
+export * from './loans.js';

@@ -78,7 +78,7 @@ PWA vite-plugin-pwa Installable on phone, offline shell.
 i18n i18next, English first, RTL-ready (Arabic later) Use logical CSS properties from day one.
 Money math Own Money type in packages/core using bigint Full control of rounding and per-currency decimals.
 Dates @js-temporal/polyfill (Temporal.PlainDate / PlainDateTime). Money dates are plain DATE in the user's timezone (default Asia/Amman). Native modelling of date-only values; avoids off-by-one-day bugs. See ADR-0003.
-Auth Own session auth: Argon2id password, DB-backed sessions, HttpOnly SameSite=Lax cookie, synchronizer CSRF token. Optional TOTP in M7. Single-user now; user_id on every table so multi-user is possible later.
+Auth Own session auth: Argon2id password, DB-backed sessions, HttpOnly SameSite=Lax cookie, synchronizer CSRF token. Optional TOTP in M7. Owner-administered multi-user since v1.9.0 (admin and member roles, invite links, per-user isolation, see docs/isolation-audit.md); optional OpenID Connect sign-in (docs/sso.md, ADR 0022).
 Testing Vitest (unit/integration, Testcontainers for Postgres), Playwright (e2e) —
 Lint/format ESLint + Prettier, tsc --strict, noUncheckedIndexedAccess —
 Deploy Docker Compose: db + app (the API also serves the built SPA). Optional Caddy for TLS. One-command self-hosting.

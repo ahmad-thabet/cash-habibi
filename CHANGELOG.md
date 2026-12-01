@@ -3,6 +3,27 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.9.0
+
+- Fix: pages no longer render before currency decimals are known, which could parse an amount with the wrong decimal places on a first, very fast submit (affects every earlier release).
+- Webhooks: signed outgoing webhooks for new transactions, committed imports, scheduled payments due and budget alerts, with a delivery log, retries, automatic switch-off after repeated failures and a test button. Opt-in, off until you add one (#112)
+
+- Security: two-factor secrets, notification settings and import mappings are now encrypted with a per-user key derived from ENCRYPTION_KEY. Existing values keep working and are upgraded when next saved (ADR 0023)
+
+- Investments: choose how cost basis is calculated (weighted average, FIFO or specific lot) per user, with per-account overrides. Positions and realized gains are recomputed at read time and events are never edited; changing the method shows a before and after comparison. Sells can pick lots, and sells without a pick use FIFO and are flagged (#115)
+
+- Dashboard: optional extra widgets below the usual dashboard (goals, recent transactions, upcoming scheduled payments, income and savings rate, portfolio allocation). Add, remove and reorder with buttons, saved per user, reset to default with a confirmation. The default dashboard is unchanged. Each widget has its own loading, empty and error state (#114)
+
+- Loans: optional terms on loan, mortgage, credit card and other liability accounts (principal, rate, term or payment, start, payment day). Amortization schedule computed at read time in integer minor units (final payment absorbs the remainder), ahead or behind against actual payments, extra monthly and one-time what-if (months and interest saved), a "never pays off" warning, and a snowball, avalanche or custom payoff planner per currency (#113)
+
+- API: personal access tokens (prefix `ldg_pat_`, read or read-write, optional expiry, shown once, stored hashed, last-used time, revoke any time). Bearer auth on `/api/v1` sees only the owner's data, cannot manage users, tokens, SSO, backups or shared FX, stops at once for a deactivated user, and is rate limited per token (`TOKEN_RATE_LIMIT_MAX`). OpenAPI documents bearer auth (#111)
+
+- SSO: sign in with any OpenID Connect provider (authorization code with PKCE, state and nonce; ID token signature, issuer, audience, expiry and nonce checked). Off unless SSO_ENABLED=true. Accounts link by issuer plus subject, never by email alone; first sign-in matches a verified email or auto-provisions a member (admin can turn that off, or limit by email domain). Admin settings with an encrypted client secret, "Disable local login" with lockout protection and a LOCAL_LOGIN_FORCE break-glass variable (#110)
+
+- Users: multi-user accounts with admin and member roles. Admins invite people with single-use, expiring links (stored hashed), deactivate and reactivate users (sessions revoked, data kept), and see an action list. The last active admin cannot be removed. Each user's ledger is separate; backups, restore and manual FX rates are admin only (#109)
+
+- Security: cross-user isolation audit and automated test suite. Two fake users, every route probed with the other user's ids (404, no change, no leak), anonymous access checked, and CI fails when a new route is not covered. Inventory and findings in docs/isolation-audit.md (#108)
+
 ## v1.8.0
 
 - Goals: savings goals linked to one or more accounts, with a progress bar and text, projected finish from the trailing 3-month trend (or "No progress trend yet"), the monthly amount needed for a target date, converted at read time with missing rates flagged, archive instead of delete (#105)
