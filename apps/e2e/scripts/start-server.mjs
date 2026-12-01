@@ -75,6 +75,11 @@ const child = process.env.E2E_IMAGE
         ...IMAGE_VARS.flatMap((k) => ['-e', `${k}=${env[k]}`]),
         '-e',
         'HOST=127.0.0.1',
+        // The image defaults to relative data dirs; compose and real deployments set these volumes.
+        '-e',
+        'ATTACHMENTS_DIR=/data/attachments',
+        '-e',
+        'BACKUP_DIR=/data/backups',
         process.env.E2E_IMAGE,
       ],
       { stdio: 'inherit' },
