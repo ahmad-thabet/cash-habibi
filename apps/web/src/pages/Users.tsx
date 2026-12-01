@@ -37,6 +37,11 @@ export function UsersSettings({ meId }: { meId: string }) {
     queryFn: () => api<Action[]>('GET', '/users/actions'),
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ['users'] });
+  const signOut = useMutation({
+    mutationFn: (id: string) => api('POST', `/users/${id}/sign-out`, {}),
+    onSuccess: () => setError(null),
+    onError: (e: unknown) => setError(apiErrorMessage(e, t('failed'))),
+  });
   const onError = (e: unknown) => setError(apiErrorMessage(e, t('failed')));
   const make = useMutation({
     mutationFn: (b: { email: string; role: string }) => api<Invite>('POST', '/users/invites', b),
@@ -100,6 +105,16 @@ export function UsersSettings({ meId }: { meId: string }) {
               >
                 {t(u.role === 'admin' ? 'usersMakeMember' : 'usersMakeAdmin')}
               </button>
+              {u.id !== meId && (
+                <button
+                  type="button"
+                  className="text-faint underline underline-offset-2 hover:text-crit"
+                  aria-label={t('usersSignOutAria', { email: u.email })}
+                  onClick={() => signOut.mutate(u.id)}
+                >
+                  {t('usersSignOut')}
+                </button>
+              )}
               {u.id !== meId && (
                 <button
                   type="button"

@@ -1,9 +1,13 @@
-import { and, eq, gte, lte, sql } from 'drizzle-orm';
+import { v7 as uuidv7 } from 'uuid';
+import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
+  amortizeVariable,
   compareToActual,
+  rateSensitivity,
+  type RateChange,
   paymentForTerm,
   payoffPlan,
   todayIn,
@@ -12,7 +16,7 @@ import {
 } from '@ledger/core';
 import { dateStr, idParam, positiveMinorStr, sessionSecurity } from '../common.js';
 import type { Database } from '../db/client.js';
-import { accounts, transactions } from '../db/schema.js';
+import { accounts, loanRateChanges, transactions } from '../db/schema.js';
 import { requireUser } from '../plugins/session.js';
 import { HttpError } from '../problem.js';
 import { accountBalance, getAccount } from '../services/accounts.js';
@@ -61,6 +65,18 @@ const requireDebt = (a: AccountRow) => {
       'Loan terms apply to loan, mortgage, credit card and other liability accounts',
     );
 };
+async function ratesOf(db: Database['db'], accountId: string): Promise<RateChange[]> {
+  const rows = await db
+    .select()
+    .from(loanRateChanges)
+    .where(eq(loanRateChanges.accountId, accountId))
+    .orderBy(asc(loanRateChanges.effectiveDate));
+  return rows.map((x) => ({ effective: x.effectiveDate, annualRateBp: x.annualRateBp }));
+}
+/** The rate in force on a day: the latest change on or before it, else the initial rate. */
+const rateOn = (initial: number, changes: RateChange[], day: string) =>
+  changes.filter((c) => c.effective <= day).pop()?.annualRateBp ?? initial;
+
 const req2 = (v: bigint | null, what: string): bigint => {
   if (v === null) throw new HttpError(422, `${what} is missing: set the loan terms first`);
   return v;
@@ -118,6 +134,77 @@ export const loanRoutes: FastifyPluginAsync<{ database: Database }> = async (app
   );
 
   r.get(
+    '/accounts/:id/loan-rate-changes',
+    { schema: { tags, security: sessionSecurity, params: idParam } },
+    async (req) => {
+      const me = requireUser(req);
+      const a = await getAccount(db, me.id, req.params.id);
+      requireDebt(a);
+      return {
+        mode: a.loanRateMode,
+        changes: (await ratesOf(db, a.id)).map((c) => ({
+          effectiveDate: c.effective,
+          annualRateBp: c.annualRateBp,
+        })),
+      };
+    },
+  );
+  r.put(
+    '/accounts/:id/loan-rate-changes',
+    {
+      schema: {
+        tags,
+        security: sessionSecurity,
+        params: idParam,
+        body: z
+          .object({
+            mode: z.enum(['keep_payment', 'keep_term']),
+            changes: z
+              .array(
+                z
+                  .object({
+                    effectiveDate: dateStr,
+                    annualRateBp: z.number().int().min(0).max(100_000),
+                  })
+                  .strict(),
+              )
+              .max(120),
+          })
+          .strict(),
+      },
+    },
+    async (req) => {
+      const me = requireUser(req);
+      const a = await getAccount(db, me.id, req.params.id);
+      requireDebt(a);
+      if (a.loanPrincipal === null) throw new HttpError(422, 'Set the loan terms first');
+      const b = req.body;
+      if (new Set(b.changes.map((c) => c.effectiveDate)).size !== b.changes.length)
+        throw new HttpError(422, 'Each effective date can appear once');
+      await db.transaction(async (tx) => {
+        await tx.delete(loanRateChanges).where(eq(loanRateChanges.accountId, a.id));
+        if (b.changes.length)
+          await tx.insert(loanRateChanges).values(
+            b.changes.map((c) => ({
+              id: uuidv7(),
+              accountId: a.id,
+              effectiveDate: c.effectiveDate,
+              annualRateBp: c.annualRateBp,
+            })),
+          );
+        await tx
+          .update(accounts)
+          .set({ loanRateMode: b.mode, updatedAt: new Date().toISOString() })
+          .where(and(eq(accounts.id, a.id), eq(accounts.userId, me.id)));
+      });
+      return {
+        mode: b.mode,
+        changes: [...b.changes].sort((x, y) => x.effectiveDate.localeCompare(y.effectiveDate)),
+      };
+    },
+  );
+
+  r.get(
     '/accounts/:id/loan-plan',
     {
       schema: {
@@ -133,6 +220,9 @@ export const loanRoutes: FastifyPluginAsync<{ database: Database }> = async (app
             .string()
             .regex(/^\d{1,15}$/)
             .default('0'),
+          /** Sensitivity: raise every rate from rateFrom (default today) by this many basis points. */
+          rateDeltaBp: z.coerce.number().int().min(-100_000).max(100_000).optional(),
+          rateFrom: dateStr.optional(),
         }),
       },
     },
@@ -154,7 +244,42 @@ export const loanRoutes: FastifyPluginAsync<{ database: Database }> = async (app
       const today = todayIn(me.timezone);
       const extra = BigInt(req.query.extraMonthly);
       const one = BigInt(req.query.oneTime);
-      const w = whatIf(input, extra, one);
+      const changes = await ratesOf(db, a.id);
+      const variable = { ...input, changes, mode: a.loanRateMode as 'keep_payment' | 'keep_term' };
+      let w = whatIf(input, extra, one);
+      if (changes.length > 0) {
+        // Rates change over time: replace both schedules with the variable-rate ones.
+        const base = amortizeVariable({ ...variable });
+        const withExtra = amortizeVariable({ ...variable, extraMonthly: extra, oneTime: one });
+        const ok = !base.neverPaysOff && !withExtra.neverPaysOff;
+        w = {
+          base,
+          withExtra,
+          monthsSaved: ok ? base.months - withExtra.months : 0,
+          interestSaved: ok ? base.totalInterest - withExtra.totalInterest : 0n,
+        };
+      }
+      const sensitivity =
+        req.query.rateDeltaBp !== undefined
+          ? (() => {
+              const s = rateSensitivity(
+                variable,
+                req.query.rateFrom ?? today,
+                req.query.rateDeltaBp,
+              );
+              return {
+                deltaBp: req.query.rateDeltaBp,
+                from: req.query.rateFrom ?? today,
+                neverPaysOff: s.shocked.neverPaysOff,
+                months: s.shocked.months,
+                monthsDifference: s.monthsDifference,
+                totalInterest: s.shocked.totalInterest.toString(),
+                extraInterest: s.extraInterest.toString(),
+                firstPayment: (s.shocked.rows[0]?.payment ?? 0n).toString(),
+                lastPayment: (s.shocked.rows.at(-1)?.payment ?? 0n).toString(),
+              };
+            })()
+          : null;
       const rows = (s: typeof w.base) =>
         s.rows.map((x) => ({
           n: x.n,
@@ -189,6 +314,13 @@ export const loanRoutes: FastifyPluginAsync<{ database: Database }> = async (app
       const bal = await accountBalance(db, a, today);
       return {
         terms,
+        rateMode: a.loanRateMode,
+        rateChanges: changes.map((c) => ({
+          effectiveDate: c.effective,
+          annualRateBp: c.annualRateBp,
+        })),
+        currentRateBp: rateOn(input.annualRateBp, changes, today),
+        sensitivity,
         currency: a.currency,
         monthlyPayment: payment.toString(),
         currentBalance: bal.balance,
@@ -241,6 +373,7 @@ export const loanRoutes: FastifyPluginAsync<{ database: Database }> = async (app
         throw new HttpError(422, 'List each debt once');
       const today = todayIn(me.timezone);
       const debts: Debt[] = [];
+      const futureChange: Record<string, string> = {};
       let currency: string | null = null;
       for (const id of b.accountIds) {
         const a = await getAccount(db, me.id, id); // 404 for another user's account
@@ -254,7 +387,15 @@ export const loanRoutes: FastifyPluginAsync<{ database: Database }> = async (app
         const min = paymentOf(a);
         if (a.loanRateBp === null || min === null)
           throw new HttpError(422, `${a.name}: set the loan terms (rate and payment) first`);
-        debts.push({ id: a.id, balance: owed, annualRateBp: a.loanRateBp, minPayment: min });
+        const ch = await ratesOf(db, a.id);
+        const next = ch.find((c) => c.effective > today);
+        if (next) futureChange[a.id] = next.effective;
+        debts.push({
+          id: a.id,
+          balance: owed,
+          annualRateBp: rateOn(a.loanRateBp, ch, today),
+          minPayment: min,
+        });
       }
       if (debts.length === 0) throw new HttpError(422, 'None of these accounts has a balance owed');
       let res;
@@ -276,6 +417,8 @@ export const loanRoutes: FastifyPluginAsync<{ database: Database }> = async (app
         neverPaysOff: res.neverPaysOff,
         months: res.months,
         totalInterest: res.totalInterest.toString(),
+        // Debts whose rate changes later: the plan uses today's rate, so it is only an estimate for them.
+        futureRateChanges: futureChange,
         payoff: res.payoff.map((p) => ({ ...p, interest: p.interest.toString() })),
       };
     },

@@ -5,6 +5,7 @@ import { sessionSecurity } from '../common.js';
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { requireAdmin, requireUser } from '../plugins/session.js';
+import { recordEvent } from '../services/security.js';
 import { HttpError } from '../problem.js';
 import {
   ANON_CSRF_COOKIE,
@@ -117,6 +118,10 @@ export const ssoRoutes: FastifyPluginAsync<{ config: Config; database: Database 
         });
         reply.setCookie(SESSION_COOKIE, token, cookieOpts(SESSION_TTL_MS));
         reply.clearCookie(ANON_CSRF_COOKIE, { path: '/' });
+        await recordEvent(db, user.id, 'sso_login', {
+          userAgent: req.headers['user-agent'],
+          ip: req.ip,
+        });
         return reply.redirect(linked ? '/settings?sso=linked' : '/');
       } catch (e) {
         if (!(e instanceof SsoError)) throw e;

@@ -1145,3 +1145,51 @@ export async function setLotAllocations(
     return row!;
   });
 }
+
+/**
+ * Before and after view of one holding if a split were added (#121). Nothing is written. Cached prices are
+ * counted either side of the date so the UI can warn that provider history may already be split-adjusted.
+ */
+export async function previewSplit(
+  db: Conn,
+  userId: string,
+  i: { accountId: string; instrumentId: string; tradeDate: string; splitRatio: string },
+) {
+  const [acc] = await db
+    .select()
+    .from(accounts)
+    .where(and(eq(accounts.id, i.accountId), eq(accounts.userId, userId)));
+  if (!acc) throw new HttpError(404, 'Account not found');
+  const ratio = parseOrFail(i.splitRatio, 'Split ratio');
+  if (ratio <= 0n) throw new HttpError(422, 'Split ratio must be positive');
+  const method = methodFor(await getCostBasisConfig(db, userId), acc.id);
+  const rows = await loadHolding(db, acc.id, i.instrumentId);
+  const core = rows.map(toCore);
+  const show = (p: Position) => ({
+    quantity: fmtScaled(p.quantity),
+    costBasis: p.costBasis.toString(),
+    realizedPnl: p.realizedPnl.toString(),
+  });
+  const before = computePosition(core, undefined, method);
+  let after: Position;
+  try {
+    after = computePosition(
+      [...core, { type: 'split', tradeDate: i.tradeDate, splitRatio: ratio }],
+      undefined,
+      method,
+    );
+  } catch (e) {
+    throw new HttpError(409, (e as Error).message);
+  }
+  const px = await db
+    .select({ d: prices.priceDate })
+    .from(prices)
+    .where(eq(prices.instrumentId, i.instrumentId));
+  return {
+    method,
+    before: show(before),
+    after: show(after),
+    pricesBefore: px.filter((p) => p.d < i.tradeDate).length,
+    pricesOnOrAfter: px.filter((p) => p.d >= i.tradeDate).length,
+  };
+}

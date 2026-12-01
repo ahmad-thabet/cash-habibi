@@ -166,3 +166,9 @@ export async function listAdminActions(db: Db, limit = 100) {
     .limit(limit);
   return rows;
 }
+
+export async function getUserRow(db: Db, id: string) {
+  const [u] = await db.select({ id: users.id }).from(users).where(eq(users.id, id));
+  if (!u) throw new HttpError(404, 'User not found');
+  return u;
+}

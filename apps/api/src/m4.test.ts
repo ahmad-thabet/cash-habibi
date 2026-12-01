@@ -245,6 +245,24 @@ describe('import: parsing, dedupe, commit, revert', () => {
     ]);
   });
 
+  it('reads QIF (date order required) and CAMT.053', async () => {
+    const qif = '!Type:Bank\nD03/05/2026\nT-4.250\nPDemo Cafe\n^\n';
+    expect((await upload(qif, { accountId: acc.id, format: 'qif' }, 'a.qif')).statusCode).toBe(422);
+    const q = (
+      await upload(qif, { accountId: acc.id, format: 'qif', dateOrder: 'dmy' }, 'a.qif')
+    ).json();
+    expect(q.rows[0]).toEqual(
+      expect.objectContaining({ postedDate: '2026-05-03', amount: '-4250', status: 'ok' }),
+    );
+    const camt =
+      '<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="JOD">9.000</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-05-04</Dt></BookgDt><AcctSvcrRef>REF9</AcctSvcrRef></Ntry><Ntry><Amt>x</Amt></Ntry></Stmt></BkToCstmrStmt></Document>';
+    const c2 = (await upload(camt, { accountId: acc.id, format: 'camt' }, 'a.xml')).json();
+    expect(c2.summary.errors).toBe(1);
+    expect(c2.rows[0]).toEqual(
+      expect.objectContaining({ amount: '9000', externalId: 'REF9', status: 'ok' }),
+    );
+  });
+
   it('rejects bad input', async () => {
     expect((await upload('', { accountId: acc.id, profileId: profile.id })).statusCode).toBe(422);
     expect(
