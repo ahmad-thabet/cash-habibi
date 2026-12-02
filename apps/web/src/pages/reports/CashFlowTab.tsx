@@ -5,6 +5,7 @@ import { api } from '../../api';
 import { formatMinor } from '../../money';
 import { useDigits } from '../data';
 import { IncomeSavingsSection } from '../IncomeSavings';
+import { ReportBanner } from './ReportBanner';
 import { useReportSearch } from './search';
 
 interface Flow {
@@ -34,11 +35,7 @@ export function CashFlowTab() {
     <>
       <section>
         <h2 className="mb-2 font-semibold text-fg">{t('cashFlow')}</h2>
-        {(flow.data?.missingRates.length ?? 0) > 0 && (
-          <p className="mb-1 text-sm text-warn">
-            {t('missingRatesWarn', { list: flow.data!.missingRates.join(', ') })}
-          </p>
-        )}
+        <ReportBanner missingRates={flow.data?.missingRates ?? []} />
         <div className="table-wrap">
           <table className="stack-sm w-full text-sm font-mono tabular-nums">
             <thead>

@@ -5,6 +5,7 @@ import { api } from '../../api';
 import { formatMinor } from '../../money';
 import { AllocationSection } from '../Allocation';
 import { useDigits } from '../data';
+import { ReportBanner } from './ReportBanner';
 import { useReportSearch } from './search';
 
 interface NwPoint {
@@ -40,14 +41,13 @@ export function NetWorthTab() {
   const y = (v: number) => (hi === lo ? 40 : 75 - ((v - lo) / (hi - lo)) * 70);
   const hasGap = (nw.data?.points ?? []).some((p) => p.netWorth === null);
   const warn = [...new Set((nw.data?.points ?? []).flatMap((p) => p.missingRates))];
+  const unpriced = Math.max(0, ...(nw.data?.points ?? []).map((p) => p.unpricedPositions));
 
   return (
     <>
       <section>
         <h2 className="mb-2 font-semibold text-fg">{t('netWorthCur', { currency: cur })}</h2>
-        {warn.length > 0 && (
-          <p className="mb-1 text-sm text-warn">{t('missingRatesWarn', { list: warn.join(', ') })}</p>
-        )}
+        <ReportBanner missingRates={warn} unpricedPositions={unpriced} />
         {pts.length === 0 ? (
           <p className="text-faint">{t('noDataRange')}</p>
         ) : (

@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.17.0
+- Reports header gains one range picker (this month, last 3/6/12 months, year to date, custom) and one currency control shared by every tab, plus a single warning banner for missing rates and unpriced positions; the last-used window is remembered on the device (#341).
 - Reports is now route-based tabs (Net worth, Cash flow, Spending, Budgets, Custom, Reconciliation) with a shared header: the date range and currency live in the URL, so the back button, reload and deep links work, and the tab bar scrolls on phones and works by keyboard in both directions (#340).
 
 ## v1.16.0
