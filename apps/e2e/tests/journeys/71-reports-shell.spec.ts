@@ -12,6 +12,13 @@ test.describe('reports shell (#340)', () => {
       openingDate: '2026-01-01',
     });
     await app.goto('/reports');
+    await expect(app).toHaveURL(/\/reports\/overview/);
+    await expect(app.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    await app.getByRole('tab', { name: 'Net worth' }).click();
     await expect(app).toHaveURL(/\/reports\/net-worth/);
     await expect(app.getByRole('tab', { name: 'Net worth' })).toHaveAttribute(
       'aria-selected',

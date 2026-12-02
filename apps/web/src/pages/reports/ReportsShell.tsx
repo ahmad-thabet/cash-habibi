@@ -27,14 +27,15 @@ function useClearLegacyCollapseKeys() {
 
 /**
  * Reports shell (#340): the page title, the shared range and currency controls bound to the URL
- * (#341), and the tab bar. Each tab is a real route rendered in the Outlet below. The Overview
- * tab lands in #349; until then `/reports` redirects to Net worth.
+ * (#341), and the tab bar. Each tab is a real route rendered in the Outlet below. Overview (#349) is the
+ * first tab and the target of `/reports`.
  */
 export function ReportsShell() {
   const { t } = useTranslation();
   useClearLegacyCollapseKeys();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const tabs = [
+    { id: 'overview', to: '/reports/overview', label: t('tabOverview') },
     { id: 'net-worth', to: '/reports/net-worth', label: t('netWorth') },
     { id: 'cash-flow', to: '/reports/cash-flow', label: t('cashFlow') },
     { id: 'spending', to: '/reports/spending', label: t('tabSpending') },

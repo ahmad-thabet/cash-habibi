@@ -34,6 +34,7 @@ import { LoansPage } from './pages/Loans';
 import { ActivityPage } from './pages/Activity';
 import { SharedPage } from './pages/Shared';
 import { ReportsShell } from './pages/reports/ReportsShell';
+import { OverviewTab } from './pages/reports/OverviewTab';
 import { NetWorthTab } from './pages/reports/NetWorthTab';
 import { CashFlowTab } from './pages/reports/CashFlowTab';
 import { SpendingTab } from './pages/reports/SpendingTab';
@@ -118,9 +119,10 @@ const routeTree = root.addChildren([
             getParentRoute: () => reports,
             path: '/',
             component: () => (
-              <Navigate to="/reports/net-worth" search={(prev: Record<string, unknown>) => prev} replace />
+              <Navigate to="/reports/overview" search={(prev: Record<string, unknown>) => prev} replace />
             ),
           }),
+          createRoute({ getParentRoute: () => reports, path: '/overview', component: OverviewTab }),
           createRoute({ getParentRoute: () => reports, path: '/net-worth', component: NetWorthTab }),
           createRoute({ getParentRoute: () => reports, path: '/cash-flow', component: CashFlowTab }),
           createRoute({ getParentRoute: () => reports, path: '/spending', component: SpendingTab }),
