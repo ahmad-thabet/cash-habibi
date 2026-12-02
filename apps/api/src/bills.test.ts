@@ -190,6 +190,20 @@ describe('create bill (#329)', () => {
         })
       ).statusCode,
     ).toBe(422);
+    // unknown or not-owned transaction id: 422
+    expect(
+      (
+        await c.req('POST', `${API}/bills`, {
+          title: 'Ghost',
+          currency: 'ILS',
+          totalMinor: '100',
+          splitMode: 'equal',
+          paidAt: '2026-12-01',
+          transactionId: '00000000-0000-7000-8000-000000000000',
+          shares: [{ counterpartyId: amina.id }],
+        })
+      ).statusCode,
+    ).toBe(422);
     const bill = await post('/bills', {
       title: 'Linked dinner',
       currency: 'ILS',

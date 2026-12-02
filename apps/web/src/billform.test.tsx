@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './i18n';
 import { resetCsrf } from './api';
-import { BillForm } from './pages/BillForm';
+import { BillForm, type BillPrefill } from './pages/BillForm';
 
 const PEOPLE = [
   { id: 'p1', name: 'Amina' },
@@ -31,12 +31,12 @@ function mockFetch(capture: { body?: unknown }) {
   });
 }
 
-function renderForm(capture: { body?: unknown }) {
+function renderForm(capture: { body?: unknown }, prefill?: BillPrefill) {
   vi.stubGlobal('fetch', mockFetch(capture));
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <BillForm people={PEOPLE} open onClose={() => undefined} />
+      <BillForm people={PEOPLE} open onClose={() => undefined} prefill={prefill} />
     </QueryClientProvider>,
   );
 }
@@ -139,5 +139,27 @@ describe('BillForm', () => {
     fireEvent.submit(document.querySelector('form')!);
     await waitFor(() => expect(capture.body).toBeTruthy());
     expect(capture.body).toMatchObject({ payerCounterpartyId: 'p1' });
+  });
+
+  it('prefill from a transaction fills the form and posts transactionId', async () => {
+    const capture: { body?: unknown } = {};
+    renderForm(capture, {
+      title: 'Dinner',
+      currency: 'ILS',
+      totalMinor: '24000',
+      paidAt: '2026-12-01',
+      transactionId: 'tx1',
+    });
+    expect((await screen.findByLabelText(/Title/)) as HTMLInputElement).toHaveProperty('value', 'Dinner');
+    expect((screen.getByLabelText(/Total/) as HTMLInputElement).value).toBe('240.00');
+    fireEvent.click(screen.getByLabelText('Amina'));
+    fireEvent.submit(document.querySelector('form')!);
+    await waitFor(() => expect(capture.body).toBeTruthy());
+    expect(capture.body).toMatchObject({
+      transactionId: 'tx1',
+      paidAt: '2026-12-01',
+      currency: 'ILS',
+      totalMinor: '24000',
+    });
   });
 });
