@@ -9,6 +9,7 @@ export * from './balances.js';
 export * from './positions.js';
 export * from './importing.js';
 export * from './reports.js';
+export * from './reports-search.js';
 export * from './forecast.js';
 export * from './recurring.js';
 export * from './goals.js';

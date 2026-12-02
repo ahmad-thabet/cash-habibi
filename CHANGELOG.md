@@ -3,6 +3,9 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.17.0
+- Reports is now route-based tabs (Net worth, Cash flow, Spending, Budgets, Custom, Reconciliation) with a shared header: the date range and currency live in the URL, so the back button, reload and deep links work, and the tab bar scrolls on phones and works by keyboard in both directions (#340).
+
 ## v1.16.0
 - Shared bills: split a bill with your people into equal shares, exact amounts or percentages, and track each bill in the new Bills tab with a detail view, edit and delete (#332, #333, #334).
 - Choose who paid a shared bill: when a person paid instead of you, your share becomes a debt to them (#335).

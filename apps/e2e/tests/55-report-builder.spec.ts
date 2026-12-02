@@ -26,8 +26,8 @@ test.describe('report builder', () => {
       categoryId: cat.id,
     });
 
-    await page.goto('/reports');
-    // Scope to the builder section: the built-in spending report below lists the same category.
+    await page.goto('/reports/custom');
+    // Scope to the builder section: the saved list below it can list the same names.
     const builder = page.locator('section').filter({ hasText: 'Report builder' });
     await builder.getByLabel('Measure').selectOption('spending');
     await builder.getByLabel('Group by').selectOption('category');

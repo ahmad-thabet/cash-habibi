@@ -96,7 +96,7 @@ test.describe('settings, transfers and reports', () => {
       description: 'Grid shop',
     });
 
-    await page.goto('/reports');
+    await page.goto('/reports/spending');
     await expect(page.getByRole('heading', { name: 'Spending by month' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Download CSV' })).toHaveAttribute(
       'href',
