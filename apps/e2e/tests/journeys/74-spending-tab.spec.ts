@@ -44,10 +44,7 @@ test.describe('spending tab (#345)', () => {
     await expect(app.getByRole('img', { name: /Spending by/ }).first()).toBeVisible();
 
     // The matrix drill-down still returns the same transactions.
-    await app
-      .getByRole('button', { name: '1,200.00 USD' })
-      .first()
-      .click();
+    await app.getByRole('button', { name: '1,200.00 USD' }).first().click();
     await expect(app.getByText('SP rent tx')).toBeVisible();
   });
 
@@ -55,8 +52,10 @@ test.describe('spending tab (#345)', () => {
     await seed(user);
     await app.goto('/reports/spending?from=2026-01-01&to=2026-03-31');
     await app.setViewportSize({ width: 360, height: 800 });
-    const scrollWidth = await app.evaluate(() => document.documentElement.scrollWidth);
-    expect(scrollWidth).toBeLessThanOrEqual(360);
+    // Poll: the layout settles after the resize and the data load.
+    await expect
+      .poll(() => app.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(360);
 
     await user.api.patch('/me', { locale: 'ar' });
     await app.goto('/reports/spending?from=2026-01-01&to=2026-03-31');

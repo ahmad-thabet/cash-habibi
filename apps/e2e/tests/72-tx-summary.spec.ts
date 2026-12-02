@@ -40,13 +40,18 @@ test('add form: the Advanced tab saves tags and notes (#280)', async ({ page }) 
     form.getByRole('button', { name: 'Add transaction' }),
     '/api/v1/transactions',
   );
-  // Saved with the advanced fields even though the Basic tab was showing at submit.
-  const listRes = await page.request.get('/api/v1/transactions?q=Tabs%20test&limit=50');
-  expect(listRes.ok()).toBeTruthy();
-  const list = (await listRes.json()) as {
-    items: { description: string | null; notes: string | null; tagIds: string[] }[];
-  };
-  const row = list.items.find((x) => x.description === 'Tabs test');
+  // Saved with the advanced fields even though the Basic tab was showing at submit. Poll: the list
+  // is read on a server shared with other specs, so wait until the new row is visible.
+  type Row = { description: string | null; notes: string | null; tagIds: string[] };
+  let row: Row | undefined;
+  await expect
+    .poll(async () => {
+      const res = await page.request.get('/api/v1/transactions?q=Tabs%20test&limit=50');
+      const list = (await res.json()) as { items: Row[] };
+      row = list.items.find((x) => x.description === 'Tabs test');
+      return row !== undefined;
+    })
+    .toBe(true);
   expect(row?.notes).toBe('Advanced notes here');
   expect(row?.tagIds).toContain(tag.id);
 });
