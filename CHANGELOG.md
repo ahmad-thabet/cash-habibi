@@ -3,6 +3,19 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.17.0
+- Reports cleanup: Reconciliation stays in Reports with a short purpose note, unused strings are removed, and the user guide has a map from each report to its tab (#350).
+- Net worth, Cash flow and Spending can compare against the previous period with one toggle in the Reports header: the previous window has the same length (whole months map to the same number of whole months before), deltas are per currency, and the toggle lives in the URL (#348).
+- Reports opens on a new Overview tab with four summary cards (net worth change, cash flow, top spending category, budget status) that link to their tabs with the range kept; the dashboard widgets link into Reports too (#349).
+- Custom reports get stable per-report URLs under the Custom tab, and the builder's chart view uses the shared chart kit; the table or chart choice is preserved per saved report (#347).
+- Budgets merges Budget vs actual: per-line progress bars with an accessible text and icon over-budget state, and yearly and forecast as sub-views of the same tab (#346).
+- Spending is one report with a category/tag/payee switcher and top-N bars with an Other bucket; the monthly matrix stays with drill-down and becomes cards on phones (#345).
+- Cash flow merges Income & savings into one report: grouped income/expense bars, net and savings rate per month and for the range, with quarterly and yearly views (#344).
+- Net worth shows the change over the period (absolute and percent), and Allocation moved into the Net worth tab as horizontal bars with a table view (#343).
+- New accessible chart kit for reports: line, bar, grouped-bar and horizontal-bar charts with a generated text summary, a "view as table" toggle, keyboard-reachable data points, phone-friendly layouts and right-to-left mirroring (#342).
+- Reports header gains one range picker (this month, last 3/6/12 months, year to date, custom) and one currency control shared by every tab, plus a single warning banner for missing rates and unpriced positions; the last-used window is remembered on the device (#341).
+- Reports is now route-based tabs (Net worth, Cash flow, Spending, Budgets, Custom, Reconciliation) with a shared header: the date range and currency live in the URL, so the back button, reload and deep links work, and the tab bar scrolls on phones and works by keyboard in both directions (#340).
+
 ## v1.16.0
 - Shared bills: split a bill with your people into equal shares, exact amounts or percentages, and track each bill in the new Bills tab with a detail view, edit and delete (#332, #333, #334).
 - Choose who paid a shared bill: when a person paid instead of you, your share becomes a debt to them (#335).

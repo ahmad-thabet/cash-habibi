@@ -65,7 +65,7 @@ test.describe('category tools', () => {
     ).toBeVisible();
 
     // Budget suggestion on Reports uses the merged category's history.
-    await page.goto('/reports');
+    await page.goto('/reports/budgets');
     const budgetForm = page.locator('form', {
       has: page.getByRole('button', { name: 'Add budget' }),
     });

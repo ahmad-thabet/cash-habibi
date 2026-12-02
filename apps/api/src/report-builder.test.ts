@@ -163,6 +163,26 @@ describe('report builder', () => {
     expect(gone.statusCode).toBe(404);
   });
 
+  it('opens and runs legacy saved definitions without a view or filters (#347)', async () => {
+    // Saved before v1.17.0: no view, no filters; the contract must keep accepting and running it.
+    const legacy = {
+      measure: 'spending',
+      groupBy: 'category',
+      preset: 'custom',
+      from: '2026-01-01',
+      to: '2026-02-28',
+    };
+    const saved = await send('POST', `${API}/saved-reports`, { name: 'Legacy def', definition: legacy });
+    expect(saved.definition.view).toBe('table');
+    const rerun = await get(`/saved-reports/${saved.id}/run`);
+    expect(rerun.total).toBe('6600');
+    const csv = await c.req('GET', `${API}/saved-reports/${saved.id}/run.csv`, undefined, {
+      csrf: false,
+    });
+    expect(csv.statusCode).toBe(200);
+    await send('DELETE', `${API}/saved-reports/${saved.id}`, undefined, 204);
+  });
+
   it('exports an ad-hoc run as CSV', async () => {
     const r = await c.req('POST', `${API}/reports/custom/run.csv`, {
       definition: custom({ groupBy: 'month' }),

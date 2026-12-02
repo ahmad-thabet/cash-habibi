@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, apiErrorMessage } from '../api';
 import { daysAgo, today } from '../dates';
 import { denseInputClass, smallButtonClass } from './Field';
 import { formatMinor } from '../money';
 import { useAccounts, useCategories, useDigits } from './data';
+import { HorizontalBarChart } from '../charts/HorizontalBarChart';
 
 type Measure = 'spending' | 'income' | 'net';
 type Grouping = 'category' | 'month' | 'payee' | 'tag' | 'account';
@@ -49,6 +51,9 @@ interface Named {
 export function ReportBuilderSection() {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  // #347: /reports/custom/$reportId opens a saved report by its stable URL.
+  const { reportId } = useParams({ strict: false }) as { reportId?: string };
   const digits = useDigits();
   const accounts = useAccounts();
   const categories = useCategories();
@@ -99,28 +104,40 @@ export function ReportBuilderSection() {
   });
   const remove = useMutation({
     mutationFn: (id: string) => api('DELETE', `/saved-reports/${id}`),
-    onSuccess: () => {
+    onSuccess: async (_d, id) => {
       setError(null);
-      setLoadedId(null);
-      setName('');
+      if (id === loadedId) {
+        setLoadedId(null);
+        setName('');
+      }
       refreshSaved();
+      if (id === reportId)
+        await navigate({
+          to: '/reports/custom',
+          search: (prev: Record<string, unknown>) => prev,
+        });
     },
     onError,
   });
 
-  const loadSaved = (id: string) => {
-    const s = (saved.data ?? []).find((x) => x.id === id);
-    if (!s) return;
+  const loadSaved = (s: Saved) => {
     setLoadedId(s.id);
     setName(s.name);
     const d = s.definition;
-    setDef(d);
+    setDef({ ...d, view: d.view ?? 'table' });
     if (d.preset === 'custom') {
-      setCustomFrom(d.from ?? customFrom);
-      setCustomTo(d.to ?? customTo);
+      setCustomFrom(d.from ?? daysAgo(90));
+      setCustomTo(d.to ?? today());
     }
     run.mutate(d);
   };
+
+  // Opening a saved report's URL loads and runs it once the list is in.
+  useEffect(() => {
+    if (!reportId) return;
+    const s = (saved.data ?? []).find((x) => x.id === reportId);
+    if (s && s.id !== loadedId) loadSaved(s);
+  });
 
   const setFilter = (key: 'accountIds' | 'categoryIds' | 'payeeIds' | 'tagIds', values: string[]) =>
     setDef((d) => ({ ...d, filters: { ...d.filters, [key]: values.length ? values : undefined } }));
@@ -156,13 +173,6 @@ export function ReportBuilderSection() {
 
   const cur = result?.currency ?? 'USD';
   const m = (v: string) => `${formatMinor(v, digits(cur))} ${cur}`;
-  const maxAbs = Math.max(
-    1,
-    ...(result?.items ?? []).map((i) => {
-      const v = BigInt(i.amount);
-      return Number(v < 0n ? -v : v);
-    }),
-  );
   const exportCsv = async () => {
     try {
       const csrf = await api<{ csrfToken: string }>('GET', '/auth/csrf');
@@ -325,32 +335,50 @@ export function ReportBuilderSection() {
         >
           {loadedId ? t('rbUpdate') : t('rbSave')}
         </button>
-        {(saved.data?.length ?? 0) > 0 && (
-          <select
-            aria-label={t('rbSaved')}
-            value={loadedId ?? ''}
-            onChange={(e) => (e.target.value ? loadSaved(e.target.value) : setLoadedId(null))}
-            className={`${denseInputClass} mt-0 w-48`}
-          >
-            <option value="">{t('rbSaved')}</option>
-            {saved.data!.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        )}
         {loadedId && (
           <button
-            className="text-xs underline"
+            className={smallButtonClass}
             onClick={() => {
-              if (window.confirm(t('rbDeleteConfirm'))) remove.mutate(loadedId);
+              setLoadedId(null);
+              setName('');
             }}
           >
-            {t('delete')}
+            {t('rbNew')}
           </button>
         )}
       </div>
+
+      {(saved.data?.length ?? 0) > 0 && (
+        <div className="mt-3">
+          <h3 className="mb-1 text-sm font-medium text-sub">{t('rbSaved')}</h3>
+          <ul className="divide-y divide-edge/30 text-sm">
+            {saved.data!.map((s) => (
+              <li key={s.id} className="flex items-center gap-2 py-1.5">
+                <Link
+                  to="/reports/custom/$reportId"
+                  params={{ reportId: s.id }}
+                  search={(prev: Record<string, unknown>) => prev}
+                  className="underline"
+                  aria-current={s.id === loadedId ? 'page' : undefined}
+                >
+                  {s.name}
+                </Link>
+                <span className="text-xs text-faint">
+                  {t(s.definition.view === 'bar' ? 'rbBar' : 'rbTable')}
+                </span>
+                <button
+                  className="ms-auto text-xs underline"
+                  onClick={() => {
+                    if (window.confirm(t('rbDeleteConfirm'))) remove.mutate(s.id);
+                  }}
+                >
+                  {t('delete')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {result && (
         <div className="mt-4">
@@ -381,23 +409,13 @@ export function ReportBuilderSection() {
               </table>
             </div>
           ) : (
-            <div className="space-y-1" role="img" aria-label={t('rbBar')}>
-              {result.items.map((i) => {
-                const v = Number(BigInt(i.amount));
-                const neg = v < 0;
-                const w = Math.max(1, Math.round((Math.abs(v) / maxAbs) * 100));
-                return (
-                  <div key={i.key ?? i.name} className="flex items-center gap-2 text-xs">
-                    <span className="w-28 truncate text-end text-dim">{i.name}</span>
-                    <div
-                      className={`h-3 rounded-sm ${neg ? 'bg-crit/70' : 'bg-brand/70'}`}
-                      style={{ width: `${w}%` }}
-                    />
-                    <span className="font-mono tabular-nums">{m(i.amount)}</span>
-                  </div>
-                );
-              })}
-            </div>
+            <HorizontalBarChart
+              title={name.trim() || t('rbTitle')}
+              points={result.items
+                .filter((i) => !i.parentId)
+                .map((i) => ({ label: i.name, value: Number(BigInt(i.amount)) }))}
+              formatValue={(v) => m(String(Math.round(v)))}
+            />
           )}
         </div>
       )}

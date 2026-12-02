@@ -214,6 +214,18 @@ export async function seedDemo(
           feeAmount: '100',
         });
     }
+    // One saved report so the Custom section has content too.
+    await call('POST', '/saved-reports', {
+      name: 'Demo spending by category',
+      definition: {
+        measure: 'spending',
+        groupBy: 'category',
+        preset: 'custom',
+        from: first,
+        to: today,
+        view: 'table',
+      },
+    });
     await app.close();
     return { email: DEMO_EMAIL, password: DEMO_PASSWORD };
   } finally {

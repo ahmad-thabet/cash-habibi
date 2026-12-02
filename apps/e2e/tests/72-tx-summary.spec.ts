@@ -1,12 +1,12 @@
 // CHF, not EUR: the shared e2e server already has a EUR rate from the portfolio spec, so the warning would not show.
 import { expect, test } from '@playwright/test';
-import { addAccount, apiWrite, clickAndWaitPost, login, openManage } from './helpers';
+import { addAccount, apiWrite, clickAndWaitPost, login, openManage, today } from './helpers';
 
 test('add-transaction summary shows the amount and warns when the rate is missing (#130)', async ({
   page,
 }) => {
   await login(page);
-  await addAccount(page, 'Summary CHF', 'checking', 'CHF', '0');
+  await addAccount(page, 'Summary CHF', 'checking', 'CHF', '0', today(-1));
   await page.goto('/transactions');
   await openManage(page);
   await page
@@ -21,7 +21,7 @@ test('add-transaction summary shows the amount and warns when the rate is missin
 
 test('add form: the Advanced tab saves tags and notes (#280)', async ({ page }) => {
   await login(page);
-  await addAccount(page, 'Tabs JOD', 'checking', 'JOD', '100');
+  await addAccount(page, 'Tabs JOD', 'checking', 'JOD', '100', today(-1));
   const tag = (await apiWrite(page, 'POST', '/tags', { name: 'tabs-tag' })) as { id: string };
   await page.goto('/transactions');
   await openManage(page);
@@ -40,13 +40,18 @@ test('add form: the Advanced tab saves tags and notes (#280)', async ({ page }) 
     form.getByRole('button', { name: 'Add transaction' }),
     '/api/v1/transactions',
   );
-  // Saved with the advanced fields even though the Basic tab was showing at submit.
-  const listRes = await page.request.get('/api/v1/transactions?limit=5');
-  expect(listRes.ok()).toBeTruthy();
-  const list = (await listRes.json()) as {
-    items: { description: string | null; notes: string | null; tagIds: string[] }[];
-  };
-  const row = list.items.find((x) => x.description === 'Tabs test');
+  // Saved with the advanced fields even though the Basic tab was showing at submit. Poll: the list
+  // is read on a server shared with other specs, so wait until the new row is visible.
+  type Row = { description: string | null; notes: string | null; tagIds: string[] };
+  let row: Row | undefined;
+  await expect
+    .poll(async () => {
+      const res = await page.request.get('/api/v1/transactions?q=Tabs%20test&limit=50');
+      const list = (await res.json()) as { items: Row[] };
+      row = list.items.find((x) => x.description === 'Tabs test');
+      return row !== undefined;
+    })
+    .toBe(true);
   expect(row?.notes).toBe('Advanced notes here');
   expect(row?.tagIds).toContain(tag.id);
 });
