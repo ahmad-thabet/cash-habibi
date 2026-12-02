@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,11 @@ export function SetupPage() {
   const [displayName, setDisplayName] = useState('');
   const [baseCurrency, setBaseCurrency] = useState('JOD');
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Amman';
+  // #351: once a user exists, setup is closed; the page says so instead of asking for a token.
+  const status = useQuery({
+    queryKey: ['setup-status'],
+    queryFn: () => api<{ complete: boolean }>('GET', '/auth/setup-status'),
+  });
   const setup = useMutation({
     mutationFn: () =>
       api<User>('POST', '/auth/setup', {
@@ -55,8 +60,19 @@ export function SetupPage() {
             </svg>
           </span>
           <h1 className="text-2xl font-bold tracking-tight text-fg">{t('setupTitle')}</h1>
-          <p className="text-center text-sm text-dim">{t('setupIntro')}</p>
+          <p className="text-center text-sm text-dim">
+            {status.data?.complete ? t('setupDoneIntro') : t('setupIntro')}
+          </p>
         </div>
+        {status.data?.complete ? (
+          <div className="glass-panel space-y-4 rounded-3xl p-6">
+            <p className="text-sm text-sub">{t('setupDoneBody')}</p>
+            <Link to="/login" className={`${buttonClass} block text-center`}>
+              {t('haveAccount')}
+            </Link>
+          </div>
+        ) : (
+        <>
         <form onSubmit={submit} className="glass-panel space-y-4 rounded-3xl p-6">
           <Field
             label={t('displayName')}
@@ -127,6 +143,8 @@ export function SetupPage() {
             {t('haveAccount')}
           </Link>
         </p>
+        </>
+        )}
       </div>
     </main>
   );

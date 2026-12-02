@@ -1229,6 +1229,100 @@ export const counterparties = pgTable(
 );
 
 /**
+ * Split-the-bill (#328): one bill split across people. `payerCounterpartyId` null means the user paid;
+ * `transactionId` links the expense the bill came from (unlinked, never deleted, when it goes away).
+ */
+export const bills = pgTable(
+  'bills',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    title: text().notNull(),
+    currency: text().notNull(),
+    totalMinor: bigint('total_minor', { mode: 'bigint' }).notNull(),
+    splitMode: text('split_mode').notNull(),
+    paidAt: date('paid_at').notNull(),
+    payerCounterpartyId: uuid('payer_counterparty_id'),
+    transactionId: uuid('transaction_id'),
+    note: text(),
+  },
+  (table) => [
+    index('bills_user_paid_at').using('btree', table.userId.asc().nullsLast(), table.paidAt.asc().nullsLast()),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'bills_user_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.currency],
+      foreignColumns: [currencies.code],
+      name: 'bills_currency_fkey',
+    }),
+    foreignKey({
+      columns: [table.payerCounterpartyId],
+      foreignColumns: [counterparties.id],
+      name: 'bills_payer_counterparty_id_fkey',
+    }),
+    foreignKey({
+      columns: [table.transactionId],
+      foreignColumns: [transactions.id],
+      name: 'bills_transaction_id_fkey',
+    }).onDelete('set null'),
+    check(
+      'bills_split_mode_check',
+      sql`split_mode = ANY (ARRAY['equal'::text, 'exact'::text, 'percent'::text])`,
+    ),
+    check('bills_total_minor_check', sql`total_minor > 0`),
+  ],
+);
+
+/**
+ * One participant's share of a bill (#328). `counterpartyId` null is the user's own share, which never
+ * creates a ledger entry. `inputValue` is the exact amount in minor units (exact mode) or the percentage
+ * in basis points (percent mode); null for equal. `position` is the display order: the last share absorbs
+ * the rounding remainder.
+ */
+export const billShares = pgTable(
+  'bill_shares',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    billId: uuid('bill_id').notNull(),
+    counterpartyId: uuid('counterparty_id'),
+    inputValue: bigint('input_value', { mode: 'bigint' }),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    position: integer('position').notNull(),
+  },
+  (table) => [
+    index('bill_shares_counterparty_id').using('btree', table.counterpartyId.asc().nullsLast()),
+    foreignKey({
+      columns: [table.billId],
+      foreignColumns: [bills.id],
+      name: 'bill_shares_bill_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.counterpartyId],
+      foreignColumns: [counterparties.id],
+      name: 'bill_shares_counterparty_id_fkey',
+    }).onDelete('cascade'),
+    unique('bill_shares_bill_id_counterparty_id_key').on(table.billId, table.counterpartyId),
+    uniqueIndex('bill_shares_one_self').on(table.billId).where(sql`counterparty_id is null`),
+    check('bill_shares_amount_minor_check', sql`amount_minor >= 0`),
+  ],
+);
+
+/**
  * One IOU event with a person. Kinds: lend / borrow open a debt; repay_sent / repay_received settle one;
  * gift_sent / gift_received are record-keeping only and never move the balance.
  */
@@ -1252,6 +1346,8 @@ export const peopleEntries = pgTable(
     transactionId: uuid('transaction_id'),
     // Set when a settled scheduled-payment occurrence created this entry (removed again on unlink).
     occurrenceId: uuid('occurrence_id'),
+    // #328: set when a bill share created this entry (the entry goes away with the share).
+    billShareId: uuid('bill_share_id'),
   },
   (table) => [
     index('people_entries_counterparty_date').using(
@@ -1284,6 +1380,13 @@ export const peopleEntries = pgTable(
       foreignColumns: [paymentOccurrences.id],
       name: 'people_entries_occurrence_id_fkey',
     }),
+    foreignKey({
+      columns: [table.billShareId],
+      foreignColumns: [billShares.id],
+      name: 'people_entries_bill_share_id_fkey',
+    }).onDelete('cascade'),
+    // A share materializes at most one ledger entry.
+    uniqueIndex('people_entries_bill_share_id_key').on(table.billShareId),
     check(
       'people_entries_kind_check',
       sql`kind = ANY (ARRAY['lend'::text, 'borrow'::text, 'repay_sent'::text, 'repay_received'::text, 'gift_sent'::text, 'gift_received'::text])`,

@@ -56,7 +56,11 @@ async function describeSchema(pool: pg.Pool) {
       `${r.table_name}.${r.column_name} ${r.data_type} ${r.is_nullable === 'YES' ? 'null' : 'not null'} ${r.column_default ?? ''}`.trim(),
     ),
     indexes: idx.rows.map((r) => `${r.tablename} ${r.indexname}: ${r.indexdef}`),
-    constraints: cons.rows.map((r) => `${r.tbl} ${r.conname}: ${r.def}`),
+    // PG18 also reports NOT NULL as pg_constraint rows; PG16 does not. Drop them so the
+    // snapshot means the same thing on both (CI runs postgres:16).
+    constraints: cons.rows
+      .filter((r) => !r.conname.endsWith('_not_null'))
+      .map((r) => `${r.tbl} ${r.conname}: ${r.def}`),
   };
 }
 

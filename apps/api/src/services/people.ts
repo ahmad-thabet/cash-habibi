@@ -101,6 +101,19 @@ export async function updatePerson(
 
 export async function deletePerson(db: Db, userId: string, id: string) {
   await getPerson(db, userId, id);
+  // #331: a person on a bill (as participant or payer) cannot be deleted; plain entries still cascade.
+  const share = await db
+    .select({ id: s.billShares.id })
+    .from(s.billShares)
+    .where(eq(s.billShares.counterpartyId, id))
+    .limit(1);
+  const payer = await db
+    .select({ id: s.bills.id })
+    .from(s.bills)
+    .where(eq(s.bills.payerCounterpartyId, id))
+    .limit(1);
+  if (share.length > 0 || payer.length > 0)
+    throw new HttpError(422, 'This person is on a bill: delete or edit the bill first');
   // Untie repayment schedules first: they keep running, just no longer post to a ledger.
   await db
     .update(s.scheduledPayments)
@@ -127,15 +140,19 @@ function parseAmount(v: unknown): bigint {
   return n;
 }
 
+/** Entries newest first, with the bill they came from when they materialized a share (#330). */
 export async function listEntries(db: Db, userId: string, counterpartyId: string) {
   await getPerson(db, userId, counterpartyId);
-  return db
-    .select()
+  const rows = await db
+    .select({ entry: s.peopleEntries, billId: s.billShares.billId, billTitle: s.bills.title })
     .from(s.peopleEntries)
+    .leftJoin(s.billShares, eq(s.billShares.id, s.peopleEntries.billShareId))
+    .leftJoin(s.bills, eq(s.bills.id, s.billShares.billId))
     .where(
       and(eq(s.peopleEntries.counterpartyId, counterpartyId), eq(s.peopleEntries.userId, userId)),
     )
     .orderBy(desc(s.peopleEntries.date), desc(s.peopleEntries.createdAt));
+  return rows.map((r) => ({ ...r.entry, billId: r.billId ?? null, billTitle: r.billTitle ?? null }));
 }
 
 export async function createEntry(

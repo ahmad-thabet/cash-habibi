@@ -191,6 +191,22 @@ describe('people ledger', () => {
     );
   });
 
+  it('returns 422 when the person is on a bill, and the bill keeps its shares (#331)', async () => {
+    const sam = await post('/people', { name: 'Sam' });
+    const bill = await post('/bills', {
+      title: 'Shared gift',
+      currency: 'ILS',
+      totalMinor: '4000',
+      splitMode: 'equal',
+      paidAt: '2026-12-01',
+      shares: [{ counterpartyId: sam.id }],
+    });
+    expect((await c.req('DELETE', `${API}/people/${sam.id}`)).statusCode).toBe(422);
+    const shown = await get(`/bills/${bill.id}`);
+    expect(shown.shares).toHaveLength(1);
+    expect(shown.shares[0].counterpartyId).toBe(sam.id);
+  });
+
   it('deletes an entry and cascades when a person is deleted', async () => {
     const entries = await get(`/people/${omar.id}/entries`);
     const bad = await c.req('DELETE', `${API}/people/${amina.id}/entries/${entries[0].id}`);
