@@ -1,9 +1,9 @@
-import { expect, test } from './fixtures';
+import { expect, test, type Api } from './fixtures';
 
 // #343 net worth tab: line chart on the kit, period change, and allocation as horizontal bars.
 // Fake account and ticker only.
 test.describe('net worth tab (#343)', () => {
-  async function seed(user: { api: { post: (u: string, b?: unknown) => Promise<never> } }) {
+  async function seed(user: { api: Api }) {
     await user.api.post('/accounts', {
       name: 'NW bank',
       type: 'checking',
@@ -11,14 +11,14 @@ test.describe('net worth tab (#343)', () => {
       openingBalance: '100000',
       openingDate: '2026-01-01',
     });
-    const brk = await user.api.post<{ id: string }>('/accounts', {
+    const brk = await user.api.post('/accounts', {
       name: 'NW broker',
       type: 'brokerage',
       currency: 'USD',
       openingBalance: '0',
       openingDate: '2026-01-01',
     });
-    const inst = await user.api.post<{ id: string }>('/instruments', {
+    const inst = await user.api.post('/instruments', {
       symbol: 'NWQA',
       name: 'NWQA Co',
       type: 'stock',
