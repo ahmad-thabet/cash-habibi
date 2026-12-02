@@ -41,7 +41,7 @@ describe('niceTicks', () => {
     const t = niceTicks(3, 97, 4);
     expect(t[0]).toBeGreaterThanOrEqual(3);
     expect(t[t.length - 1]).toBeLessThanOrEqual(97);
-    const step = t[1] - t[0];
+    const step = t[1]! - t[0]!;
     const mag = 10 ** Math.floor(Math.log10(step));
     expect([1, 2, 2.5, 5, 10]).toContain(step / mag);
   });
@@ -105,8 +105,8 @@ describe('bucketize', () => {
   });
 
   it('supports avg and last reductions', () => {
-    expect(bucketize(pts, 5, 'avg')[0].value).toBe(1.5);
-    expect(bucketize(pts, 5, 'last')[0].value).toBe(2);
+    expect(bucketize(pts, 5, 'avg')[0]!.value).toBe(1.5);
+    expect(bucketize(pts, 5, 'last')[0]!.value).toBe(2);
   });
 
   it('keeps null gaps: all-null buckets stay null, mixed buckets skip nulls', () => {
