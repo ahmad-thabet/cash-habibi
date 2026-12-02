@@ -42,15 +42,15 @@ test.describe('reports shell (#340)', () => {
       openingDate: '2026-01-01',
     });
     await app.goto('/reports/net-worth');
-    await app.getByLabel('From').fill('2026-01-01');
-    await app.getByLabel('To').fill('2026-03-31');
-    await expect(app).toHaveURL(/from=2026-01-01/);
+    await app.getByLabel('From', { exact: true }).fill('2026-01-05');
+    await app.getByLabel('To', { exact: true }).fill('2026-03-31');
+    await expect(app).toHaveURL(/from=2026-01-05/);
     await expect(app).toHaveURL(/to=2026-03-31/);
 
     // Reload keeps the window: the URL is the single source of truth.
     await app.reload();
-    await expect(app.getByLabel('From')).toHaveValue('2026-01-01');
-    await expect(app.getByLabel('To')).toHaveValue('2026-03-31');
+    await expect(app.getByLabel('From', { exact: true })).toHaveValue('2026-01-05');
+    await expect(app.getByLabel('To', { exact: true })).toHaveValue('2026-03-31');
 
     // A deep link opens the right tab with the window applied, and currency reaches the API.
     const req = app.waitForResponse((r) =>
@@ -61,9 +61,47 @@ test.describe('reports shell (#340)', () => {
       'aria-selected',
       'true',
     );
-    await expect(app.getByLabel('From')).toHaveValue('2026-01-01');
+    await expect(app.getByLabel('From', { exact: true })).toHaveValue('2026-01-01');
     await app.goto('/reports/net-worth?from=2026-01-01&to=2026-03-31&currency=EUR');
     await req;
+  });
+
+  test('presets fill the window and the device remembers it (#341)', async ({ user, app }) => {
+    await user.api.post('/accounts', {
+      name: 'Shell bank',
+      type: 'checking',
+      currency: 'USD',
+      openingBalance: '100000',
+      openingDate: '2026-01-01',
+    });
+    await app.goto('/reports/net-worth');
+    // A preset fills from/to and hides the date inputs; reload keeps it because the window matches.
+    await app.getByLabel('Range', { exact: true }).selectOption('this-month');
+    const now = new Date();
+    const ms = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    await expect(app).toHaveURL(new RegExp(`from=${ms}`));
+    await expect(app.getByLabel('From', { exact: true })).toHaveCount(0);
+    await app.reload();
+    await expect(app.getByLabel('Range', { exact: true })).toHaveValue('this-month');
+
+    // A custom edit is remembered on the device when a fresh URL has no params.
+    await app.getByLabel('Range', { exact: true }).selectOption('custom');
+    await app.getByLabel('From', { exact: true }).fill('2026-01-05');
+    await app.getByLabel('To', { exact: true }).fill('2026-03-31');
+    await expect(app).toHaveURL(/from=2026-01-05/);
+    await app.goto('/reports/cash-flow');
+    await expect(app.getByLabel('From', { exact: true })).toHaveValue('2026-01-05');
+    await expect(app.getByLabel('To', { exact: true })).toHaveValue('2026-03-31');
+
+    // The currency control drives the API window and is remembered too.
+    await app.getByLabel('Currency', { exact: true }).selectOption('EUR');
+    await expect(app).toHaveURL(/currency=EUR/);
+    const req = app.waitForResponse((r) =>
+      /\/api\/v1\/reports\/net-worth\?.*currency=EUR/.test(r.url()),
+    );
+    await app.goto('/reports/net-worth');
+    await req;
+    await expect(app.getByLabel('Currency', { exact: true })).toHaveValue('EUR');
   });
 
   test('the tab bar fits a 360px screen and arrows move tabs in RTL', async ({ user, app }) => {

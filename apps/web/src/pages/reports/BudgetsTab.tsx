@@ -10,6 +10,7 @@ import { useCategories, useDigits } from '../data';
 import { BudgetAlertsPanel } from '../BudgetAlerts';
 import { BudgetYearlySection } from '../BudgetYearly';
 import { ForecastSection } from '../Forecast';
+import { ReportBanner } from './ReportBanner';
 import { useReportSearch } from './search';
 
 interface BudgetRep {
@@ -82,11 +83,7 @@ function BudgetVsActualSection() {
           </button>
         </div>
       </div>
-      {q.data?.incomplete ? (
-        <p className="mb-1 text-sm text-warn">
-          {t('bvaMissingRates', { names: q.data.missingRates.join(', ') })}
-        </p>
-      ) : null}
+      {q.data?.incomplete ? <ReportBanner missingRates={q.data.missingRates} /> : null}
       <div className="table-wrap">
         <table className="stack-sm w-full text-sm font-mono tabular-nums">
           <thead>

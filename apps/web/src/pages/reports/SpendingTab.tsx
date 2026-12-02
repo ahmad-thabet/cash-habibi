@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
 import { formatMinor } from '../../money';
 import { useDigits } from '../data';
+import { ReportBanner } from './ReportBanner';
 import { useReportSearch } from './search';
 
 interface Spend {
@@ -82,9 +83,7 @@ export function SpendingTab() {
 
   return (
     <>
-      {warn.length > 0 && (
-        <p className="mb-1 text-sm text-warn">{t('missingRatesWarn', { list: warn.join(', ') })}</p>
-      )}
+      <ReportBanner missingRates={warn} />
       <section>
         <div className="mb-1 flex items-center gap-2">
           <h2 className="font-semibold text-fg">{t('spendingBy')}</h2>
