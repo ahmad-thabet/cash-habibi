@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, apiErrorMessage } from '../api';
+import { api } from '../api';
 import { today } from '../dates';
 import { formatMinor } from '../money';
 import { ghostButtonClass, panelClass } from './Field';
