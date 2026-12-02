@@ -11,6 +11,7 @@ export * from './importing.js';
 export * from './reports.js';
 export * from './reports-search.js';
 export * from './report-presets.js';
+export * from './chart.js';
 export * from './forecast.js';
 export * from './recurring.js';
 export * from './goals.js';
