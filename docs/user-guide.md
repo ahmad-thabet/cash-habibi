@@ -42,9 +42,23 @@ Record buys, sells, dividends, splits and fees. Prices come from Yahoo Finance o
 
 Net worth over time, cash flow, spending by category, month, tag or payee, budgets with optional rollover, and balance checks against your bank statement (assert what the bank says; ledger shows the variance). The spending-by-month grid pivots categories against months with totals, monthly averages and the change versus the previous month; click any cell to list its transactions, or download the grid as CSV. If an exchange rate is missing, the figure is marked incomplete and the missing currency is listed. Add the rate in Settings or run "Refresh exchange rates".
 
+The Reports page is a set of tabs, each with its own link, and the date range and currency in the address bar carry between tabs. `/reports` opens Overview.
+
+| Report | Tab |
+| --- | --- |
+| Summary of net worth, cash flow, top spending and budgets | Overview |
+| Net worth, allocation, balances by currency | Net worth |
+| Cash flow and Income & savings | Cash flow |
+| Spending by category, tag or payee, and the monthly grid | Spending |
+| Budget vs actual, budget list, yearly and forecast | Budgets |
+| Report builder and saved reports | Custom |
+| Balance checks against your bank statement | Reconciliation |
+
+Net worth, Cash flow and Spending can compare with the previous period.
+
 ### Report builder
 
-Build your own report at the top of the Reports page: pick a measure (spending, income or net), a grouping (category, month, payee, tag or account), a date range (presets like the last 6 months, or a custom from/to), and optional filters for specific accounts, categories, payees or tags. Run shows the result as a table or a bar chart, in your base currency, with the same missing-rate flagging as the built-in reports. "Export CSV" downloads the current result. Give the report a name and Save to keep it; saved reports can be reopened (which re-runs them with fresh data), updated, or deleted.
+Build your own report on the Custom tab: pick a measure (spending, income or net), a grouping (category, month, payee, tag or account), a date range (presets like the last 6 months, or a custom from/to), and optional filters for specific accounts, categories, payees or tags. Run shows the result as a table or a bar chart, in your base currency, with the same missing-rate flagging as the built-in reports. "Export CSV" downloads the current result. Give the report a name and Save to keep it; saved reports can be reopened (which re-runs them with fresh data), updated, or deleted.
 
 ## People ledger
 
@@ -69,7 +83,7 @@ In a supported browser use "Install" or "Add to Home Screen". The app shell open
 
 Settings has a Categories section. Rename any category in place, or merge one category into a sibling of the same kind and level: every transaction, split, scheduled payment, payee default and budget moves to the target and the source is archived. A category with subcategories must merge or archive them first. Archived categories appear at the bottom of the section with a Restore button.
 
-On the Reports page, the budget form's Suggest button fills the amount with the category's average monthly spend in the chosen currency, rounded up to whole units; spending in other currencies is converted at each transaction date's exchange rate, and the Window field sets how many complete months (1-12, default 3) the average covers. Categories that already have a budget in that currency are not suggested.
+On the Reports Budgets tab, the budget form's Suggest button fills the amount with the category's average monthly spend in the chosen currency, rounded up to whole units; spending in other currencies is converted at each transaction date's exchange rate, and the Window field sets how many complete months (1-12, default 3) the average covers. Categories that already have a budget in that currency are not suggested.
 
 ## Loans and debt payoff
 

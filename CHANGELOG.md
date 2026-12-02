@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.17.0
+- Reports cleanup: Reconciliation stays in Reports with a short purpose note, unused strings are removed, and the user guide has a map from each report to its tab (#350).
 - Net worth, Cash flow and Spending can compare against the previous period with one toggle in the Reports header: the previous window has the same length (whole months map to the same number of whole months before), deltas are per currency, and the toggle lives in the URL (#348).
 - Reports opens on a new Overview tab with four summary cards (net worth change, cash flow, top spending category, budget status) that link to their tabs with the range kept; the dashboard widgets link into Reports too (#349).
 - Custom reports get stable per-report URLs under the Custom tab, and the builder's chart view uses the shared chart kit; the table or chart choice is preserved per saved report (#347).

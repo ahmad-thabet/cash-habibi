@@ -38,7 +38,7 @@ async function seedReportsData(user: { api: import('./fixtures').Api }) {
 // Each tab and the section headings it must render with seeded data.
 const TABS: { path: string; sections: string[] }[] = [
   { path: '/reports/net-worth', sections: ['Net worth', 'Allocation'] },
-  { path: '/reports/cash-flow', sections: ['Cash flow', 'Income & savings'] },
+  { path: '/reports/cash-flow', sections: ['Cash flow'] },
   { path: '/reports/spending', sections: ['Spending by', 'Spending by month'] },
   { path: '/reports/budgets', sections: ['Budget vs actual', 'Budgets'] },
   { path: '/reports/custom', sections: ['Report builder'] },

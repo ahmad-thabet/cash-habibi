@@ -55,4 +55,11 @@ test.describe('reports overview (#349)', () => {
     await app.goto(url);
     await expect(app.locator('html')).toHaveAttribute('dir', 'rtl');
   });
+
+  test('the old /reports link keeps the range and lands on Overview', async ({ app }) => {
+    await app.goto('/reports?from=2026-12-01&to=2026-12-31&currency=USD');
+    await expect(app).toHaveURL(/\/reports\/overview\?.*from=2026-12-01/);
+    await app.getByRole('tab', { name: 'Reconciliation' }).click();
+    await expect(app.getByText(/separate from the report tabs/)).toBeVisible();
+  });
 });

@@ -59,7 +59,8 @@ export function ReconciliationTab() {
 
   return (
     <section>
-      <h2 className="mb-2 font-semibold text-fg">{t('reconciliation')}</h2>
+      <h2 className="mb-1 font-semibold text-fg">{t('reconciliation')}</h2>
+      <p className="mb-2 text-sm text-sub">{t('reconNote')}</p>
       {error && (
         <p role="alert" className="mb-1 text-sm text-crit">
           {error}
