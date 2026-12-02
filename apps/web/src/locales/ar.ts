@@ -12,6 +12,8 @@ const ar = {
   setupTitle: 'إعداد Cash-habibi',
   setupIntro: 'أنشئ حساب المالك. يعمل هذا مرة واحدة فقط على تثبيت جديد.',
   setupToken: 'رمز الإعداد',
+  setupDoneIntro: 'اكتمل الإعداد مسبقًا.',
+  setupDoneBody: 'لهذا التثبيت حساب مالك بالفعل، لذا أُغلق نموذج الإعداد. سجّل الدخول بدلًا منه.',
   setupTokenHint: 'من سجل الخادم عند أول تشغيل، أو من متغير البيئة SETUP_TOKEN.',
   createAccount: 'إنشاء الحساب',
   loginTitle: 'تسجيل الدخول',

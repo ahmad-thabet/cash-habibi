@@ -7,6 +7,7 @@ section matching the new tag into the GitHub release notes.
 - Shared bills: split a bill with your people into equal shares, exact amounts or percentages, and track each bill in the new Bills tab with a detail view, edit and delete (#332, #333, #334).
 - Choose who paid a shared bill: when a person paid instead of you, your share becomes a debt to them (#335).
 - Split a bill straight from a transaction: a "Split this" action on an expense row prefills the amount, date and currency and links the bill to that transaction (#336).
+- The setup page now says setup is already complete and links to sign in once an owner account exists, instead of always asking for a setup token (#351).
 
 ## v1.15.0
 - First-run setup now asks for a setup token, so an empty install cannot be claimed by whoever reaches the URL first: set `SETUP_TOKEN`, or read the random token the server prints to its log while no user exists (#313).

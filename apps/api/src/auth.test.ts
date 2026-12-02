@@ -70,6 +70,12 @@ describe('auth flow', () => {
     expect(res.headers['content-type']).toContain('application/problem+json');
   });
 
+  it('reports setup status without a token (#351)', async () => {
+    const before = await env.app.inject('/api/v1/auth/setup-status');
+    expect(before.statusCode).toBe(200);
+    expect(before.json()).toEqual({ complete: false });
+  });
+
   it('enforces CSRF on state-changing requests', async () => {
     const none = await me.req('POST', '/api/v1/auth/setup', setupBody, { csrf: false });
     expect(none.statusCode).toBe(403);
@@ -122,6 +128,8 @@ describe('auth flow', () => {
   it('sets up the first user, logs in, seeds categories, and never leaks the hash', async () => {
     const res = await me.req('POST', '/api/v1/auth/setup', setupBody);
     expect(res.statusCode).toBe(201);
+    const after = await env.app.inject('/api/v1/auth/setup-status');
+    expect(after.json()).toEqual({ complete: true });
     const body = res.json();
     expect(body).toMatchObject({
       email: 'ahmad@example.com',
