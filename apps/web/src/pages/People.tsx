@@ -14,6 +14,7 @@ import {
 } from './Field';
 import { usePickerCurrencies, useDigits } from './data';
 import { ErrorState, ListSkeleton } from './State';
+import { BillForm } from './BillForm';
 
 interface Person {
   id: string;
@@ -258,6 +259,7 @@ export function PeoplePage() {
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [billOpen, setBillOpen] = useState(false);
   const people = useQuery({ queryKey: ['people'], queryFn: () => api<Person[]>('GET', '/people') });
   const balances = useQuery({
     queryKey: ['people-balances'],
@@ -303,7 +305,12 @@ export function PeoplePage() {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-xl font-semibold text-fg">{t('peopleTitle')}</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold text-fg">{t('peopleTitle')}</h1>
+        <button className={buttonClass} onClick={() => setBillOpen(true)}>
+          {t('splitBill')}
+        </button>
+      </div>
       <p className="text-sm text-sub">
         {t('peopleHelp')}{' '}
         <a className="underline" href="/api/v1/people-import-template.csv">
@@ -417,6 +424,7 @@ export function PeoplePage() {
           </li>
         ))}
       </ul>
+      <BillForm people={people.data ?? []} open={billOpen} onClose={() => setBillOpen(false)} />
     </section>
   );
 }
