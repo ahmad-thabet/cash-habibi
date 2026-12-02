@@ -1,0 +1,200 @@
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { v7 as uuidv7 } from 'uuid';
+import { splitEqual, splitExact, splitPercent } from '@cash-habibi/core';
+import type { Db } from '../db/client.js';
+import { HttpError } from '../problem.js';
+import * as s from '../db/schema.js';
+
+/** #329: create bills paid by the user; each non-self share materializes a lend entry. */
+
+export const SPLIT_MODES = ['equal', 'exact', 'percent'] as const;
+export type SplitMode = (typeof SPLIT_MODES)[number];
+
+export interface ShareInput {
+  /** null is the user's own share, which never creates an entry. */
+  counterpartyId: string | null;
+  /** exact: minor units; percent: basis points; equal: ignored. */
+  input?: string | null | undefined;
+}
+
+export interface BillInput {
+  title: unknown;
+  currency: string;
+  totalMinor: unknown;
+  splitMode: unknown;
+  paidAt: string;
+  transactionId?: string | null | undefined;
+  note?: string | null | undefined;
+  shares: ShareInput[];
+}
+
+async function assertCurrency(db: Db, code: string) {
+  const cur = await db
+    .select({ c: s.currencies.code })
+    .from(s.currencies)
+    .where(eq(s.currencies.code, code));
+  if (cur.length === 0) throw new HttpError(422, `Unknown currency: ${code}`);
+}
+
+function parseTotal(v: unknown): bigint {
+  let n: bigint;
+  try {
+    n = BigInt(v as string);
+  } catch {
+    throw new HttpError(422, 'Total must be an integer minor-unit value');
+  }
+  if (n <= 0n) throw new HttpError(422, 'Total must be positive');
+  return n;
+}
+
+function parseInput(v: string | null | undefined, mode: SplitMode): bigint | null {
+  if (mode === 'equal') return null;
+  if (v === null || v === undefined) throw new HttpError(422, `Each ${mode} share needs a value`);
+  let n: bigint;
+  try {
+    n = BigInt(v);
+  } catch {
+    throw new HttpError(422, 'Share values must be integer values');
+  }
+  if (n < 0n) throw new HttpError(422, 'Share values cannot be negative');
+  if (mode === 'percent' && n > 10_000n) throw new HttpError(422, 'Percentage points must total 10000');
+  return n;
+}
+
+function computeAmounts(mode: SplitMode, total: bigint, inputs: (bigint | null)[]): bigint[] {
+  try {
+    if (mode === 'equal') return splitEqual(total, inputs.length);
+    if (mode === 'exact') return splitExact(total, inputs.map((v) => v ?? 0n));
+    return splitPercent(
+      total,
+      inputs.map((v) => Number(v ?? 0n)),
+    );
+  } catch (e) {
+    throw new HttpError(422, e instanceof Error ? e.message : 'Invalid split');
+  }
+}
+
+export async function createBill(db: Db, userId: string, input: BillInput) {
+  if (typeof input.title !== 'string' || input.title.trim().length === 0)
+    throw new HttpError(422, 'Title is required');
+  const title = input.title.trim();
+  const total = parseTotal(input.totalMinor);
+  const mode = input.splitMode as SplitMode;
+  if (!SPLIT_MODES.includes(mode)) throw new HttpError(422, `Split mode must be one of: ${SPLIT_MODES.join(', ')}`);
+  await assertCurrency(db, input.currency);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.paidAt)) throw new HttpError(422, 'Date must be YYYY-MM-DD');
+
+  const shares = input.shares;
+  if (shares.length === 0) throw new HttpError(422, 'A bill needs at least one share');
+  if (!shares.some((sh) => sh.counterpartyId !== null))
+    throw new HttpError(422, 'At least one share must go to another person');
+  const seen = new Set<string>();
+  for (const sh of shares) {
+    const key = sh.counterpartyId ?? 'self';
+    if (seen.has(key)) throw new HttpError(400, 'Duplicate participant in the bill');
+    seen.add(key);
+  }
+  const cpIds = shares.map((sh) => sh.counterpartyId).filter((v): v is string => v !== null);
+  if (cpIds.length > 0) {
+    const owned = await db
+      .select({ id: s.counterparties.id })
+      .from(s.counterparties)
+      .where(and(eq(s.counterparties.userId, userId), inArray(s.counterparties.id, cpIds)));
+    if (owned.length !== cpIds.length) throw new HttpError(422, 'Unknown counterparty');
+  }
+
+  const transactionId = input.transactionId ?? null;
+  if (transactionId) {
+    const [tx] = await db
+      .select({ id: s.transactions.id, currency: s.transactions.currency })
+      .from(s.transactions)
+      .where(and(eq(s.transactions.id, transactionId), eq(s.transactions.userId, userId)));
+    if (!tx) throw new HttpError(422, 'Linked transaction not found');
+    if (tx.currency !== input.currency)
+      throw new HttpError(422, 'Linked transaction currency must match the bill currency');
+  }
+
+  const inputs = shares.map((sh) => parseInput(sh.input, mode));
+  const amounts = computeAmounts(mode, total, inputs);
+
+  return db.transaction(async (tx) => {
+    const billId = uuidv7();
+    const [bill] = await tx
+      .insert(s.bills)
+      .values({
+        id: billId,
+        userId,
+        title,
+        currency: input.currency,
+        totalMinor: total,
+        splitMode: mode,
+        paidAt: input.paidAt,
+        payerCounterpartyId: null,
+        transactionId,
+        note: input.note ?? null,
+      })
+      .returning();
+    for (const [i, sh] of shares.entries()) {
+      const shareId = uuidv7();
+      const [share] = await tx
+        .insert(s.billShares)
+        .values({
+          id: shareId,
+          billId,
+          counterpartyId: sh.counterpartyId,
+          inputValue: inputs[i] ?? null,
+          amountMinor: amounts[i] ?? 0n,
+          position: i,
+        })
+        .returning();
+      if (sh.counterpartyId !== null && (amounts[i] ?? 0n) > 0n) {
+        await tx.insert(s.peopleEntries).values({
+          id: uuidv7(),
+          userId,
+          counterpartyId: sh.counterpartyId,
+          kind: 'lend',
+          amount: amounts[i] ?? 0n,
+          currency: input.currency,
+          date: input.paidAt,
+          notes: title,
+          transactionId,
+          billShareId: share!.id,
+        });
+      }
+    }
+    return billDto(bill!);
+  });
+}
+
+const billDto = (b: typeof s.bills.$inferSelect) => ({
+  ...b,
+  totalMinor: b.totalMinor.toString(),
+});
+const shareDto = (sh: typeof s.billShares.$inferSelect) => ({
+  ...sh,
+  inputValue: sh.inputValue === null ? null : sh.inputValue.toString(),
+  amountMinor: sh.amountMinor.toString(),
+});
+
+export async function listBills(db: Db, userId: string) {
+  const rows = await db
+    .select()
+    .from(s.bills)
+    .where(eq(s.bills.userId, userId))
+    .orderBy(desc(s.bills.paidAt), desc(s.bills.createdAt));
+  return rows.map(billDto);
+}
+
+export async function getBill(db: Db, userId: string, id: string) {
+  const [bill] = await db
+    .select()
+    .from(s.bills)
+    .where(and(eq(s.bills.id, id), eq(s.bills.userId, userId)));
+  if (!bill) throw new HttpError(404, 'Bill not found');
+  const shares = await db
+    .select()
+    .from(s.billShares)
+    .where(eq(s.billShares.billId, id))
+    .orderBy(asc(s.billShares.position));
+  return { ...billDto(bill), shares: shares.map(shareDto) };
+}
