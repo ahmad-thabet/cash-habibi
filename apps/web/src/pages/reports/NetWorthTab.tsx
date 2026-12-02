@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { reportQueryString } from '@cash-habibi/core';
+import { periodChange, reportQueryString } from '@cash-habibi/core';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
 import { formatMinor } from '../../money';
-import { AllocationSection } from '../Allocation';
+import { LineChart } from '../../charts/VerticalChart';
+import { bidi } from '../../charts/summary';
+import { AllocationCharts } from '../Allocation';
 import { useDigits } from '../data';
 import { ReportBanner } from './ReportBanner';
 import { useReportSearch } from './search';
@@ -15,7 +17,7 @@ interface NwPoint {
   unpricedPositions: number;
 }
 
-/** Net worth tab (#340): the net worth line plus Allocation, unchanged from the old sections. */
+/** Net worth tab (#343): line chart on the chart kit, period change, and Allocation as bars. */
 export function NetWorthTab() {
   const { t } = useTranslation();
   const digits = useDigits();
@@ -31,15 +33,12 @@ export function NetWorthTab() {
   const cur = nw.data?.currency ?? currency ?? 'USD';
   const m = (v: string | null) => (v === null ? '—' : `${formatMinor(v, digits(cur))} ${cur}`);
 
-  // Net worth line: plain SVG, no chart dependency. Points without a value (missing rate) leave a gap.
-  const pts = (nw.data?.points ?? [])
-    .filter((p) => p.netWorth !== null)
-    .map((p) => ({ d: p.asOf, v: Number(p.netWorth) }));
-  const lo = Math.min(...pts.map((p) => p.v)),
-    hi = Math.max(...pts.map((p) => p.v));
-  const x = (i: number) => (pts.length < 2 ? 150 : (i / (pts.length - 1)) * 300);
-  const y = (v: number) => (hi === lo ? 40 : 75 - ((v - lo) / (hi - lo)) * 70);
-  const hasGap = (nw.data?.points ?? []).some((p) => p.netWorth === null);
+  // Points without a value (missing rate) stay gaps in the chart and out of the change math.
+  const points = (nw.data?.points ?? []).map((p) => ({
+    label: p.asOf,
+    value: p.netWorth === null ? null : Number(p.netWorth),
+  }));
+  const change = periodChange((nw.data?.points ?? []).map((p) => p.netWorth));
   const warn = [...new Set((nw.data?.points ?? []).flatMap((p) => p.missingRates))];
   const unpriced = Math.max(0, ...(nw.data?.points ?? []).map((p) => p.unpricedPositions));
 
@@ -48,32 +47,27 @@ export function NetWorthTab() {
       <section>
         <h2 className="mb-2 font-semibold text-fg">{t('netWorthCur', { currency: cur })}</h2>
         <ReportBanner missingRates={warn} unpricedPositions={unpriced} />
-        {pts.length === 0 ? (
+        {points.every((p) => p.value === null) ? (
           <p className="text-faint">{t('noDataRange')}</p>
         ) : (
           <>
-            <svg
-              viewBox="0 0 300 80"
-              className="h-32 w-full"
-              role="img"
-              aria-label={t('netWorthOverTime')}
-            >
-              <polyline
-                fill="none"
-                className="stroke-ok"
-                strokeWidth="1.5"
-                points={pts.map((p, i) => `${x(i)},${y(p.v)}`).join(' ')}
-              />
-            </svg>
-            <p className="text-sm text-dim">
-              {pts[0]!.d}: {m(String(pts[0]!.v))} · {pts.at(-1)!.d}: {m(String(pts.at(-1)!.v))}
-              {hasGap ? ' · ' + t('someDatesMissing') : ''}
-            </p>
+            {change && (
+              <p className="mb-1 text-sm text-sub">
+                {change.pct === null
+                  ? t('nwChangeNoPct', { value: bidi(m(change.change)) })
+                  : t('nwChange', { value: bidi(m(change.change)), pct: `${change.pct}%` })}
+              </p>
+            )}
+            <LineChart
+              title={t('netWorthOverTime')}
+              points={points}
+              formatValue={(v) => m(String(Math.round(v)))}
+            />
           </>
         )}
       </section>
 
-      <AllocationSection />
+      <AllocationCharts />
     </>
   );
 }

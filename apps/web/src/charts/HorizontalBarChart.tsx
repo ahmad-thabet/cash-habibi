@@ -10,8 +10,11 @@ const PAD_V = 6;
 
 interface HorizontalBarChartProps {
   title: string;
-  points: ChartPoint[];
+  /** A point may carry a detail string (e.g. its share) shown in the tooltip and table. */
+  points: (ChartPoint & { detail?: string | null })[];
   formatValue: (v: number) => string;
+  /** Header for the detail column in the table view; the column appears only when set. */
+  detailHeader?: string;
 }
 
 /**
@@ -63,12 +66,15 @@ export function HorizontalBarChart(props: HorizontalBarChartProps) {
     }
     return active;
   };
-  const showTip = (i: number) =>
+  const showTip = (i: number) => {
+    const p = points[i];
+    const detail = p?.detail ? ` (${p.detail})` : '';
     setTip({
-      x: rtl ? x0 - len(points[i]?.value ?? 0) : x0 + len(points[i]?.value ?? 0),
+      x: rtl ? x0 - len(p?.value ?? 0) : x0 + len(p?.value ?? 0),
       y: rowY(i) + ROW_H / 2,
-      text: `${points[i]?.label ?? ''}: ${bidi(formatValue(points[i]?.value ?? 0))}`,
+      text: `${p?.label ?? ''}: ${bidi(formatValue(p?.value ?? 0))}${detail}`,
     });
+  };
   const onKey = (e: React.KeyboardEvent, i: number) => {
     let ni: number;
     switch (e.key) {
@@ -144,7 +150,7 @@ export function HorizontalBarChart(props: HorizontalBarChartProps) {
                     }}
                     tabIndex={active === i ? 0 : -1}
                     role="listitem"
-                    aria-label={`${p.label}: ${bidi(formatValue(v))}`}
+                    aria-label={`${p.label}: ${bidi(formatValue(v))}${p.detail ? ` (${p.detail})` : ''}`}
                     onFocus={() => {
                       setActive(i);
                       setFocused(i);
@@ -215,11 +221,19 @@ export function HorizontalBarChart(props: HorizontalBarChartProps) {
     <ChartShell
       title={props.title}
       summary={chartSummaryText(t, points, formatValue)}
-      tableHeaders={[t('chartCategory'), t('chartValue')]}
-      tableRows={points.map((p) => [
-        p.label,
-        p.value === null ? '—' : <bdi>{formatValue(p.value)}</bdi>,
-      ])}
+      tableHeaders={
+        props.detailHeader
+          ? [t('chartCategory'), t('chartValue'), props.detailHeader]
+          : [t('chartCategory'), t('chartValue')]
+      }
+      tableRows={points.map((p) => {
+        const row: React.ReactNode[] = [
+          p.label,
+          p.value === null ? '—' : <bdi>{formatValue(p.value)}</bdi>,
+        ];
+        if (props.detailHeader) row.push(p.detail ?? '—');
+        return row;
+      })}
     >
       <div ref={wrapRef}>
         {scrollable ? (

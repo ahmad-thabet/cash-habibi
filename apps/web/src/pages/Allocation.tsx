@@ -3,6 +3,7 @@ import { ListSkeleton } from './State';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage } from '../api';
 import { formatMinor } from '../money';
+import { HorizontalBarChart } from '../charts/HorizontalBarChart';
 import { useDigits } from './data';
 
 interface Bucket {
@@ -20,14 +21,18 @@ interface Allocation {
   byCurrency: (Bucket & { currency: string })[];
 }
 
+function useAllocation() {
+  return useQuery({
+    queryKey: ['allocation'],
+    queryFn: () => api<Allocation>('GET', '/investments/allocation'),
+  });
+}
+
 /** Portfolio allocation by instrument type and currency, valued in the base currency. */
 export function AllocationSection() {
   const { t } = useTranslation();
   const digits = useDigits();
-  const alloc = useQuery({
-    queryKey: ['allocation'],
-    queryFn: () => api<Allocation>('GET', '/investments/allocation'),
-  });
+  const alloc = useAllocation();
 
   const money = (v: string) =>
     alloc.data
@@ -99,6 +104,71 @@ export function AllocationSection() {
               </p>
             </>
           )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Allocation as horizontal bars (#343): the same /investments/allocation data as the tables above,
+ * one chart per breakdown, each with a table toggle that keeps the exact values and share.
+ */
+export function AllocationCharts() {
+  const { t } = useTranslation();
+  const digits = useDigits();
+  const alloc = useAllocation();
+  const money = (v: string) =>
+    alloc.data
+      ? `${formatMinor(v, digits(alloc.data.baseCurrency))} ${alloc.data.baseCurrency}`
+      : v;
+
+  if (alloc.isPending) return <ListSkeleton rows={2} />;
+  if (alloc.isError)
+    return (
+      <p role="alert" className="text-sm text-crit">
+        {apiErrorMessage(alloc.error, t('failed'))}
+      </p>
+    );
+  if (!alloc.data) return null;
+  const a = alloc.data;
+  return (
+    <section aria-labelledby="allocation-heading">
+      <h2 id="allocation-heading" className="mb-2 font-semibold text-fg">
+        {t('allocTitle')}
+      </h2>
+      {a.missingRates.length > 0 && (
+        <p className="text-sm text-warn">{t('missingRatesList', { list: a.missingRates.join(', ') })}</p>
+      )}
+      {a.byType.length === 0 ? (
+        <p className="text-faint">{t('allocEmpty')}</p>
+      ) : (
+        <>
+          <HorizontalBarChart
+            title={t('allocByType')}
+            points={a.byType.map((b) => ({
+              label: t(`it_${b.type}`, b.type),
+              value: Number(b.value),
+              detail: b.pct === null ? null : `${b.pct}%`,
+            }))}
+            formatValue={(v) => money(String(Math.round(v)))}
+            detailHeader={t('allocShare')}
+          />
+          <HorizontalBarChart
+            title={t('allocByCurrency')}
+            points={a.byCurrency.map((b) => ({
+              label: b.currency,
+              value: Number(b.value),
+              detail: b.pct === null ? null : `${b.pct}%`,
+            }))}
+            formatValue={(v) => money(String(Math.round(v)))}
+            detailHeader={t('allocShare')}
+          />
+          <p className="mt-2 text-sm text-sub">
+            {t('allocTotal', { value: money(a.total) })}
+            {a.unpricedPositions > 0 && ` ${t('allocUnpriced', { count: a.unpricedPositions })}`}
+            {a.archivedPositions > 0 && ` ${t('allocArchived', { count: a.archivedPositions })}`}
+          </p>
         </>
       )}
     </section>

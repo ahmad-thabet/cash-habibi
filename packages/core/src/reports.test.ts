@@ -4,6 +4,7 @@ import {
   descendantsOf,
   monthEnd,
   monthsInRange,
+  periodChange,
   rollUp,
   seriesDates,
   thresholdsReached,
@@ -110,5 +111,37 @@ describe('thresholdsReached (#96)', () => {
     expect(thresholdsReached(0n, 5n, [80])).toEqual([]);
     expect(thresholdsReached(1000n, 0n, [80])).toEqual([]);
     expect(thresholdsReached(1000n, -5n, [80])).toEqual([]);
+  });
+});
+
+describe('periodChange (#343)', () => {
+  it('computes absolute and percent change between the first and last valued points', () => {
+    expect(periodChange(['100000', '120000', '150000'])).toEqual({
+      first: '100000',
+      last: '150000',
+      change: '50000',
+      pct: '50.0',
+    });
+  });
+
+  it('skips nulls (missing rates) instead of treating them as zero', () => {
+    expect(periodChange([null, '20000', null, '22000', null])).toEqual({
+      first: '20000',
+      last: '22000',
+      change: '2000',
+      pct: '10.0',
+    });
+  });
+
+  it('returns null for empty ranges and single-valued series', () => {
+    expect(periodChange([])).toBeNull();
+    expect(periodChange([null, null])).toBeNull();
+    expect(periodChange(['100'])).toBeNull();
+  });
+
+  it('handles negative change, negative first values and zero start', () => {
+    expect(periodChange(['1000', '500'])!.pct).toBe('-50.0');
+    expect(periodChange(['0', '1000'])!.pct).toBeNull();
+    expect(periodChange(['-1000', '0'])!.pct).toBe('-100.0');
   });
 });
