@@ -54,6 +54,8 @@ const baseEnv = (port) => ({
   SESSION_COOKIE_SECURE: 'false',
   ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   LOGIN_RATE_LIMIT_MAX: '1000',
+  // #313: first-run setup is token-gated; the previous release enforces this too.
+  SETUP_TOKEN: 'upgrade-test-setup-token',
   LOG_LEVEL: 'warn',
   FX_FRANKFURTER_ENABLED: 'false',
   FX_ERAPI_ENABLED: 'false',
@@ -162,6 +164,7 @@ try {
   await start(work, port);
   const c = client(port);
   await c.send('POST', '/auth/setup', {
+    setupToken: 'upgrade-test-setup-token',
     email: 'upgrade@example.com',
     password: 'correct horse battery',
     displayName: 'Upgrade',
