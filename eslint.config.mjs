@@ -41,6 +41,7 @@ export default tseslint.config(
       'packages/core/src/loans.ts',
       'packages/core/src/matching.ts',
       'packages/core/src/recurring.ts',
+      'packages/core/src/chart.ts',
     ],
     rules: {
       'no-restricted-syntax': [

@@ -57,6 +57,7 @@ const queryClient = new QueryClient({
 
 const Landing = lazy(() => import('./pages/Landing'));
 const Styleguide = import.meta.env.DEV ? lazy(() => import('./pages/Styleguide')) : null;
+const DevCharts = import.meta.env.DEV ? lazy(() => import('./pages/DevCharts')) : null;
 
 function Protected() {
   const { t } = useTranslation();
@@ -148,6 +149,19 @@ const routeTree = root.addChildren([
           component: () => (
             <Suspense fallback={null}>
               <Styleguide />
+            </Suspense>
+          ),
+        }),
+      ]
+    : []),
+      ...(DevCharts
+    ? [
+        createRoute({
+          getParentRoute: () => root,
+          path: '/dev/charts',
+          component: () => (
+            <Suspense fallback={null}>
+              <DevCharts />
             </Suspense>
           ),
         }),
