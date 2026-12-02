@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.17.0
+- Cash flow merges Income & savings into one report: grouped income/expense bars, net and savings rate per month and for the range, with quarterly and yearly views (#344).
 - Net worth shows the change over the period (absolute and percent), and Allocation moved into the Net worth tab as horizontal bars with a table view (#343).
 - New accessible chart kit for reports: line, bar, grouped-bar and horizontal-bar charts with a generated text summary, a "view as table" toggle, keyboard-reachable data points, phone-friendly layouts and right-to-left mirroring (#342).
 - Reports header gains one range picker (this month, last 3/6/12 months, year to date, custom) and one currency control shared by every tab, plus a single warning banner for missing rates and unpriced positions; the last-used window is remembered on the device (#341).
