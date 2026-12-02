@@ -17,6 +17,15 @@ interface Person {
 type Mode = 'equal' | 'exact' | 'percent';
 const MODES: Mode[] = ['equal', 'exact', 'percent'];
 
+/** Starting values when a bill is launched from a transaction row (#336). */
+export interface BillPrefill {
+  title: string;
+  currency: string;
+  totalMinor: string;
+  paidAt: string;
+  transactionId: string;
+}
+
 export interface BillEdit {
   id: string;
   title: string;
@@ -25,6 +34,7 @@ export interface BillEdit {
   splitMode: Mode;
   paidAt: string;
   payerCounterpartyId: string | null;
+  transactionId?: string | null;
   shares: { counterpartyId: string | null; inputValue: string | null }[];
 }
 
@@ -53,11 +63,13 @@ export function BillForm({
   open,
   onClose,
   edit,
+  prefill,
 }: {
   people: Person[];
   open: boolean;
   onClose: () => void;
   edit?: BillEdit | null;
+  prefill?: BillPrefill | null;
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -67,9 +79,9 @@ export function BillForm({
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>(edit?.splitMode ?? 'equal');
   const [total, setTotal] = useState(() =>
-    edit ? minorToMajorText(edit.totalMinor, 2) : '',
+    edit ? minorToMajorText(edit.totalMinor, 2) : prefill ? minorToMajorText(prefill.totalMinor, digits(prefill.currency)) : '',
   );
-  const [currency, setCurrency] = useState(edit?.currency ?? '');
+  const [currency, setCurrency] = useState(edit?.currency ?? prefill?.currency ?? '');
   const [picked, setPicked] = useState<string[]>(() =>
     edit ? edit.shares.filter((s) => s.counterpartyId).map((s) => s.counterpartyId!) : [],
   );
@@ -158,6 +170,7 @@ export function BillForm({
       totalMinor,
       splitMode: mode,
       paidAt: f.get('date'),
+      transactionId: edit ? (edit.transactionId ?? null) : (prefill?.transactionId ?? null),
       payerCounterpartyId: payerKey === 'self' ? null : payerKey,
       shares: participants.map((p) => {
         const raw = inputs[p.key] ?? '';
@@ -185,7 +198,7 @@ export function BillForm({
             {error}
           </p>
         ) : null}
-        <Field label={t('billTitle')} name="title" required maxLength={200} defaultValue={edit?.title} />
+        <Field label={t('billTitle')} name="title" required maxLength={200} defaultValue={edit?.title ?? prefill?.title} />
         <div className="grid grid-cols-2 gap-2">
           <label className="block text-sm font-medium text-sub">
             {t('total')}
@@ -219,7 +232,7 @@ export function BillForm({
           name="date"
           type="date"
           required
-          defaultValue={edit?.paidAt ?? today()}
+          defaultValue={edit?.paidAt ?? prefill?.paidAt ?? today()}
         />
         <fieldset className="grid gap-1">
           <legend className="text-sm font-medium text-sub">{t('billSplitMode')}</legend>

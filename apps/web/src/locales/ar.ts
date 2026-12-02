@@ -87,6 +87,8 @@ const ar = {
   splitBill: 'قسّم فاتورة',
   splitBillCreate: 'إنشاء الفاتورة',
   billTitle: 'العنوان',
+  splitThis: 'قسّم هذا',
+  splitThisFor: 'قسّم {{name}} مع الأشخاص',
   billYou: 'أنت',
   billPaidBy: 'دفعها',
   billBorrowHint: 'حصتك تصبح دينًا لـ {{name}}.',

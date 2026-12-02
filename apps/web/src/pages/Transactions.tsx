@@ -15,6 +15,7 @@ import { TxSummary } from './TxSummary';
 import { EmptyState, ErrorState, ListSkeleton } from './State';
 import { useAccounts, useCategories, useDigits, useTags, type Tx } from './data';
 import { TabList } from './TabList';
+import { BillForm, type BillPrefill } from './BillForm';
 
 interface Page {
   items: Tx[];
@@ -124,6 +125,11 @@ export function TransactionsPage() {
   const [addAccId, setAddAccId] = useState('');
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [openAtt, setOpenAtt] = useState<string | null>(null);
+  const [splitting, setSplitting] = useState<BillPrefill | null>(null);
+  const peopleList = useQuery({
+    queryKey: ['people'],
+    queryFn: () => api<{ id: string; name: string }[]>('GET', '/people'),
+  });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [lastIdx, setLastIdx] = useState<number | null>(null);
   // The toolbar's global search lands here through the ?q= param.
@@ -422,6 +428,23 @@ export function TransactionsPage() {
                       >
                         {t('attachments')}
                       </button>
+                      {tx.amount.startsWith('-') && !tx.transferId && (
+                        <button
+                          onClick={() =>
+                            setSplitting({
+                              title: tx.description ?? '',
+                              currency: tx.currency,
+                              totalMinor: tx.amount.slice(1),
+                              paidAt: tx.postedDate,
+                              transactionId: tx.id,
+                            })
+                          }
+                          className="text-xs text-faint underline decoration-faint underline-offset-2 hover:text-fg"
+                          aria-label={t('splitThisFor', { name: tx.description ?? t('transaction') })}
+                        >
+                          {t('splitThis')}
+                        </button>
+                      )}
                       <button
                         onClick={() => del.mutate(tx.id)}
                         className="text-xs text-faint underline decoration-faint underline-offset-2 hover:text-crit"
@@ -450,6 +473,13 @@ export function TransactionsPage() {
                 </li>
               )}
             </ul>
+            <BillForm
+              key={splitting?.transactionId ?? 'none'}
+              people={peopleList.data ?? []}
+              open={splitting !== null}
+              prefill={splitting}
+              onClose={() => setSplitting(null)}
+            />
             {list.hasNextPage && (
               <button
                 onClick={() => list.fetchNextPage()}
