@@ -580,6 +580,7 @@ const en = {
   total: 'Total',
   cashFlowNote: 'Transfers, investment cash legs and adjustments are not counted.',
   spendingBy: 'Spending by',
+  other: 'Other',
   g_category: 'category',
   g_month: 'month',
   repMatrix: 'Spending by month',

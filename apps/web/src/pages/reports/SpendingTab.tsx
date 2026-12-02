@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { reportQueryString } from '@cash-habibi/core';
+import { reportQueryString, topNPlusOther } from '@cash-habibi/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
 import { formatMinor } from '../../money';
+import { HorizontalBarChart } from '../../charts/HorizontalBarChart';
 import { useDigits } from '../data';
 import { ReportBanner } from './ReportBanner';
 import { useReportSearch } from './search';
@@ -43,6 +44,33 @@ interface Drill {
     description: string | null;
     accountName: string | null;
   }[];
+}
+
+/** Top-level spending items as top-N bars with an "Other" bucket (#345). */
+function SpendingBars({
+  title,
+  items,
+  formatValue,
+  otherLabel,
+}: {
+  title: string;
+  items: { key: string | null; name: string; total: string }[];
+  formatValue: (v: string | null) => string;
+  otherLabel: string;
+}) {
+  const { top, other } = topNPlusOther(
+    items.map((i) => ({ label: i.name, value: Number(i.total) })),
+    8,
+  );
+  const points = top.map((i) => ({ label: i.label, value: i.value }));
+  if (other !== null) points.push({ label: otherLabel, value: other });
+  return (
+    <HorizontalBarChart
+      title={title}
+      points={points}
+      formatValue={(v) => formatValue(String(Math.round(v)))}
+    />
+  );
 }
 
 /** Spending tab (#340): the by-dimension spending report with the monthly matrix and drill-down. */
@@ -106,21 +134,15 @@ export function SpendingTab() {
             })}
           </span>
         </div>
-        {(spend.data?.items.length ?? 0) === 0 ? (
+        {(spend.data?.items.filter((i) => !i.parentId).length ?? 0) === 0 ? (
           <p className="text-faint">{t('noSpending')}</p>
         ) : (
-          <div className="table-wrap">
-            <table className="stack-sm w-full text-sm font-mono tabular-nums">
-              <tbody>
-                {spend.data!.items.map((i) => (
-                  <tr key={i.key ?? i.name} className="border-t border-edge/30">
-                    <td className={i.parentId ? 'ps-4 text-dim' : ''}>{i.name}</td>
-                    <td className="text-end">{m(i.total)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <SpendingBars
+            title={t('spendingBy')}
+            items={spend.data!.items.filter((i) => !i.parentId)}
+            formatValue={m}
+            otherLabel={t('other')}
+          />
         )}
         {groupBy === 'tag' && <p className="mt-1 text-xs text-faint">{t('tagNote')}</p>}
       </section>
@@ -135,7 +157,8 @@ export function SpendingTab() {
         {(matrix.data?.rows.length ?? 0) === 0 ? (
           <p className="text-faint">{t('noSpending')}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="overflow-x-auto max-sm:hidden">
             <div className="table-wrap">
               <table className="stack-sm w-full text-sm font-mono tabular-nums">
                 <thead>
@@ -208,6 +231,39 @@ export function SpendingTab() {
               </table>
             </div>
           </div>
+          {/* Card layout on phones (#345): same rows and drill-down, no horizontal scroll. */}
+          <ul className="space-y-2 sm:hidden">
+            {matrix.data!.rows.map((r) => (
+              <li key={r.categoryId ?? 'uncat'} className="rounded-xl border border-edge/40 p-3">
+                <div className="flex justify-between gap-2 text-sm font-medium">
+                  <span>{r.name}</span>
+                  <span className="font-mono tabular-nums">{m(r.total)}</span>
+                </div>
+                <ul className="mt-1 divide-y divide-edge/30 text-sm">
+                  {r.cells.map((v, i) =>
+                    BigInt(v) === 0n ? null : (
+                      <li key={i} className="flex justify-between gap-2 py-0.5">
+                        <span className="text-dim">{matrix.data!.months[i]}</span>
+                        <button
+                          className="font-mono tabular-nums underline decoration-dotted"
+                          onClick={() =>
+                            setCell({
+                              categoryId: r.categoryId,
+                              month: matrix.data!.months[i]!,
+                              name: r.name,
+                            })
+                          }
+                        >
+                          {m(v)}
+                        </button>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </li>
+            ))}
+          </ul>
+          </>
         )}
         {matrix.data?.incomplete && (
           <p className="mt-1 text-xs text-faint">
