@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { login } from './helpers';
+import { apiWrite, login } from './helpers';
 
 // UI quality gate (#125): no serious or critical accessibility violations on key pages, in English and Arabic.
 const PAGES = ['/', '/accounts', '/transactions', '/scheduled', '/import', '/reports', '/settings'];
@@ -23,10 +23,19 @@ test.describe('accessibility gate (#125)', () => {
   for (const lang of ['en', 'ar']) {
     test(`signed-in pages (${lang})`, async ({ page }) => {
       await login(page);
-      await page.evaluate((l) => localStorage.setItem('i18nextLng', l), lang);
+      // #363: switch language the way the app does (saved profile preference), then verify the
+      // switch really happened before scanning. The old pass wrote a stray localStorage key
+      // ('i18nextLng'; the app reads 'ledger.lang') and silently scanned English pages.
+      await apiWrite(page, 'PATCH', '/me', { locale: lang });
+      await page.goto('/');
+      await page.waitForLoadState('networkidle');
+      await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+      if (lang === 'ar') await expect(page.getByText('التقارير').first()).toBeVisible();
       const bad: string[] = [];
       for (const p of PAGES) bad.push(...(await scan(page, p)));
       expect(bad).toEqual([]);
+      // Leave the shared server in English for the other specs in this run.
+      await apiWrite(page, 'PATCH', '/me', { locale: 'en' });
     });
   }
 });
