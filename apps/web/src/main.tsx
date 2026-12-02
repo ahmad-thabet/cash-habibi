@@ -33,7 +33,14 @@ import { GoalsPage } from './pages/Goals';
 import { LoansPage } from './pages/Loans';
 import { ActivityPage } from './pages/Activity';
 import { SharedPage } from './pages/Shared';
-import { ReportsPage } from './pages/Reports';
+import { ReportsShell } from './pages/reports/ReportsShell';
+import { NetWorthTab } from './pages/reports/NetWorthTab';
+import { CashFlowTab } from './pages/reports/CashFlowTab';
+import { SpendingTab } from './pages/reports/SpendingTab';
+import { BudgetsTab } from './pages/reports/BudgetsTab';
+import { CustomTab } from './pages/reports/CustomTab';
+import { ReconciliationTab } from './pages/reports/ReconciliationTab';
+import { parseReportSearch, type ReportSearch } from '@cash-habibi/core';
 import { PeoplePage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
 import { InvestmentsPage } from './pages/Investments';
@@ -96,7 +103,35 @@ const routeTree = root.addChildren([
         path: '/investments',
         component: InvestmentsPage,
       }),
-      createRoute({ getParentRoute: () => shell, path: '/reports', component: ReportsPage }),
+      (() => {
+        // #340: route-based reports tabs under a shared shell; /reports redirects to the first tab.
+        const reports = createRoute({
+          getParentRoute: () => shell,
+          path: '/reports',
+          component: ReportsShell,
+          validateSearch: (search: Record<string, unknown>): ReportSearch =>
+            parseReportSearch(search),
+        });
+        return reports.addChildren([
+          createRoute({
+            getParentRoute: () => reports,
+            path: '/',
+            component: () => (
+              <Navigate to="/reports/net-worth" search={(prev: Record<string, unknown>) => prev} replace />
+            ),
+          }),
+          createRoute({ getParentRoute: () => reports, path: '/net-worth', component: NetWorthTab }),
+          createRoute({ getParentRoute: () => reports, path: '/cash-flow', component: CashFlowTab }),
+          createRoute({ getParentRoute: () => reports, path: '/spending', component: SpendingTab }),
+          createRoute({ getParentRoute: () => reports, path: '/budgets', component: BudgetsTab }),
+          createRoute({ getParentRoute: () => reports, path: '/custom', component: CustomTab }),
+          createRoute({
+            getParentRoute: () => reports,
+            path: '/reconciliation',
+            component: ReconciliationTab,
+          }),
+        ]);
+      })(),
       createRoute({ getParentRoute: () => shell, path: '/goals', component: GoalsPage }),
       createRoute({ getParentRoute: () => shell, path: '/loans', component: LoansPage }),
       createRoute({ getParentRoute: () => shell, path: '/activity', component: ActivityPage }),
