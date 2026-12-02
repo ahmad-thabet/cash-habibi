@@ -39,9 +39,11 @@ test.describe('report builder', () => {
     // Save it, then reopen from the saved list (which re-runs it).
     await builder.getByLabel('Report name').fill('RB category spending');
     await builder.getByRole('button', { name: 'Save' }).click();
-    const picker = builder.getByLabel('Saved reports');
-    await expect(picker.locator('option', { hasText: 'RB category spending' })).toHaveCount(1);
-    await picker.selectOption({ label: 'RB category spending' });
+    // Saved reports are a list of links with stable URLs (#347); opening one re-runs it.
+    const saved = page.getByRole('link', { name: 'RB category spending', exact: true });
+    await expect(saved).toHaveCount(1);
+    await saved.click();
+    await expect(page).toHaveURL(/\/reports\/custom\/[0-9a-f-]+/);
     await expect(builder.getByRole('row').filter({ hasText: 'RB Groceries' })).toContainText(
       '15.000',
     );
@@ -50,6 +52,6 @@ test.describe('report builder', () => {
     await expect(builder.getByRole('link', { name: 'Export CSV' })).toBeVisible();
     page.on('dialog', (d) => d.accept());
     await builder.getByRole('button', { name: 'Delete' }).click();
-    await expect(picker.locator('option', { hasText: 'RB category spending' })).toHaveCount(0);
+    await expect(saved).toHaveCount(0);
   });
 });
