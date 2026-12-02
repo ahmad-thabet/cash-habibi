@@ -6,7 +6,7 @@ import { api, apiErrorMessage } from '../../api';
 import { today } from '../../dates';
 import { denseInputClass, smallButtonClass } from '../Field';
 import { formatMinor, parseMajor } from '../../money';
-import { useAccounts, useCategories, useDigits } from '../data';
+import { useCategories, useDigits } from '../data';
 import { BudgetAlertsPanel } from '../BudgetAlerts';
 import { BudgetYearlySection } from '../BudgetYearly';
 import { ForecastSection } from '../Forecast';

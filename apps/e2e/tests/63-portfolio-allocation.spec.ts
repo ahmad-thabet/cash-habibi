@@ -68,7 +68,7 @@ test.describe('portfolio allocation', () => {
     await expect(section).toContainText('Total');
 
     // Reports page: the same view is reachable there.
-    await page.goto('/reports');
+    await page.goto('/reports/net-worth');
     await expect(page.getByRole('heading', { name: 'Allocation' })).toBeVisible();
     await expect(
       page.locator('section', { has: page.getByRole('heading', { name: 'Allocation' }) }),
