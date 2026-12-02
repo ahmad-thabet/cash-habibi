@@ -79,4 +79,51 @@ describe('BillForm', () => {
     );
     expect(capture.body).toBeUndefined();
   });
+
+  it('exact mode blocks a mismatched split and posts per-person amounts', async () => {
+    const capture: { body?: unknown } = {};
+    renderForm(capture);
+    fireEvent.change(await screen.findByLabelText(/Title/), { target: { value: 'Taxi' } });
+    fireEvent.change(screen.getByLabelText(/Total/), { target: { value: '100' } });
+    fireEvent.click(screen.getByLabelText('Exact amounts'));
+    fireEvent.click(screen.getByLabelText('Amina'));
+    // self 40, amina 30 -> 30.00 remaining, no post
+    fireEvent.change(screen.getByLabelText('Amount for You'), { target: { value: '40' } });
+    fireEvent.change(screen.getByLabelText('Amount for Amina'), { target: { value: '30' } });
+    expect((await screen.findByRole('status')).textContent).toContain('Remaining: 30.00');
+    fireEvent.click(screen.getByRole('button', { name: 'Create bill' }));
+    expect(capture.body).toBeUndefined();
+    // fix the split to 40/60
+    fireEvent.change(screen.getByLabelText('Amount for Amina'), { target: { value: '60' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create bill' }));
+    await waitFor(() => expect(capture.body).toBeTruthy());
+    expect(capture.body).toMatchObject({
+      splitMode: 'exact',
+      totalMinor: '10000',
+      shares: [
+        { counterpartyId: null, input: '4000' },
+        { counterpartyId: 'p1', input: '6000' },
+      ],
+    });
+  });
+
+  it('percent mode posts basis points once they total 100%', async () => {
+    const capture: { body?: unknown } = {};
+    renderForm(capture);
+    fireEvent.change(await screen.findByLabelText(/Title/), { target: { value: 'Coffee' } });
+    fireEvent.change(screen.getByLabelText(/Total/), { target: { value: '10' } });
+    fireEvent.click(screen.getByLabelText('Percentages'));
+    fireEvent.click(screen.getByLabelText('Omar'));
+    fireEvent.change(screen.getByLabelText('Percent for You'), { target: { value: '33.33' } });
+    fireEvent.change(screen.getByLabelText('Percent for Omar'), { target: { value: '66.67' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create bill' }));
+    await waitFor(() => expect(capture.body).toBeTruthy());
+    expect(capture.body).toMatchObject({
+      splitMode: 'percent',
+      shares: [
+        { counterpartyId: null, input: '3333' },
+        { counterpartyId: 'p2', input: '6667' },
+      ],
+    });
+  });
 });
