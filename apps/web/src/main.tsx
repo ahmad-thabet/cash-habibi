@@ -126,6 +126,12 @@ const routeTree = root.addChildren([
           createRoute({ getParentRoute: () => reports, path: '/spending', component: SpendingTab }),
           createRoute({ getParentRoute: () => reports, path: '/budgets', component: BudgetsTab }),
           createRoute({ getParentRoute: () => reports, path: '/custom', component: CustomTab }),
+          // #347: stable per-saved-report URLs.
+          createRoute({
+            getParentRoute: () => reports,
+            path: '/custom/$reportId',
+            component: CustomTab,
+          }),
           createRoute({
             getParentRoute: () => reports,
             path: '/reconciliation',

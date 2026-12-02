@@ -638,6 +638,7 @@ const ar = {
   rbSave: 'حفظ',
   rbUpdate: 'تحديث',
   rbSaved: 'التقارير المحفوظة',
+  rbNew: 'تقرير جديد',
   rbDeleteConfirm: 'حذف هذا التقرير المحفوظ؟',
   rbResultRange: 'من {{from}} إلى {{to}}',
   totalIncomplete: 'الإجمالي {{value}}{{flag}}',
