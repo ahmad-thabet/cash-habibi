@@ -1,4 +1,5 @@
 import { addDays, addMonths, type DateStr } from './dates.js';
+import { divRoundHalfAwayFromZero } from './money.js';
 
 /** First day of the month containing `d`. */
 export const monthStart = (d: DateStr): DateStr => `${d.slice(0, 7)}-01`;
@@ -114,4 +115,35 @@ export function thresholdsReached(
   return [...new Set(thresholds)]
     .filter((t) => Number.isInteger(t) && t > 0 && spent * 100n >= available * BigInt(t))
     .sort((a, b) => a - b);
+}
+
+/** Change over a series period, in integer minor units; pct is one decimal of the first value. */
+export interface PeriodChange {
+  /** First and last point that have a value (points missing a rate are skipped). */
+  first: string;
+  last: string;
+  /** last - first, minor units. */
+  change: string;
+  /** change as a percent of first, one decimal; null when first is zero. */
+  pct: string | null;
+}
+
+/**
+ * Period change for a report series (#343). Values are minor-unit strings; nulls (e.g. dates
+ * missing a rate) are skipped, never treated as zero. Null when fewer than two points have values.
+ */
+export function periodChange(values: (string | null)[]): PeriodChange | null {
+  const vals = values.filter((v): v is string => v !== null);
+  if (vals.length < 2) return null;
+  const first = BigInt(vals[0]!);
+  const last = BigInt(vals[vals.length - 1]!);
+  const change = last - first;
+  const pct =
+    first === 0n ? null : (() => {
+      const p = divRoundHalfAwayFromZero(change * 1000n, first);
+      const whole = p / 10n;
+      const frac = p % 10n;
+      return `${whole}.${frac < 0n ? -frac : frac}`;
+    })();
+  return { first: vals[0]!, last: vals[vals.length - 1]!, change: change.toString(), pct };
 }
