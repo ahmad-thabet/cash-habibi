@@ -3,6 +3,10 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.16.0
+- Shared bills: split a bill with your people into equal shares, exact amounts or percentages, and track each bill in the new Bills tab with a detail view, edit and delete (#332, #333, #334).
+- Choose who paid a shared bill: when a person paid instead of you, your share becomes a debt to them (#335).
+
 ## v1.15.0
 - First-run setup now asks for a setup token, so an empty install cannot be claimed by whoever reaches the URL first: set `SETUP_TOKEN`, or read the random token the server prints to its log while no user exists (#313).
 - Fix: an empty `SETUP_TOKEN` (as docker compose passes when unset) is treated as unset instead of failing startup; compose now forwards `SETUP_TOKEN` (#313).

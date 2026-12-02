@@ -21,6 +21,7 @@ const billIn = z.object({
   splitMode: z.enum(['equal', 'exact', 'percent']),
   paidAt: dateStr,
   transactionId: uuidStr.nullable().optional(),
+  payerCounterpartyId: uuidStr.nullable().optional(),
   note: z.string().max(2000).nullable().optional(),
   shares: z.array(shareIn).min(1).max(100),
 });

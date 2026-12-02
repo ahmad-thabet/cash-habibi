@@ -24,6 +24,7 @@ export interface BillEdit {
   totalMinor: string;
   splitMode: Mode;
   paidAt: string;
+  payerCounterpartyId: string | null;
   shares: { counterpartyId: string | null; inputValue: string | null }[];
 }
 
@@ -72,6 +73,7 @@ export function BillForm({
   const [picked, setPicked] = useState<string[]>(() =>
     edit ? edit.shares.filter((s) => s.counterpartyId).map((s) => s.counterpartyId!) : [],
   );
+  const [payerKey, setPayerKey] = useState(edit?.payerCounterpartyId ?? 'self');
   const [inputs, setInputs] = useState<Record<string, string>>(() => {
     if (!edit) return {};
     const ins: Record<string, string> = {};
@@ -156,6 +158,7 @@ export function BillForm({
       totalMinor,
       splitMode: mode,
       paidAt: f.get('date'),
+      payerCounterpartyId: payerKey === 'self' ? null : payerKey,
       shares: participants.map((p) => {
         const raw = inputs[p.key] ?? '';
         const parsed =
@@ -234,6 +237,21 @@ export function BillForm({
             ))}
           </div>
         </fieldset>
+        <label className="block text-sm font-medium text-sub">
+          {t('billPaidBy')}
+          <select
+            className={inputClass}
+            value={picked.includes(payerKey) || payerKey === 'self' ? payerKey : 'self'}
+            onChange={(e) => setPayerKey(e.target.value)}
+          >
+            <option value="self">{t('billYou')}</option>
+            {picked.map((id) => (
+              <option key={id} value={id}>
+                {people.find((p) => p.id === id)?.name ?? id}
+              </option>
+            ))}
+          </select>
+        </label>
         <fieldset className="grid gap-1">
           <legend className="text-sm font-medium text-sub">{t('billParticipants')}</legend>
           {people.map((p) => (
@@ -281,6 +299,11 @@ export function BillForm({
               </p>
             ) : null}
           </div>
+        ) : null}
+        {payerKey !== 'self' && picked.includes(payerKey) ? (
+          <p className="text-sm text-faint">
+            {t('billBorrowHint', { name: people.find((p) => p.id === payerKey)?.name ?? '' })}
+          </p>
         ) : null}
         {shares ? (
           <ul className="grid gap-0.5 text-sm text-sub" aria-label={t('billEachPays')}>

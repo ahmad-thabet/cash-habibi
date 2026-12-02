@@ -90,6 +90,8 @@ const en = {
   splitBillCreate: 'Create bill',
   billTitle: 'Title',
   billYou: 'You',
+  billPaidBy: 'Paid by',
+  billBorrowHint: 'Your share becomes a debt to {{name}}.',
   billParticipants: 'Split with',
   billEachPays: 'Each pays',
   billNeedsPeople: 'Pick at least one person to split with.',

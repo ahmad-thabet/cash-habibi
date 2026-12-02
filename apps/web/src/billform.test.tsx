@@ -126,4 +126,18 @@ describe('BillForm', () => {
       ],
     });
   });
+
+  it('paid-by selector posts payerCounterpartyId', async () => {
+    const capture: { body?: unknown } = {};
+    renderForm(capture);
+    fireEvent.change(await screen.findByLabelText(/Title/), { target: { value: 'Taxi' } });
+    fireEvent.change(screen.getByLabelText(/Total/), { target: { value: '90' } });
+    fireEvent.click(screen.getByLabelText('Amina'));
+    fireEvent.click(screen.getByLabelText('Omar'));
+    fireEvent.change(screen.getByLabelText('Paid by'), { target: { value: 'p1' } });
+    expect(screen.getByText(/Your share becomes a debt to Amina/)).toBeTruthy();
+    fireEvent.submit(document.querySelector('form')!);
+    await waitFor(() => expect(capture.body).toBeTruthy());
+    expect(capture.body).toMatchObject({ payerCounterpartyId: 'p1' });
+  });
 });

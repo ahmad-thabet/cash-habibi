@@ -25,7 +25,51 @@ export interface BillInput {
   paidAt: string;
   transactionId?: string | null | undefined;
   note?: string | null | undefined;
+  payerCounterpartyId?: string | null | undefined;
   shares: ShareInput[];
+}
+
+/** #335: the payer's share never creates an entry; the user's share is the only debt tracked. */
+function billEntryRows(
+  userId: string,
+  bill: { title: string; currency: string; paidAt: string; transactionId: string | null },
+  payer: string | null,
+  shares: { id: string; counterpartyId: string | null; amount: bigint }[],
+): (typeof s.peopleEntries.$inferInsert)[] {
+  const rows: (typeof s.peopleEntries.$inferInsert)[] = [];
+  for (const sh of shares) {
+    if (sh.amount <= 0n) continue;
+    if (payer === null && sh.counterpartyId !== null) {
+      // the user paid: each participant owes their share
+      rows.push({
+        id: uuidv7(),
+        userId,
+        counterpartyId: sh.counterpartyId,
+        kind: 'lend',
+        amount: sh.amount,
+        currency: bill.currency,
+        date: bill.paidAt,
+        notes: bill.title,
+        transactionId: bill.transactionId,
+        billShareId: sh.id,
+      });
+    } else if (payer !== null && sh.counterpartyId === null) {
+      // someone else paid: the user's own share is one borrow entry with the payer
+      rows.push({
+        id: uuidv7(),
+        userId,
+        counterpartyId: payer,
+        kind: 'borrow',
+        amount: sh.amount,
+        currency: bill.currency,
+        date: bill.paidAt,
+        notes: bill.title,
+        transactionId: bill.transactionId,
+        billShareId: sh.id,
+      });
+    }
+  }
+  return rows;
 }
 
 async function assertCurrency(db: Db, code: string) {
@@ -102,6 +146,9 @@ export async function createBill(db: Db, userId: string, input: BillInput) {
       .where(and(eq(s.counterparties.userId, userId), inArray(s.counterparties.id, cpIds)));
     if (owned.length !== cpIds.length) throw new HttpError(422, 'Unknown counterparty');
   }
+  const payer = input.payerCounterpartyId ?? null;
+  if (payer !== null && !cpIds.includes(payer))
+    throw new HttpError(422, 'The payer must be a participant');
 
   const transactionId = input.transactionId ?? null;
   if (transactionId) {
@@ -129,38 +176,31 @@ export async function createBill(db: Db, userId: string, input: BillInput) {
         totalMinor: total,
         splitMode: mode,
         paidAt: input.paidAt,
-        payerCounterpartyId: null,
+        payerCounterpartyId: payer,
         transactionId,
         note: input.note ?? null,
       })
       .returning();
+    const inserted: { id: string; counterpartyId: string | null; amount: bigint }[] = [];
     for (const [i, sh] of shares.entries()) {
       const shareId = uuidv7();
-      const [share] = await tx
-        .insert(s.billShares)
-        .values({
-          id: shareId,
-          billId,
-          counterpartyId: sh.counterpartyId,
-          inputValue: inputs[i] ?? null,
-          amountMinor: amounts[i] ?? 0n,
-          position: i,
-        })
-        .returning();
-      if (sh.counterpartyId !== null && (amounts[i] ?? 0n) > 0n) {
-        await tx.insert(s.peopleEntries).values({
-          id: uuidv7(),
-          userId,
-          counterpartyId: sh.counterpartyId,
-          kind: 'lend',
-          amount: amounts[i] ?? 0n,
-          currency: input.currency,
-          date: input.paidAt,
-          notes: title,
-          transactionId,
-          billShareId: share!.id,
-        });
-      }
+      await tx.insert(s.billShares).values({
+        id: shareId,
+        billId,
+        counterpartyId: sh.counterpartyId,
+        inputValue: inputs[i] ?? null,
+        amountMinor: amounts[i] ?? 0n,
+        position: i,
+      });
+      inserted.push({ id: shareId, counterpartyId: sh.counterpartyId, amount: amounts[i] ?? 0n });
+    }
+    for (const row of billEntryRows(
+      userId,
+      { title, currency: input.currency, paidAt: input.paidAt, transactionId },
+      payer,
+      inserted,
+    )) {
+      await tx.insert(s.peopleEntries).values(row);
     }
     return billDto(bill!);
   });
@@ -235,6 +275,9 @@ export async function updateBill(db: Db, userId: string, id: string, input: Bill
       .where(and(eq(s.counterparties.userId, userId), inArray(s.counterparties.id, cpIds)));
     if (owned.length !== cpIds.length) throw new HttpError(422, 'Unknown counterparty');
   }
+  const payer = input.payerCounterpartyId ?? null;
+  if (payer !== null && !cpIds.includes(payer))
+    throw new HttpError(422, 'The payer must be a participant');
   const transactionId = input.transactionId ?? null;
   if (transactionId) {
     const [tx] = await db
@@ -262,37 +305,31 @@ export async function updateBill(db: Db, userId: string, id: string, input: Bill
         paidAt: input.paidAt,
         transactionId,
         note: input.note ?? null,
+        payerCounterpartyId: payer,
         updatedAt: sql`now()`,
       })
       .where(eq(s.bills.id, id))
       .returning();
+    const inserted: { id: string; counterpartyId: string | null; amount: bigint }[] = [];
     for (const [i, sh] of shares.entries()) {
       const shareId = uuidv7();
-      const [share] = await tx
-        .insert(s.billShares)
-        .values({
-          id: shareId,
-          billId: id,
-          counterpartyId: sh.counterpartyId,
-          inputValue: inputs[i] ?? null,
-          amountMinor: amounts[i] ?? 0n,
-          position: i,
-        })
-        .returning();
-      if (sh.counterpartyId !== null && (amounts[i] ?? 0n) > 0n) {
-        await tx.insert(s.peopleEntries).values({
-          id: uuidv7(),
-          userId,
-          counterpartyId: sh.counterpartyId,
-          kind: 'lend',
-          amount: amounts[i] ?? 0n,
-          currency: input.currency,
-          date: input.paidAt,
-          notes: title,
-          transactionId,
-          billShareId: share!.id,
-        });
-      }
+      await tx.insert(s.billShares).values({
+        id: shareId,
+        billId: id,
+        counterpartyId: sh.counterpartyId,
+        inputValue: inputs[i] ?? null,
+        amountMinor: amounts[i] ?? 0n,
+        position: i,
+      });
+      inserted.push({ id: shareId, counterpartyId: sh.counterpartyId, amount: amounts[i] ?? 0n });
+    }
+    for (const row of billEntryRows(
+      userId,
+      { title, currency: input.currency, paidAt: input.paidAt, transactionId },
+      payer,
+      inserted,
+    )) {
+      await tx.insert(s.peopleEntries).values(row);
     }
     return billDto(bill!);
   });
