@@ -1,0 +1,82 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import './i18n';
+import { resetCsrf } from './api';
+import { BillForm } from './pages/BillForm';
+
+const PEOPLE = [
+  { id: 'p1', name: 'Amina' },
+  { id: 'p2', name: 'Omar' },
+];
+
+function mockFetch(capture: { body?: unknown }) {
+  return vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+    const u = String(url);
+    if (u.endsWith('/auth/csrf'))
+      return new Response(JSON.stringify({ csrfToken: 'tok' }), { status: 200 });
+    if (u.includes('/currencies'))
+      return new Response(
+        JSON.stringify([
+          { code: 'ILS', minorUnit: 2 },
+          { code: 'USD', minorUnit: 2 },
+        ]),
+        { status: 200 },
+      );
+    if (u.endsWith('/bills')) {
+      capture.body = JSON.parse(String(init?.body));
+      return new Response(JSON.stringify({ id: 'b1' }), { status: 201 });
+    }
+    return new Response(JSON.stringify([]), { status: 200 });
+  });
+}
+
+function renderForm(capture: { body?: unknown }) {
+  vi.stubGlobal('fetch', mockFetch(capture));
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <BillForm people={PEOPLE} open onClose={() => undefined} />
+    </QueryClientProvider>,
+  );
+}
+
+describe('BillForm', () => {
+  beforeEach(() => resetCsrf());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('previews equal shares and posts the split', async () => {
+    const capture: { body?: unknown } = {};
+    renderForm(capture);
+    fireEvent.change(await screen.findByLabelText(/Title/), { target: { value: 'Dinner' } });
+    fireEvent.change(screen.getByLabelText(/Total/), { target: { value: '240' } });
+    fireEvent.click(screen.getByLabelText('Amina'));
+    fireEvent.click(screen.getByLabelText('Omar'));
+    // 240.00 / 3 participants (self + two), the last absorbs the remainder
+    expect((await screen.findAllByText(/80\.00 ILS/)).length).toBe(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Create bill' }));
+    await waitFor(() => expect(capture.body).toBeTruthy());
+    expect(capture.body).toMatchObject({
+      title: 'Dinner',
+      currency: 'ILS',
+      totalMinor: '24000',
+      splitMode: 'equal',
+      shares: [{ counterpartyId: null }, { counterpartyId: 'p1' }, { counterpartyId: 'p2' }],
+    });
+  });
+
+  it('blocks submit until at least one person is picked', async () => {
+    const capture: { body?: unknown } = {};
+    renderForm(capture);
+    fireEvent.change(await screen.findByLabelText(/Title/), { target: { value: 'Taxi' } });
+    fireEvent.change(screen.getByLabelText(/Total/), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create bill' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Pick at least one person to split with.',
+    );
+    expect(capture.body).toBeUndefined();
+  });
+});
