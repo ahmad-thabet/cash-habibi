@@ -8,6 +8,8 @@ import { denseInputClass, smallButtonClass } from '../Field';
 import { formatMinor, parseMajor } from '../../money';
 import { useCategories, useDigits } from '../data';
 import { BudgetAlertsPanel } from '../BudgetAlerts';
+import { BudgetProgressBar } from './BudgetProgressBar';
+import { budgetProgress } from './budgetProgress';
 import { BudgetYearlySection } from '../BudgetYearly';
 import { ForecastSection } from '../Forecast';
 import { ReportBanner } from './ReportBanner';
@@ -107,7 +109,13 @@ function BudgetVsActualSection() {
                 <td className="text-end">{f(r.budget)}</td>
                 <td className="text-end">{f(r.actual)}</td>
                 <td className="text-end">{f(r.variance)}</td>
-                <td className="text-end">{pct(r.percentUsed)}</td>
+                <td className="text-end">
+                  <BudgetProgressBar
+                    percent={r.percentUsed}
+                    over={(r.percentUsed ?? 0) > 100}
+                    label={t('budgetUsedAria', { name: r.name, percent: r.percentUsed ?? 0 })}
+                  />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -215,17 +223,27 @@ export function BudgetsTab() {
                   </button>
                 </div>
                 {b.months.map((mo) => {
-                  const over = mo.remaining.startsWith('-');
+                  const prog = budgetProgress(mo.spent, mo.available);
                   return (
-                    <div key={mo.month} className="flex justify-between font-mono tabular-nums">
-                      <span>{mo.month.slice(0, 7)}</span>
-                      <span className={over ? 'text-crit' : ''}>
-                        {t('budgetMonth', {
-                          spent: formatMinor(mo.spent, digits(b.currency)),
-                          available: formatMinor(mo.available, digits(b.currency)),
-                          left: formatMinor(mo.remaining, digits(b.currency)),
+                    <div key={mo.month}>
+                      <div className="flex justify-between font-mono tabular-nums">
+                        <span>{mo.month.slice(0, 7)}</span>
+                        <span className={prog.over ? 'text-crit' : ''}>
+                          {t('budgetMonth', {
+                            spent: formatMinor(mo.spent, digits(b.currency)),
+                            available: formatMinor(mo.available, digits(b.currency)),
+                            left: formatMinor(mo.remaining, digits(b.currency)),
+                          })}
+                        </span>
+                      </div>
+                      <BudgetProgressBar
+                        percent={prog.percent}
+                        over={prog.over}
+                        label={t('budgetUsedAria', {
+                          name: `${catName.get(b.categoryId) ?? t('category')} ${mo.month.slice(0, 7)}`,
+                          percent: prog.percent,
                         })}
-                      </span>
+                      />
                     </div>
                   );
                 })}
