@@ -651,6 +651,7 @@ const en = {
   rbSave: 'Save',
   rbUpdate: 'Update',
   rbSaved: 'Saved reports',
+  rbNew: 'New report',
   rbDeleteConfirm: 'Delete this saved report?',
   rbResultRange: '{{from}} to {{to}}',
   totalIncomplete: 'Total {{value}}{{flag}}',
