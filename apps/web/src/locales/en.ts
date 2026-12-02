@@ -12,6 +12,8 @@ const en = {
   setupTitle: 'Set up Cash-habibi',
   setupIntro: 'Create the owner account. This only works once, on a fresh install.',
   setupToken: 'Setup token',
+  setupDoneIntro: 'Setup is already complete.',
+  setupDoneBody: 'This install already has an owner account, so the setup form is closed. Sign in instead.',
   setupTokenHint: 'From the server log on first boot, or your SETUP_TOKEN environment variable.',
   createAccount: 'Create account',
   loginTitle: 'Sign in',

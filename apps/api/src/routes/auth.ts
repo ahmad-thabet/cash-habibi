@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -87,6 +87,17 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
       }
       reply.header('cache-control', 'no-store');
       return { csrfToken: csrfFor(secret) };
+    },
+  );
+
+  // #351: lets /setup show "already done" instead of asking for a token that can never work.
+  // Public and boolean-only: the 403/409 answers on POST /auth/setup already reveal the same fact.
+  r.get(
+    '/auth/setup-status',
+    { schema: { response: { 200: z.object({ complete: z.boolean() }) }, tags: ['auth'] } },
+    async () => {
+      const existing = await db.select({ n: sql<number>`count(*)::int` }).from(users);
+      return { complete: (existing[0]?.n ?? 0) > 0 };
     },
   );
 
