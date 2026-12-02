@@ -3,6 +3,9 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.18.0
+- The net worth report runs its per-account and per-date queries a few at a time instead of one by one, so long ranges load faster with identical numbers (#380).
+
 ## v1.17.0
 - Reports cleanup: Reconciliation stays in Reports with a short purpose note, unused strings are removed, and the user guide has a map from each report to its tab (#350).
 - Net worth, Cash flow and Spending can compare against the previous period with one toggle in the Reports header: the previous window has the same length (whole months map to the same number of whole months before), deltas are per currency, and the toggle lives in the URL (#348).

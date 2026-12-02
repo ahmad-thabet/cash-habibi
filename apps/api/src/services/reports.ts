@@ -66,6 +66,23 @@ export function converter(table: RateTable, target: string) {
   return { conv, missing, used };
 }
 
+/**
+ * Map with at most `limit` calls in flight, results in input order. Reports issue many small queries; running a few
+ * at once hides the database round trip without taking the whole connection pool from other requests (#380).
+ */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i] as T);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
 const checkCurrency = async (db: Conn, code: string) => {
   const [c] = await db
     .select({ c: currencies.code })
@@ -149,8 +166,10 @@ export async function netWorthAt(
   const rows: NetWorthPoint['accounts'] = [];
   const byType = new Map<string, bigint>(),
     byCur = new Map<string, bigint>();
-  for (const a of accs.sort((x, y) => x.name.localeCompare(y.name))) {
-    const v = await accountValue(db, userId, a, asOf);
+  const sorted = accs.sort((x, y) => x.name.localeCompare(y.name));
+  const values = await mapLimit(sorted, 4, (a) => accountValue(db, userId, a, asOf));
+  for (const [i, a] of sorted.entries()) {
+    const v = values[i]!;
     unpriced += v.unpricedPositions;
     for (const m of v.missingRates) missing.add(m);
     if (v.balance === null) continue; // a manual account with no valuation yet
@@ -212,18 +231,17 @@ export async function netWorthSeries(
 ) {
   await checkCurrency(db, currency);
   const table = await loadRates(db);
-  const points = [];
-  for (const d of seriesDates(from, to, interval)) {
+  const points = await mapLimit(seriesDates(from, to, interval), 3, async (d) => {
     const p = await netWorthAt(db, userId, d, currency, table);
-    points.push({
+    return {
       asOf: p.asOf,
       assets: p.assets,
       liabilities: p.liabilities,
       netWorth: p.netWorth,
       missingRates: p.missingRates,
       unpricedPositions: p.unpricedPositions,
-    });
-  }
+    };
+  });
   return { currency, from, to, interval, points };
 }
 
