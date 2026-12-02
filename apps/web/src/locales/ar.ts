@@ -560,6 +560,8 @@ const ar = {
   bvaVariance: 'الفرق',
   bvaUsed: '٪ المستخدم',
   bvaArchived: 'مؤرشفة',
+  overBudget: 'تجاوز الميزانية',
+  budgetUsedAria: '{{name}}: {{percent}}٪ من الميزانية مستخدمة',
   bvaPrev: 'الشهر السابق',
   bvaNext: 'الشهر التالي',
   bvaMissingRates: 'بعض المبالغ بلا سعر صرف: {{names}}',

@@ -573,6 +573,8 @@ const en = {
   bvaVariance: 'Variance',
   bvaUsed: '% used',
   bvaArchived: 'archived',
+  overBudget: 'over budget',
+  budgetUsedAria: '{{name}}: {{percent}}% of budget used',
   bvaPrev: 'Previous month',
   bvaNext: 'Next month',
   bvaMissingRates: 'Some amounts are missing an exchange rate: {{names}}',

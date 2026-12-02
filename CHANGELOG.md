@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.17.0
+- Budgets merges Budget vs actual: per-line progress bars with an accessible text and icon over-budget state, and yearly and forecast as sub-views of the same tab (#346).
 - Spending is one report with a category/tag/payee switcher and top-N bars with an Other bucket; the monthly matrix stays with drill-down and becomes cards on phones (#345).
 - Cash flow merges Income & savings into one report: grouped income/expense bars, net and savings rate per month and for the range, with quarterly and yearly views (#344).
 - Net worth shows the change over the period (absolute and percent), and Allocation moved into the Net worth tab as horizontal bars with a table view (#343).
