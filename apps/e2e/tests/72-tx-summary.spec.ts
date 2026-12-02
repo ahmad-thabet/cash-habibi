@@ -41,7 +41,7 @@ test('add form: the Advanced tab saves tags and notes (#280)', async ({ page }) 
     '/api/v1/transactions',
   );
   // Saved with the advanced fields even though the Basic tab was showing at submit.
-  const listRes = await page.request.get('/api/v1/transactions?limit=5');
+  const listRes = await page.request.get('/api/v1/transactions?q=Tabs%20test&limit=50');
   expect(listRes.ok()).toBeTruthy();
   const list = (await listRes.json()) as {
     items: { description: string | null; notes: string | null; tagIds: string[] }[];
