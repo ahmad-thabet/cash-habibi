@@ -1,6 +1,5 @@
 /** Arabic UI strings. Keys must mirror en.ts exactly (the i18n parity test enforces it). */
 const ar = {
-  appName: 'Cash-habibi',
   email: 'البريد الإلكتروني',
   password: 'كلمة المرور',
   passwordHint: '12 حرفًا على الأقل',
@@ -19,7 +18,6 @@ const ar = {
   loginTitle: 'تسجيل الدخول',
   firstTime: 'أول مرة هنا؟ إعداد Cash-habibi',
   haveAccount: 'تم الإعداد مسبقًا؟ سجّل الدخول',
-  welcome: 'تم تسجيل الدخول باسم {{email}}',
   loading: 'جارٍ التحميل',
   errorGeneric: 'حدث خطأ ما. حاول مرة أخرى.',
   errorLogin: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
@@ -551,7 +549,6 @@ const ar = {
   netWorthOverTime: 'صافي الثروة عبر الزمن',
   nwChange: 'التغيّر خلال الفترة: {{value}} ({{pct}}).',
   nwChangeNoPct: 'التغيّر خلال الفترة: {{value}}.',
-  someDatesMissing: 'بعض التواريخ تفتقد أسعار الصرف',
   cashFlow: 'التدفق النقدي',
   month: 'الشهر',
   bvaTitle: 'الميزانية مقابل الفعلي',
@@ -564,7 +561,6 @@ const ar = {
   budgetUsedAria: '{{name}}: {{percent}}٪ من الميزانية مستخدمة',
   bvaPrev: 'الشهر السابق',
   bvaNext: 'الشهر التالي',
-  bvaMissingRates: 'بعض المبالغ بلا سعر صرف: {{names}}',
   net: 'الصافي',
   total: 'الإجمالي',
   cashFlowNote: 'التحويلات والحركات النقدية للاستثمار والتسويات غير محتسبة.',
@@ -700,6 +696,7 @@ const ar = {
   rolloverUnspent: 'ترحيل غير المنفق',
   addBudget: 'إضافة ميزانية',
   reconciliation: 'المطابقة',
+  reconNote: 'قارن حسابًا بكشف البنك: أدخل الرصيد الذي يعرضه البنك وتاريخه ليعرض دفتر الحسابات الفرق. هذا منفصل عن تبويبات التقارير ولا يغيّر أي رقم.',
   bankSays: '{{date}}: البنك يقول {{asserted}}، الفرق ',
   noAssertion: 'لا يوجد إقرار بعد',
   asOf: 'حتى تاريخ',

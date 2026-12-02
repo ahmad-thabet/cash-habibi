@@ -1,6 +1,5 @@
 /** English UI strings. See CONTRIBUTING-translations.md for how to add a language or a key. */
 const en = {
-  appName: 'Cash-habibi',
   email: 'Email',
   password: 'Password',
   passwordHint: 'At least 12 characters',
@@ -19,7 +18,6 @@ const en = {
   loginTitle: 'Sign in',
   firstTime: 'First time here? Set up Cash-habibi',
   haveAccount: 'Already set up? Sign in',
-  welcome: 'Signed in as {{email}}',
   loading: 'Loading',
   errorGeneric: 'Something went wrong. Try again.',
   errorLogin: 'Wrong email or password.',
@@ -564,7 +562,6 @@ const en = {
   netWorthOverTime: 'Net worth over time',
   nwChange: 'Change over the period: {{value}} ({{pct}}).',
   nwChangeNoPct: 'Change over the period: {{value}}.',
-  someDatesMissing: 'some dates are missing rates',
   cashFlow: 'Cash flow',
   month: 'Month',
   bvaTitle: 'Budget vs actual',
@@ -577,7 +574,6 @@ const en = {
   budgetUsedAria: '{{name}}: {{percent}}% of budget used',
   bvaPrev: 'Previous month',
   bvaNext: 'Next month',
-  bvaMissingRates: 'Some amounts are missing an exchange rate: {{names}}',
   net: 'Net',
   total: 'Total',
   cashFlowNote: 'Transfers, investment cash legs and adjustments are not counted.',
@@ -714,6 +710,7 @@ const en = {
   rolloverUnspent: 'Roll over unspent',
   addBudget: 'Add budget',
   reconciliation: 'Reconciliation',
+  reconNote: 'Check an account against your bank statement: enter the balance the bank shows and a date, and the ledger shows the difference. This is separate from the report tabs and does not change any figures.',
   bankSays: '{{date}}: bank says {{asserted}}, difference ',
   noAssertion: 'no assertion yet',
   asOf: 'As of',
