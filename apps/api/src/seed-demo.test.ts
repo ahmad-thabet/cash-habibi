@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { seedDemo } from './db/seed-demo.js';
-import { createTestEnv, type TestEnv } from './test/helpers.js';
+import { DEMO_EMAIL, DEMO_PASSWORD, seedDemo } from './db/seed-demo.js';
+import { client, createTestEnv, type TestEnv } from './test/helpers.js';
 
 // #106: the demo seed fills an empty instance with fake data and refuses a used one.
 let env: TestEnv;
@@ -31,5 +31,36 @@ describe('seed:demo', () => {
     ).rows.map((r) => r.symbol);
     expect(syms).toEqual(['DEMOA', 'DEMOB']);
     await expect(seedDemo(e, 3)).rejects.toThrow();
+  }, 120_000);
+});
+
+// #339: the seed must also cover every report warning state, so the baseline journeys and the
+// latency table run on realistic data: budgets, a saved report, unpriced DEMO-ticker positions
+// and a currency with no rate (providers stay disabled in tests).
+describe('seed:demo report coverage (#339)', () => {
+  it('seeds budgets, a saved report, unpriced positions and a missing-rate currency', async () => {
+    const c = client(env.app);
+    const login = await c.req('POST', '/api/v1/auth/login', {
+      email: DEMO_EMAIL,
+      password: DEMO_PASSWORD,
+    });
+    expect(login.statusCode).toBe(200);
+    const budgets = await c.req('GET', '/api/v1/budgets');
+    expect(budgets.statusCode).toBe(200);
+    expect(budgets.json().length).toBeGreaterThan(0);
+    const nw = await c.req(
+      'GET',
+      '/api/v1/reports/net-worth?from=2026-01-01&to=2026-12-31&currency=USD',
+    );
+    expect(nw.statusCode).toBe(200);
+    const point = nw.json().points.at(-1) as {
+      unpricedPositions: number;
+      missingRates: string[];
+    };
+    expect(point.unpricedPositions).toBeGreaterThan(0);
+    expect(point.missingRates).toContain('EUR');
+    const saved = await c.req('GET', '/api/v1/saved-reports');
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json().length).toBeGreaterThan(0);
   }, 120_000);
 });
