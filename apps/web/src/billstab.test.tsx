@@ -13,6 +13,7 @@ const BILL: Bill = {
   totalMinor: '24000',
   splitMode: 'equal',
   paidAt: '2026-12-01',
+  payerCounterpartyId: null,
   transactionId: null,
   note: null,
 };

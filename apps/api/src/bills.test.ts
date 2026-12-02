@@ -369,3 +369,70 @@ describe('edit and delete bills (#331)', () => {
     expect((await c.req('DELETE', `${API}/bills/${bill.id}`)).statusCode).toBe(404);
   });
 });
+
+describe('payer = counterparty (#335)', () => {
+  it('creates one borrow entry for the user share when someone else paid', async () => {
+    const lina = await post('/people', { name: 'Lina' });
+    const omar = (await get('/people')).find((p: { name: string }) => p.name === 'Omar');
+    const bill = await post('/bills', {
+      title: 'Taxi home',
+      currency: 'ILS',
+      totalMinor: '9000',
+      splitMode: 'equal',
+      paidAt: '2026-12-04',
+      payerCounterpartyId: lina.id,
+      shares: [
+        { counterpartyId: null },
+        { counterpartyId: lina.id },
+        { counterpartyId: omar.id },
+      ],
+    });
+    expect(bill.payerCounterpartyId).toBe(lina.id);
+    // the user's share is one borrow entry with lina; omar's share creates nothing
+    const linaEntries = await get(`/people/${lina.id}/entries`);
+    expect(linaEntries).toHaveLength(1);
+    expect(linaEntries[0]).toMatchObject({ kind: 'borrow', amount: '3000', currency: 'ILS' });
+    const balances = await get('/people/balances');
+    const owed = Object.fromEntries(
+      balances.map((b: { counterpartyId: string; balance: string }) => [b.counterpartyId, b.balance]),
+    );
+    expect(owed[lina.id]).toBe('-3000');
+    expect(owed[omar.id]).toBe('14067'); // unchanged from earlier tests
+    // editing back to payer = user turns the borrow into lend entries
+    await req('PUT', `/bills/${bill.id}`, {
+      title: 'Taxi home',
+      currency: 'ILS',
+      totalMinor: '9000',
+      splitMode: 'equal',
+      paidAt: '2026-12-04',
+      shares: [
+        { counterpartyId: null },
+        { counterpartyId: lina.id },
+        { counterpartyId: omar.id },
+      ],
+    });
+    const after = await get('/people/balances');
+    const owedAfter = Object.fromEntries(
+      after.map((b: { counterpartyId: string; balance: string }) => [b.counterpartyId, b.balance]),
+    );
+    expect(owedAfter[lina.id]).toBe('3000');
+  });
+
+  it('rejects a payer who is not a participant', async () => {
+    const lina = (await get('/people')).find((p: { name: string }) => p.name === 'Lina');
+    const omar = (await get('/people')).find((p: { name: string }) => p.name === 'Omar');
+    expect(
+      (
+        await c.req('POST', `${API}/bills`, {
+          title: 'X',
+          currency: 'ILS',
+          totalMinor: '100',
+          splitMode: 'equal',
+          paidAt: '2026-12-01',
+          payerCounterpartyId: lina.id,
+          shares: [{ counterpartyId: omar.id }],
+        })
+      ).statusCode,
+    ).toBe(422);
+  });
+});

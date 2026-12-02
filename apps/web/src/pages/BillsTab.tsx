@@ -27,6 +27,7 @@ export interface Bill {
   totalMinor: string;
   splitMode: 'equal' | 'exact' | 'percent';
   paidAt: string;
+  payerCounterpartyId: string | null;
   transactionId: string | null;
   note: string | null;
 }
