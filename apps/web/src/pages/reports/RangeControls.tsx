@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { matchPreset, presetRange, REPORT_PRESETS, type ReportPreset } from '@cash-habibi/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +18,9 @@ import { saveWindow, useReportSearch } from './search';
 export function RangeControls() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { from, to, currency } = useReportSearch();
+  const { from, to, currency, compare } = useReportSearch();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const canCompare = /\/reports\/(net-worth|cash-flow|spending)$/.test(pathname);
   const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
   const currencies = usePickerCurrencies();
   const cur = currency ?? me.data?.baseCurrency ?? 'USD';
@@ -101,6 +103,25 @@ export function RangeControls() {
           ))}
         </select>
       </label>
+      {canCompare && (
+        <label className="flex items-center gap-1 self-end pb-1.5 text-sm">
+          <input
+            type="checkbox"
+            checked={compare}
+            onChange={(e) =>
+              void navigate({
+                to: '.',
+                search: (prev: Record<string, unknown>) => ({
+                  ...prev,
+                  compare: e.target.checked ? true : undefined,
+                }),
+                replace: true,
+              })
+            }
+          />
+          {t('compareToggle')}
+        </label>
+      )}
     </>
   );
 }

@@ -7,7 +7,8 @@ import { formatMinor } from '../../money';
 import { HorizontalBarChart } from '../../charts/HorizontalBarChart';
 import { useDigits } from '../data';
 import { ReportBanner } from './ReportBanner';
-import { useReportSearch } from './search';
+import { CompareLines } from './CompareLines';
+import { usePreviousWindow, useReportSearch } from './search';
 
 interface Spend {
   total: string;
@@ -85,6 +86,16 @@ export function SpendingTab() {
     queryFn: () =>
       api<Spend & { currency: string }>('GET', `/reports/spending?${range}&groupBy=${groupBy}`),
   });
+  const prevWin = usePreviousWindow();
+  const prevSpend = useQuery({
+    queryKey: ['rep-spend', prevWin?.from, prevWin?.to, currency ?? null, 'total'],
+    queryFn: () =>
+      api<Spend & { currency: string }>(
+        'GET',
+        `/reports/spending?${reportQueryString({ ...prevWin!, currency })}&groupBy=category`,
+      ),
+    enabled: prevWin !== null,
+  });
   const matrix = useQuery({
     queryKey: ['rep-matrix', from, to, currency ?? null],
     queryFn: () => api<Matrix>('GET', `/reports/spending-matrix?${range}`),
@@ -134,6 +145,18 @@ export function SpendingTab() {
             })}
           </span>
         </div>
+        {prevWin &&
+          spend.data &&
+          prevSpend.data &&
+          prevSpend.data.currency === spend.data.currency && (
+            <CompareLines
+              currency={spend.data.currency}
+              prev={prevWin}
+              items={[
+                { label: t('total'), current: spend.data.total, previous: prevSpend.data.total },
+              ]}
+            />
+          )}
         {(spend.data?.items.filter((i) => !i.parentId).length ?? 0) === 0 ? (
           <p className="text-faint">{t('noSpending')}</p>
         ) : (

@@ -9,6 +9,8 @@ export interface ReportSearch {
   from?: DateStr | undefined;
   to?: DateStr | undefined;
   currency?: string | undefined;
+  /** Compare to the previous period (#348); only ever true when set. */
+  compare?: true | undefined;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -32,7 +34,9 @@ export function parseReportSearch(search: Record<string, unknown>): ReportSearch
   const currency = typeof c === 'string' && CUR.test(c) ? c.toUpperCase() : undefined;
   // A window whose ends are swapped is ignored rather than silently reordered.
   const window = from && to && from > to ? {} : { ...(from ? { from } : {}), ...(to ? { to } : {}) };
-  return { ...window, ...(currency ? { currency } : {}) };
+  const cmp = search['compare'];
+  const compare = cmp === '1' || cmp === 1 || cmp === true;
+  return { ...window, ...(currency ? { currency } : {}), ...(compare ? { compare: true as const } : {}) };
 }
 
 /** Serializes the shared window for `/reports/*` API calls; unset params are omitted. */

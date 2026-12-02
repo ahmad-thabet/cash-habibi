@@ -8,7 +8,8 @@ import { GroupedBarChart } from '../../charts/VerticalChart';
 import { useDigits } from '../data';
 import { denseInputClass } from '../Field';
 import { ReportBanner } from './ReportBanner';
-import { useReportSearch } from './search';
+import { CompareLines } from './CompareLines';
+import { usePreviousWindow, useReportSearch } from './search';
 
 interface Named {
   id: string | null;
@@ -54,6 +55,16 @@ export function CashFlowTab() {
     queryKey: ['rep-flow', from, to, currency ?? null, period, dividends],
     queryFn: () => api<Flow>('GET', `/reports/income-savings?${qs}`),
   });
+  const prevWin = usePreviousWindow();
+  const prevQ = useQuery({
+    queryKey: ['rep-flow', prevWin?.from, prevWin?.to, currency ?? null, period, dividends],
+    queryFn: () =>
+      api<Flow>(
+        'GET',
+        `/reports/income-savings?${reportQueryString({ ...prevWin!, currency })}&period=${period}&dividends=${dividends}`,
+      ),
+    enabled: prevWin !== null,
+  });
   const d = q.data;
   const m = (v: string) => `${formatMinor(v, digits(d!.currency))} ${d!.currency}`;
   const rate = (r: number | null) => (r === null ? '—' : `${r.toFixed(1)}%`);
@@ -96,6 +107,17 @@ export function CashFlowTab() {
         ) : (
           <>
             <ReportBanner missingRates={d!.missingRates} />
+            {prevWin && prevQ.data && prevQ.data.currency === d!.currency && (
+              <CompareLines
+                currency={d!.currency}
+                prev={prevWin}
+                items={[
+                  { label: t('income'), current: d!.totals.income, previous: prevQ.data.totals.income },
+                  { label: t('expense'), current: d!.totals.expense, previous: prevQ.data.totals.expense },
+                  { label: t('net'), current: d!.totals.net, previous: prevQ.data.totals.net },
+                ]}
+              />
+            )}
             <GroupedBarChart
               title={t('cashFlow')}
               labels={d!.periods.map((p) => p.period)}

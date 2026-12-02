@@ -10,6 +10,7 @@ export * from './positions.js';
 export * from './importing.js';
 export * from './reports.js';
 export * from './reports-search.js';
+export * from './compare.js';
 export * from './report-presets.js';
 export * from './chart.js';
 export * from './forecast.js';
