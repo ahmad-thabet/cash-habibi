@@ -1,0 +1,238 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { client, createTestEnv, type TestEnv } from './test/helpers.js';
+
+let env: TestEnv;
+let c: ReturnType<typeof client>;
+const API = '/api/v1';
+
+beforeAll(async () => {
+  env = await createTestEnv();
+  c = client(env.app);
+  expect(
+    (
+      await c.req('POST', `${API}/auth/setup`, {
+        email: 'bills@example.com',
+        password: 'correct horse battery',
+        displayName: 'B',
+        baseCurrency: 'ILS',
+        timezone: 'Asia/Jerusalem',
+      })
+    ).statusCode,
+  ).toBe(201);
+});
+afterAll(async () => env.close());
+
+async function req(method: string, url: string, body?: unknown, status = 200) {
+  const r = await c.req(
+    method,
+    `${API}${url}`,
+    body,
+    method === 'GET' ? { csrf: false } : undefined,
+  );
+  expect(r.statusCode, r.body).toBe(status);
+  return r.json();
+}
+const get = (url: string) => req('GET', url);
+const post = (url: string, body: unknown, status = 201) => req('POST', url, body, status);
+
+describe('create bill (#329)', () => {
+  it('splits a bill equally and materializes one lend entry per non-self share', async () => {
+    const amina = await post('/people', { name: 'Amina' });
+    const omar = await post('/people', { name: 'Omar' });
+    const bill = await post('/bills', {
+      title: 'Dinner',
+      currency: 'ILS',
+      totalMinor: '24000',
+      splitMode: 'equal',
+      paidAt: '2026-12-01',
+      shares: [
+        { counterpartyId: null },
+        { counterpartyId: amina.id },
+        { counterpartyId: omar.id },
+      ],
+    });
+    expect(bill.totalMinor).toBe('24000');
+    const balances = await get('/people/balances');
+    const owed = Object.fromEntries(
+      balances.map((b: { counterpartyId: string; balance: string }) => [b.counterpartyId, b.balance]),
+    );
+    // 24000 / 3 = 8000 each; the user's own share creates nothing.
+    expect(owed[amina.id]).toBe('8000');
+    expect(owed[omar.id]).toBe('8000');
+    const entries = await get(`/people/${amina.id}/entries`);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ kind: 'lend', amount: '8000', currency: 'ILS' });
+  });
+
+  it('splits exact and percent shares with the remainder on the last participant', async () => {
+    const amina = (await get('/people')).find((p: { name: string }) => p.name === 'Amina');
+    const omar = (await get('/people')).find((p: { name: string }) => p.name === 'Omar');
+    await post('/bills', {
+      title: 'Taxi',
+      currency: 'ILS',
+      totalMinor: '10000',
+      splitMode: 'exact',
+      paidAt: '2026-12-01',
+      shares: [
+        { counterpartyId: null, input: '0' },
+        { counterpartyId: amina.id, input: '4000' },
+        { counterpartyId: omar.id, input: '6000' },
+      ],
+    });
+    await post('/bills', {
+      title: 'Coffee',
+      currency: 'ILS',
+      totalMinor: '100',
+      splitMode: 'percent',
+      paidAt: '2026-12-01',
+      shares: [
+        { counterpartyId: amina.id, input: '3333' },
+        { counterpartyId: omar.id, input: '6667' },
+      ],
+    });
+    const balances = await get('/people/balances');
+    const owed = Object.fromEntries(
+      balances.map((b: { counterpartyId: string; balance: string }) => [b.counterpartyId, b.balance]),
+    );
+    // amina: 8000 + 4000 + 33, omar: 8000 + 6000 + 67
+    expect(owed[amina.id]).toBe('12033');
+    expect(owed[omar.id]).toBe('14067');
+  });
+
+  it('rejects bad input with 400 and business-rule violations with 422', async () => {
+    const amina = (await get('/people')).find((p: { name: string }) => p.name === 'Amina');
+    const base = {
+      title: 'X',
+      currency: 'ILS',
+      totalMinor: '10000',
+      paidAt: '2026-12-01',
+    };
+    // duplicate participant: 400 (shape)
+    expect(
+      (
+        await c.req('POST', `${API}/bills`, {
+          ...base,
+          splitMode: 'equal',
+          shares: [{ counterpartyId: amina.id }, { counterpartyId: amina.id }],
+        })
+      ).statusCode,
+    ).toBe(400);
+    // no non-self share, exact sum mismatch, percent total mismatch, bad currency: 422
+    for (const body of [
+      { ...base, splitMode: 'equal', shares: [{ counterpartyId: null }] },
+      {
+        ...base,
+        splitMode: 'exact',
+        shares: [{ counterpartyId: amina.id, input: '30' }],
+      },
+      {
+        ...base,
+        splitMode: 'percent',
+        shares: [{ counterpartyId: amina.id, input: '5000' }],
+      },
+      {
+        ...base,
+        currency: 'XXX',
+        splitMode: 'equal',
+        shares: [{ counterpartyId: amina.id }],
+      },
+      {
+        ...base,
+        splitMode: 'equal',
+        shares: [{ counterpartyId: '00000000-0000-0000-0000-000000000000' }],
+      },
+    ]) {
+      expect((await c.req('POST', `${API}/bills`, body)).statusCode).toBe(422);
+    }
+    // nothing was written on the failed validations
+    const entries = await get(`/people/${amina.id}/entries`);
+    expect(entries).toHaveLength(3);
+  });
+
+  it('checks the linked transaction ownership and currency', async () => {
+    const amina = (await get('/people')).find((p: { name: string }) => p.name === 'Amina');
+    const account = await post('/accounts', {
+      name: 'Cash',
+      type: 'cash',
+      currency: 'ILS',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    });
+    const usd = await post('/accounts', {
+      name: 'USD cash',
+      type: 'cash',
+      currency: 'USD',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    });
+    const tx = await post('/transactions', {
+      accountId: account.id,
+      amount: '-24000',
+      postedDate: '2026-12-01',
+      description: 'Dinner',
+    });
+    const wrongCur = await post('/transactions', {
+      accountId: usd.id,
+      amount: '-6000',
+      postedDate: '2026-12-01',
+    });
+    // currency mismatch: 422; nothing written
+    expect(
+      (
+        await c.req('POST', `${API}/bills`, {
+          title: 'Wrong currency',
+          currency: 'ILS',
+          totalMinor: '100',
+          splitMode: 'equal',
+          paidAt: '2026-12-01',
+          transactionId: wrongCur.id,
+          shares: [{ counterpartyId: amina.id }],
+        })
+      ).statusCode,
+    ).toBe(422);
+    const bill = await post('/bills', {
+      title: 'Linked dinner',
+      currency: 'ILS',
+      totalMinor: '24000',
+      splitMode: 'equal',
+      paidAt: '2026-12-01',
+      transactionId: tx.id,
+      shares: [{ counterpartyId: amina.id }],
+    });
+    expect(bill.transactionId).toBe(tx.id);
+    const entries = await get(`/people/${amina.id}/entries`);
+    expect(entries.find((e: { notes: string }) => e.notes === 'Linked dinner').transactionId).toBe(
+      tx.id,
+    );
+  });
+
+  it('never accepts another user\u2019s counterparty', async () => {
+    // a second user joins via an invite and has their own person
+    const invite = await post('/users/invites', { email: 'other@example.com', role: 'member' });
+    const other = client(env.app);
+    expect(
+      (
+        await other.req('POST', `${API}/auth/invite/accept`, {
+          token: invite.token,
+          password: 'correct horse battery',
+          baseCurrency: 'ILS',
+          timezone: 'Asia/Jerusalem',
+        })
+      ).statusCode,
+    ).toBe(201);
+    const made = await other.req('POST', `${API}/people`, { name: 'NotMine' });
+    expect(made.statusCode).toBe(201);
+    expect(
+      (
+        await c.req('POST', `${API}/bills`, {
+          title: 'Stolen person',
+          currency: 'ILS',
+          totalMinor: '100',
+          splitMode: 'equal',
+          paidAt: '2026-12-01',
+          shares: [{ counterpartyId: made.json().id }],
+        })
+      ).statusCode,
+    ).toBe(422);
+  });
+});

@@ -19,6 +19,7 @@ import { sessionPlugin } from './plugins/session.js';
 import multipart from '@fastify/multipart';
 import { reportRoutes } from './routes/reports.js';
 import { peopleRoutes } from './routes/people.js';
+import { billRoutes } from './routes/bills.js';
 import { configureCrypto } from './services/crypto.js';
 import { configureWebhooks } from './services/webhooks.js';
 import { webhookRoutes } from './routes/webhooks.js';
@@ -188,6 +189,7 @@ export async function buildApp({
   await app.register(investmentRoutes, { prefix: '/api/v1', database, config });
   await app.register(reportRoutes, { prefix: '/api/v1', database });
   await app.register(peopleRoutes, { prefix: '/api/v1', database });
+  await app.register(billRoutes, { prefix: '/api/v1', database });
   senders.smtpUrl = config.SMTP_URL;
   senders.from = config.SMTP_FROM;
   await app.register(settingsRoutes, { prefix: '/api/v1', database, config });
