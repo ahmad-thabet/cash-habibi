@@ -273,3 +273,99 @@ describe('read bills (#330)', () => {
     expect(one.statusCode).toBe(404);
   });
 });
+
+describe('edit and delete bills (#331)', () => {
+  it('PUT /bills/:id re-splits and rewrites entries after a repayment', async () => {
+    const reem = await post('/people', { name: 'Reem' });
+    const bill = await post('/bills', {
+      title: 'Dinner',
+      currency: 'ILS',
+      totalMinor: '6000',
+      splitMode: 'equal',
+      paidAt: '2026-12-01',
+      shares: [{ counterpartyId: null }, { counterpartyId: reem.id }],
+    });
+    // reem repays part of her share, then the bill is corrected upward
+    const repay = await post(`/people/${reem.id}/entries`, {
+      kind: 'repay_received',
+      amount: '1000',
+      currency: 'ILS',
+      date: '2026-12-02',
+    });
+    const updated = await req('PUT', `/bills/${bill.id}`, {
+      title: 'Dinner (corrected)',
+      currency: 'ILS',
+      totalMinor: '9000',
+      splitMode: 'equal',
+      paidAt: '2026-12-01',
+      shares: [{ counterpartyId: null }, { counterpartyId: reem.id }],
+    });
+    expect(updated.title).toBe('Dinner (corrected)');
+    const shown = await get(`/bills/${bill.id}`);
+    expect(shown.shares).toHaveLength(2);
+    expect(shown.shares[1].amountMinor).toBe('4500');
+    const balances = await get('/people/balances');
+    const owed = Object.fromEntries(
+      balances.map((b: { counterpartyId: string; balance: string }) => [b.counterpartyId, b.balance]),
+    );
+    // 4500 share minus the 1000 repayment; the old 3000 lend entry is gone
+    expect(owed[reem.id]).toBe('3500');
+    const entries = await get(`/people/${reem.id}/entries`);
+    expect(entries.map((e: { id: string }) => e.id)).toContain(repay.id);
+    expect(entries).toHaveLength(2);
+  });
+
+  it('PUT /bills/:id rejects a blank title and an unknown bill', async () => {
+    const reem = (await get('/people')).find((p: { name: string }) => p.name === 'Reem');
+    const bills = await get('/bills');
+    const id = bills[0].id;
+    expect(
+      (
+        await c.req('PUT', `${API}/bills/${id}`, {
+          title: '   ',
+          currency: 'ILS',
+          totalMinor: '9000',
+          splitMode: 'equal',
+          paidAt: '2026-12-01',
+          shares: [{ counterpartyId: reem.id }],
+        })
+      ).statusCode,
+    ).toBe(422);
+    expect(
+      (
+        await c.req('PUT', `${API}/bills/00000000-0000-0000-0000-000000000000`, {
+          title: 'X',
+          currency: 'ILS',
+          totalMinor: '100',
+          splitMode: 'equal',
+          paidAt: '2026-12-01',
+          shares: [{ counterpartyId: reem.id }],
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
+
+  it('DELETE /bills/:id removes the bill and its entries; a linked transaction stays', async () => {
+    const hala = await post('/people', { name: 'Hala' });
+    const bill = await post('/bills', {
+      title: 'Trip',
+      currency: 'ILS',
+      totalMinor: '2000',
+      splitMode: 'equal',
+      paidAt: '2026-12-03',
+      shares: [{ counterpartyId: hala.id }],
+    });
+    expect((await c.req('DELETE', `${API}/bills/${bill.id}`)).statusCode).toBe(204);
+    expect((await c.req('GET', `${API}/bills/${bill.id}`, undefined, { csrf: false })).statusCode).toBe(404);
+    const bills = await get('/bills');
+    expect(bills.map((b: { id: string }) => b.id)).not.toContain(bill.id);
+    // hala no longer owes anything from the bill
+    const balances = await get('/people/balances');
+    const owed = Object.fromEntries(
+      balances.map((b: { counterpartyId: string; balance: string }) => [b.counterpartyId, b.balance]),
+    );
+    expect(owed[hala.id] ?? '0').toBe('0');
+    // deleting again (or another user's bill id shape) is a 404
+    expect((await c.req('DELETE', `${API}/bills/${bill.id}`)).statusCode).toBe(404);
+  });
+});

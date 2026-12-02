@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { currencyCode, dateStr, positiveMinorStr, sessionSecurity, uuidStr } from '../common.js';
 import type { Database } from '../db/client.js';
 import { requireUser } from '../plugins/session.js';
-import { createBill, getBill, listBills } from '../services/bills.js';
+import { createBill, deleteBill, getBill, listBills, updateBill } from '../services/bills.js';
 
 const shareIn = z.object({
   counterpartyId: uuidStr.nullable(),
@@ -45,5 +45,26 @@ export const billRoutes: FastifyPluginAsync<{ database: Database }> = async (app
     '/bills/:id',
     { schema: { tags: ['bills'], security: sessionSecurity, params: z.object({ id: uuidStr }) } },
     async (req) => getBill(db, requireUser(req).id, req.params.id),
+  );
+  // #331: edit recomputes shares and rewrites linked entries; delete cascades shares and entries.
+  r.put(
+    '/bills/:id',
+    {
+      schema: {
+        tags: ['bills'],
+        security: sessionSecurity,
+        params: z.object({ id: uuidStr }),
+        body: billIn,
+      },
+    },
+    async (req) => updateBill(db, requireUser(req).id, req.params.id, req.body),
+  );
+  r.delete(
+    '/bills/:id',
+    { schema: { tags: ['bills'], security: sessionSecurity, params: z.object({ id: uuidStr }) } },
+    async (req, reply) => {
+      await deleteBill(db, requireUser(req).id, req.params.id);
+      return reply.code(204).send();
+    },
   );
 };

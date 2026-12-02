@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import { splitEqual, splitExact, splitPercent } from '@cash-habibi/core';
 import type { Db } from '../db/client.js';
@@ -197,4 +197,113 @@ export async function getBill(db: Db, userId: string, id: string) {
     .where(eq(s.billShares.billId, id))
     .orderBy(asc(s.billShares.position));
   return { ...billDto(bill), shares: shares.map(shareDto) };
+}
+
+/** #331: edit recomputes shares and rewrites the linked entries in one transaction; repayments stay. */
+export async function updateBill(db: Db, userId: string, id: string, input: BillInput) {
+  const [existing] = await db
+    .select({ id: s.bills.id })
+    .from(s.bills)
+    .where(and(eq(s.bills.id, id), eq(s.bills.userId, userId)));
+  if (!existing) throw new HttpError(404, 'Bill not found');
+
+  if (typeof input.title !== 'string' || input.title.trim().length === 0)
+    throw new HttpError(422, 'Title is required');
+  const title = input.title.trim();
+  const total = parseTotal(input.totalMinor);
+  const mode = input.splitMode as SplitMode;
+  if (!SPLIT_MODES.includes(mode))
+    throw new HttpError(422, `Split mode must be one of: ${SPLIT_MODES.join(', ')}`);
+  await assertCurrency(db, input.currency);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.paidAt)) throw new HttpError(422, 'Date must be YYYY-MM-DD');
+
+  const shares = input.shares;
+  if (shares.length === 0) throw new HttpError(422, 'A bill needs at least one share');
+  if (!shares.some((sh) => sh.counterpartyId !== null))
+    throw new HttpError(422, 'At least one share must go to another person');
+  const seen = new Set<string>();
+  for (const sh of shares) {
+    const key = sh.counterpartyId ?? 'self';
+    if (seen.has(key)) throw new HttpError(400, 'Duplicate participant in the bill');
+    seen.add(key);
+  }
+  const cpIds = shares.map((sh) => sh.counterpartyId).filter((v): v is string => v !== null);
+  if (cpIds.length > 0) {
+    const owned = await db
+      .select({ id: s.counterparties.id })
+      .from(s.counterparties)
+      .where(and(eq(s.counterparties.userId, userId), inArray(s.counterparties.id, cpIds)));
+    if (owned.length !== cpIds.length) throw new HttpError(422, 'Unknown counterparty');
+  }
+  const transactionId = input.transactionId ?? null;
+  if (transactionId) {
+    const [tx] = await db
+      .select({ id: s.transactions.id, currency: s.transactions.currency })
+      .from(s.transactions)
+      .where(and(eq(s.transactions.id, transactionId), eq(s.transactions.userId, userId)));
+    if (!tx) throw new HttpError(422, 'Linked transaction not found');
+    if (tx.currency !== input.currency)
+      throw new HttpError(422, 'Linked transaction currency must match the bill currency');
+  }
+
+  const inputs = shares.map((sh) => parseInput(sh.input, mode));
+  const amounts = computeAmounts(mode, total, inputs);
+
+  return db.transaction(async (tx) => {
+    // Shares cascade-delete their materialized entries; plain and repay entries stay untouched.
+    await tx.delete(s.billShares).where(eq(s.billShares.billId, id));
+    const [bill] = await tx
+      .update(s.bills)
+      .set({
+        title,
+        currency: input.currency,
+        totalMinor: total,
+        splitMode: mode,
+        paidAt: input.paidAt,
+        transactionId,
+        note: input.note ?? null,
+        updatedAt: sql`now()`,
+      })
+      .where(eq(s.bills.id, id))
+      .returning();
+    for (const [i, sh] of shares.entries()) {
+      const shareId = uuidv7();
+      const [share] = await tx
+        .insert(s.billShares)
+        .values({
+          id: shareId,
+          billId: id,
+          counterpartyId: sh.counterpartyId,
+          inputValue: inputs[i] ?? null,
+          amountMinor: amounts[i] ?? 0n,
+          position: i,
+        })
+        .returning();
+      if (sh.counterpartyId !== null && (amounts[i] ?? 0n) > 0n) {
+        await tx.insert(s.peopleEntries).values({
+          id: uuidv7(),
+          userId,
+          counterpartyId: sh.counterpartyId,
+          kind: 'lend',
+          amount: amounts[i] ?? 0n,
+          currency: input.currency,
+          date: input.paidAt,
+          notes: title,
+          transactionId,
+          billShareId: share!.id,
+        });
+      }
+    }
+    return billDto(bill!);
+  });
+}
+
+/** #331: delete removes the bill, its shares and their entries (cascade); a linked transaction stays. */
+export async function deleteBill(db: Db, userId: string, id: string) {
+  const [existing] = await db
+    .select({ id: s.bills.id })
+    .from(s.bills)
+    .where(and(eq(s.bills.id, id), eq(s.bills.userId, userId)));
+  if (!existing) throw new HttpError(404, 'Bill not found');
+  await db.delete(s.bills).where(eq(s.bills.id, id));
 }

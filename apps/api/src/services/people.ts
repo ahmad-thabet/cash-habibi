@@ -101,6 +101,19 @@ export async function updatePerson(
 
 export async function deletePerson(db: Db, userId: string, id: string) {
   await getPerson(db, userId, id);
+  // #331: a person on a bill (as participant or payer) cannot be deleted; plain entries still cascade.
+  const share = await db
+    .select({ id: s.billShares.id })
+    .from(s.billShares)
+    .where(eq(s.billShares.counterpartyId, id))
+    .limit(1);
+  const payer = await db
+    .select({ id: s.bills.id })
+    .from(s.bills)
+    .where(eq(s.bills.payerCounterpartyId, id))
+    .limit(1);
+  if (share.length > 0 || payer.length > 0)
+    throw new HttpError(422, 'This person is on a bill: delete or edit the bill first');
   // Untie repayment schedules first: they keep running, just no longer post to a ledger.
   await db
     .update(s.scheduledPayments)
