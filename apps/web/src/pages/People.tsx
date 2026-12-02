@@ -15,6 +15,8 @@ import {
 import { usePickerCurrencies, useDigits } from './data';
 import { ErrorState, ListSkeleton } from './State';
 import { BillForm } from './BillForm';
+import { BillsTab } from './BillsTab';
+import { TabList } from './TabList';
 
 interface Person {
   id: string;
@@ -30,6 +32,8 @@ interface Entry {
   date: string;
   notes: string | null;
   transactionId: string | null;
+  billId: string | null;
+  billTitle: string | null;
 }
 interface Balance {
   counterpartyId: string;
@@ -221,6 +225,11 @@ function PersonDetail({ person, onError }: { person: Person; onError: (e: unknow
                 {e.notes ? ` · ${e.notes}` : ''}
                 {e.transactionId ? ` · ${t('linkedTx')}` : ''}
               </span>
+              {e.billId ? (
+                <span className="ms-2 rounded-full bg-brand/15 px-2 py-0.5 text-xs text-brand">
+                  {t('fromBill', { title: e.billTitle ?? '' })}
+                </span>
+              ) : null}
             </span>
             <span className="flex shrink-0 items-center gap-2">
               <TxLinkSelect
@@ -260,6 +269,7 @@ export function PeoplePage() {
   const [open, setOpen] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [billOpen, setBillOpen] = useState(false);
+  const [tab, setTab] = useState('people');
   const people = useQuery({ queryKey: ['people'], queryFn: () => api<Person[]>('GET', '/people') });
   const balances = useQuery({
     queryKey: ['people-balances'],
@@ -336,11 +346,22 @@ export function PeoplePage() {
         </div>
       </form>
 
-      {people.data && people.data.length === 0 ? (
-        <p className="text-sm text-faint">{t('noPeople')}</p>
-      ) : null}
-      <ul className="space-y-2">
-        {(people.data ?? []).map((p) => (
+      <TabList
+        label={t('pageSections')}
+        active={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'people', label: t('peopleTitle') },
+          { id: 'bills', label: t('billsTab') },
+        ]}
+      >
+        {tab === 'people' ? (
+          <>
+            {people.data && people.data.length === 0 ? (
+              <p className="text-sm text-faint">{t('noPeople')}</p>
+            ) : null}
+            <ul className="space-y-2">
+            {(people.data ?? []).map((p) => (
           <li key={p.id} className={panelClass}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               {renaming === p.id ? (
@@ -420,10 +441,15 @@ export function PeoplePage() {
                 </button>
               </span>
             </div>
-            {open === p.id ? <PersonDetail person={p} onError={onError} /> : null}
-          </li>
-        ))}
-      </ul>
+              {open === p.id ? <PersonDetail person={p} onError={onError} /> : null}
+            </li>
+          ))}
+            </ul>
+          </>
+        ) : (
+          <BillsTab people={people.data ?? []} onError={onError} />
+        )}
+      </TabList>
       <BillForm people={people.data ?? []} open={billOpen} onClose={() => setBillOpen(false)} />
     </section>
   );

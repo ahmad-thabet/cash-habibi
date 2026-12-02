@@ -17,6 +17,25 @@ interface Person {
 type Mode = 'equal' | 'exact' | 'percent';
 const MODES: Mode[] = ['equal', 'exact', 'percent'];
 
+export interface BillEdit {
+  id: string;
+  title: string;
+  currency: string;
+  totalMinor: string;
+  splitMode: Mode;
+  paidAt: string;
+  shares: { counterpartyId: string | null; inputValue: string | null }[];
+}
+
+/** Minor units as plain decimal text (no grouping): "24000" with 2 digits -> "240.00". */
+const minorToMajorText = (minor: string, digits: number): string => {
+  const neg = minor.startsWith('-');
+  const p = (neg ? minor.slice(1) : minor).padStart(digits + 1, '0');
+  const int = digits ? p.slice(0, -digits) : p;
+  const frac = digits ? p.slice(-digits) : '';
+  return `${neg ? '-' : ''}${int}${frac ? '.' + frac : ''}`;
+};
+
 /** A percent like "33.33" as integer basis points ("3333"), or null when blank/invalid. */
 const parsePercent = (text: string): bigint | null => {
   if (!text.trim()) return null;
@@ -32,21 +51,39 @@ export function BillForm({
   people,
   open,
   onClose,
+  edit,
 }: {
   people: Person[];
   open: boolean;
   onClose: () => void;
+  edit?: BillEdit | null;
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const currencies = usePickerCurrencies();
   const digits = useDigits();
+  // Editing pre-fills via lazy initial state; BillsTab remounts the form with key={edit.id}.
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>('equal');
-  const [total, setTotal] = useState('');
-  const [currency, setCurrency] = useState('');
-  const [picked, setPicked] = useState<string[]>([]);
-  const [inputs, setInputs] = useState<Record<string, string>>({});
+  const [mode, setMode] = useState<Mode>(edit?.splitMode ?? 'equal');
+  const [total, setTotal] = useState(() =>
+    edit ? minorToMajorText(edit.totalMinor, 2) : '',
+  );
+  const [currency, setCurrency] = useState(edit?.currency ?? '');
+  const [picked, setPicked] = useState<string[]>(() =>
+    edit ? edit.shares.filter((s) => s.counterpartyId).map((s) => s.counterpartyId!) : [],
+  );
+  const [inputs, setInputs] = useState<Record<string, string>>(() => {
+    if (!edit) return {};
+    const ins: Record<string, string> = {};
+    for (const sh of edit.shares) {
+      if (sh.inputValue !== null)
+        ins[sh.counterpartyId ?? 'self'] = minorToMajorText(
+          sh.inputValue,
+          edit.splitMode === 'percent' ? 2 : digits(edit.currency),
+        );
+    }
+    return ins;
+  });
 
   const cur = currency || currencies.data?.[0]?.code || '';
   const totalMinor = parseMajor(total, digits(cur));
@@ -84,7 +121,7 @@ export function BillForm({
   }
 
   const mut = useMutation({
-    mutationFn: (b: unknown) => api('POST', '/bills', b),
+    mutationFn: (b: unknown) => (edit ? api('PUT', `/bills/${edit.id}`, b) : api('POST', '/bills', b)),
     onSuccess: async () => {
       setError(null);
       setTotal('');
@@ -145,7 +182,7 @@ export function BillForm({
             {error}
           </p>
         ) : null}
-        <Field label={t('billTitle')} name="title" required maxLength={200} />
+        <Field label={t('billTitle')} name="title" required maxLength={200} defaultValue={edit?.title} />
         <div className="grid grid-cols-2 gap-2">
           <label className="block text-sm font-medium text-sub">
             {t('total')}
@@ -174,7 +211,13 @@ export function BillForm({
             </select>
           </label>
         </div>
-        <Field label={t('date')} name="date" type="date" required defaultValue={today()} />
+        <Field
+          label={t('date')}
+          name="date"
+          type="date"
+          required
+          defaultValue={edit?.paidAt ?? today()}
+        />
         <fieldset className="grid gap-1">
           <legend className="text-sm font-medium text-sub">{t('billSplitMode')}</legend>
           <div className="flex gap-3">
