@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { currencyCode, dateStr, positiveMinorStr, sessionSecurity, uuidStr } from '../common.js';
 import type { Database } from '../db/client.js';
 import { requireUser } from '../plugins/session.js';
-import { createBill } from '../services/bills.js';
+import { createBill, getBill, listBills } from '../services/bills.js';
 
 const shareIn = z.object({
   counterpartyId: uuidStr.nullable(),
@@ -34,5 +34,16 @@ export const billRoutes: FastifyPluginAsync<{ database: Database }> = async (app
     { schema: { tags: ['bills'], security: sessionSecurity, body: billIn } },
     async (req, reply) =>
       reply.code(201).send(await createBill(db, requireUser(req).id, req.body)),
+  );
+  // #330: read bills, and entries carry billId/billTitle (see services/people.ts listEntries).
+  r.get(
+    '/bills',
+    { schema: { tags: ['bills'], security: sessionSecurity } },
+    async (req) => listBills(db, requireUser(req).id),
+  );
+  r.get(
+    '/bills/:id',
+    { schema: { tags: ['bills'], security: sessionSecurity, params: z.object({ id: uuidStr }) } },
+    async (req) => getBill(db, requireUser(req).id, req.params.id),
   );
 };

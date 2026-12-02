@@ -127,15 +127,19 @@ function parseAmount(v: unknown): bigint {
   return n;
 }
 
+/** Entries newest first, with the bill they came from when they materialized a share (#330). */
 export async function listEntries(db: Db, userId: string, counterpartyId: string) {
   await getPerson(db, userId, counterpartyId);
-  return db
-    .select()
+  const rows = await db
+    .select({ entry: s.peopleEntries, billId: s.billShares.billId, billTitle: s.bills.title })
     .from(s.peopleEntries)
+    .leftJoin(s.billShares, eq(s.billShares.id, s.peopleEntries.billShareId))
+    .leftJoin(s.bills, eq(s.bills.id, s.billShares.billId))
     .where(
       and(eq(s.peopleEntries.counterpartyId, counterpartyId), eq(s.peopleEntries.userId, userId)),
     )
     .orderBy(desc(s.peopleEntries.date), desc(s.peopleEntries.createdAt));
+  return rows.map((r) => ({ ...r.entry, billId: r.billId ?? null, billTitle: r.billTitle ?? null }));
 }
 
 export async function createEntry(

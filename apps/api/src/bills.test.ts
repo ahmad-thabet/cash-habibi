@@ -236,3 +236,40 @@ describe('create bill (#329)', () => {
     ).toBe(422);
   });
 });
+
+describe('read bills (#330)', () => {
+  it('lists bills, shows one with shares, and entries carry the bill link', async () => {
+    const amina = (await get('/people')).find((p: { name: string }) => p.name === 'Amina');
+    const bills = await get('/bills');
+    expect(bills.length).toBeGreaterThanOrEqual(3);
+    const dinner = bills.find((b: { title: string }) => b.title === 'Dinner') ??
+      bills.find((b: { title: string }) => b.title === 'Linked dinner');
+    const one = await get(`/bills/${dinner.id}`);
+    expect(one.shares.length).toBeGreaterThanOrEqual(1);
+    expect(one.shares[0].amountMinor).toBeTruthy();
+    const entries = await get(`/people/${amina.id}/entries`);
+    const fromBill = entries.filter((e: { billId: string | null }) => e.billId !== null);
+    expect(fromBill.length).toBeGreaterThanOrEqual(2);
+    expect(fromBill[0].billTitle).toBeTruthy();
+  });
+
+  it('keeps bills private per user', async () => {
+    const invite = await post('/users/invites', { email: 'third@example.com', role: 'member' });
+    const other = client(env.app);
+    expect(
+      (
+        await other.req('POST', `${API}/auth/invite/accept`, {
+          token: invite.token,
+          password: 'correct horse battery',
+          baseCurrency: 'ILS',
+          timezone: 'Asia/Jerusalem',
+        })
+      ).statusCode,
+    ).toBe(201);
+    const bills = await other.req('GET', `${API}/bills`, undefined, { csrf: false });
+    expect(bills.json()).toEqual([]);
+    const mine = await get('/bills');
+    const one = await other.req('GET', `${API}/bills/${mine[0].id}`, undefined, { csrf: false });
+    expect(one.statusCode).toBe(404);
+  });
+});
