@@ -19,6 +19,7 @@ test.describe('split the bill (#337)', () => {
     const ts = Date.now().toString(36);
     const names = [`PW A ${ts}`, `PW B ${ts}`, `PW C ${ts}`];
     for (const n of names) await addPerson(page, n);
+    const [nameA, nameB] = names as [string, string, string];
 
     await page.goto('/people');
     await page.getByRole('button', { name: 'Split a bill' }).click();
@@ -39,15 +40,15 @@ test.describe('split the bill (#337)', () => {
 
     // People ledger: each friend owes 60.00, entry links back to the bill.
     await page.getByRole('tab', { name: 'People' }).click();
-    const panelA = page.locator('li', { hasText: names[0] });
-    await panelA.getByRole('button', { name: new RegExp(`^${names[0]}`) }).click();
+    const panelA = page.locator('li', { hasText: nameA });
+    await panelA.getByRole('button', { name: new RegExp(`^${nameA}`) }).click();
     await expect(panelA.getByText('owes you 60.00 ILS')).toBeVisible();
     await expect(panelA.getByText(`From bill: Dinner ${ts}`)).toBeVisible();
 
     // Repayment shortcut from the bill detail settles that person.
     await page.getByRole('tab', { name: 'Bills' }).click();
     await row.getByRole('button', { name: new RegExp(`^Dinner ${ts}`) }).click();
-    await row.locator('li', { hasText: names[0] }).getByRole('button', { name: 'Record repayment' }).click();
+    await row.locator('li', { hasText: nameA }).getByRole('button', { name: 'Record repayment' }).click();
     await page.getByRole('tab', { name: 'People' }).click();
     await expect(panelA.getByText('settled up')).toBeVisible();
 
@@ -61,7 +62,7 @@ test.describe('split the bill (#337)', () => {
     await page.getByRole('tab', { name: 'People' }).click();
     // A repaid 60, so they still owe 15; B and C owe 75.
     await expect(panelA.getByText('owes you 15.00 ILS')).toBeVisible();
-    const panelB = page.locator('li', { hasText: names[1] });
+    const panelB = page.locator('li', { hasText: nameB });
     await expect(panelB.getByText('owes you 75.00 ILS')).toBeVisible();
 
     // Delete the bill: entries are removed, the repayment stays (A overpaid).
