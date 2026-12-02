@@ -1,5 +1,5 @@
 import { useSearch } from '@tanstack/react-router';
-import { parseReportSearch, type ReportSearch } from '@cash-habibi/core';
+import { parseReportSearch, previousRange, type ReportSearch } from '@cash-habibi/core';
 import { daysAgo, today } from '../../dates';
 
 const KEY = 'ledger.reports.window';
@@ -30,7 +30,12 @@ export function saveWindow(w: { from: string; to: string; currency?: string | un
  * The shared reports window: the URL params when set, otherwise the window remembered on this
  * device, otherwise the last 90 days (#340/#341). URL params stay authoritative.
  */
-export function useReportSearch(): { from: string; to: string; currency?: string | undefined } {
+export function useReportSearch(): {
+  from: string;
+  to: string;
+  currency?: string | undefined;
+  compare: boolean;
+} {
   const raw = useSearch({ strict: false }) as Record<string, unknown>;
   const s = parseReportSearch(raw);
   const saved = s.from || s.to || s.currency ? null : readSavedWindow();
@@ -38,5 +43,12 @@ export function useReportSearch(): { from: string; to: string; currency?: string
     from: s.from ?? saved?.from ?? daysAgo(90),
     to: s.to ?? saved?.to ?? today(),
     currency: s.currency ?? saved?.currency,
+    compare: s.compare === true,
   };
+}
+
+/** The previous window when "compare to previous period" is on (#348), else null. */
+export function usePreviousWindow(): { from: string; to: string } | null {
+  const { from, to, compare } = useReportSearch();
+  return compare ? previousRange(from, to) : null;
 }

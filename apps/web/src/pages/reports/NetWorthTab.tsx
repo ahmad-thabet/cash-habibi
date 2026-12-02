@@ -8,7 +8,8 @@ import { bidi } from '../../charts/summary';
 import { AllocationCharts } from '../Allocation';
 import { useDigits } from '../data';
 import { ReportBanner } from './ReportBanner';
-import { useReportSearch } from './search';
+import { CompareLines } from './CompareLines';
+import { usePreviousWindow, useReportSearch } from './search';
 
 interface NwPoint {
   asOf: string;
@@ -30,6 +31,20 @@ export function NetWorthTab() {
         `/reports/net-worth?${reportQueryString({ from, to, currency })}&interval=week`,
       ),
   });
+  const prevWin = usePreviousWindow();
+  const prev = useQuery({
+    queryKey: ['rep-nw', prevWin?.from, prevWin?.to, currency ?? null],
+    queryFn: () =>
+      api<{ currency: string; points: NwPoint[] }>(
+        'GET',
+        `/reports/net-worth?${reportQueryString({ ...prevWin!, currency })}&interval=week`,
+      ),
+    enabled: prevWin !== null,
+  });
+  const lastValue = (pts?: NwPoint[]) =>
+    [...(pts ?? [])].reverse().find((p) => p.netWorth !== null)?.netWorth ?? null;
+  const curEnd = lastValue(nw.data?.points);
+  const prevEnd = lastValue(prev.data?.points);
   const cur = nw.data?.currency ?? currency ?? 'USD';
   const m = (v: string | null) => (v === null ? '—' : `${formatMinor(v, digits(cur))} ${cur}`);
 
@@ -57,6 +72,13 @@ export function NetWorthTab() {
                   ? t('nwChangeNoPct', { value: bidi(m(change.change)) })
                   : t('nwChange', { value: bidi(m(change.change)), pct: `${change.pct}%` })}
               </p>
+            )}
+            {prevWin && curEnd !== null && prevEnd !== null && prev.data?.currency === cur && (
+              <CompareLines
+                currency={cur}
+                prev={prevWin}
+                items={[{ label: t('netWorth'), current: curEnd, previous: prevEnd }]}
+              />
             )}
             <LineChart
               title={t('netWorthOverTime')}

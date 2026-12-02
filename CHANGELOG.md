@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.17.0
+- Net worth, Cash flow and Spending can compare against the previous period with one toggle in the Reports header: the previous window has the same length (whole months map to the same number of whole months before), deltas are per currency, and the toggle lives in the URL (#348).
 - Custom reports get stable per-report URLs under the Custom tab, and the builder's chart view uses the shared chart kit; the table or chart choice is preserved per saved report (#347).
 - Budgets merges Budget vs actual: per-line progress bars with an accessible text and icon over-budget state, and yearly and forecast as sub-views of the same tab (#346).
 - Spending is one report with a category/tag/payee switcher and top-N bars with an Other bucket; the monthly matrix stays with drill-down and becomes cards on phones (#345).
