@@ -188,6 +188,13 @@ function SavingsRateWidget() {
             <dt className="text-sub">{t('spendMonth')}</dt>
             <dd className="text-fg">{fmt(x.totals.expense, x.currency)}</dd>
           </div>
+          <Link
+            to="/reports/cash-flow"
+            search={{ from, to }}
+            className="inline-block text-xs text-brand underline underline-offset-2"
+          >
+            {t('viewAll')}
+          </Link>
         </dl>
       )}
     </State>
@@ -207,6 +214,12 @@ function AllocationWidget() {
   });
   return (
     <State q={q} empty={(q.data?.byType.length ?? 0) === 0}>
+      <Link
+        to="/reports/net-worth"
+        className="mb-1 inline-block text-xs text-brand underline underline-offset-2"
+      >
+        {t('viewAll')}
+      </Link>
       <table className="w-full text-sm">
         <tbody>
           {q.data?.byType.map((b) => (

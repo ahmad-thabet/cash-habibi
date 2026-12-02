@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, type User } from '../api';
+import { today } from '../dates';
 import { formatMinor } from '../money';
 import { DashboardWidgets } from './DashboardWidgets';
 import { useDigits, type Dashboard } from './data';
@@ -230,7 +231,11 @@ export function DashboardPage({ user }: { user: User }) {
           <div className="glass-panel rounded-3xl p-5">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-semibold text-fg">{t('cashFlow')}</h2>
-              <Link to="/reports" className="text-xs font-semibold text-brand hover:text-fg">
+              <Link
+                to="/reports/cash-flow"
+                search={{ from: `${today().slice(0, 8)}01`, to: today() }}
+                className="text-xs font-semibold text-brand hover:text-fg"
+              >
                 {t('viewAll')}
               </Link>
             </div>
@@ -399,7 +404,7 @@ export function DashboardPage({ user }: { user: User }) {
                   {t('navAccounts')}
                 </Link>
                 <Link
-                  to="/reports"
+                  to="/reports/net-worth"
                   className="ms-auto text-xs font-semibold text-brand hover:text-fg"
                 >
                   {t('viewHistory')}
