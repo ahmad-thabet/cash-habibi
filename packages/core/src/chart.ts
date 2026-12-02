@@ -127,3 +127,17 @@ export function truncateLabel(label: string, maxChars: number): string {
   if (label.length <= maxChars) return label;
   return `${label.slice(0, Math.max(0, maxChars - 1)).trimEnd()}…`;
 }
+
+/**
+ * Top-N-plus-"other" grouping for ranked bar charts (#345): items sorted by value descending;
+ * the first n stay, the rest sum into `other` (null when everything fits). The caller localizes
+ * the "other" label.
+ */
+export function topNPlusOther(
+  items: { label: string; value: number }[],
+  n: number,
+): { top: { label: string; value: number }[]; other: number | null } {
+  const sorted = [...items].sort((a, b) => b.value - a.value);
+  if (sorted.length <= n) return { top: sorted, other: null };
+  return { top: sorted.slice(0, n), other: sorted.slice(n).reduce((a, i) => a + i.value, 0) };
+}

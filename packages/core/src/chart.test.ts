@@ -6,6 +6,7 @@ import {
   maxBuckets,
   niceTicks,
   summarize,
+  topNPlusOther,
   truncateLabel,
   type ChartPoint,
 } from './chart.js';
@@ -171,5 +172,41 @@ describe('truncateLabel', () => {
     expect(truncateLabel('Jan', 10)).toBe('Jan');
     expect(truncateLabel('September 2026', 10)).toBe('September…');
     expect(truncateLabel('abcdef', 4)).toBe('abc…');
+  });
+});
+
+describe('topNPlusOther (#345)', () => {
+  const items = [
+    { label: 'A', value: 100 },
+    { label: 'B', value: 80 },
+    { label: 'C', value: 60 },
+    { label: 'D', value: 40 },
+    { label: 'E', value: 20 },
+  ];
+
+  it('returns everything when items fit, sorted descending', () => {
+    const r = topNPlusOther(items.slice(0, 3), 3);
+    expect(r.other).toBeNull();
+    expect(r.top.map((i) => i.label)).toEqual(['A', 'B', 'C']);
+  });
+
+  it('aggregates the tail into other', () => {
+    const r = topNPlusOther(items, 3);
+    expect(r.top.map((i) => i.label)).toEqual(['A', 'B', 'C']);
+    expect(r.other).toBe(60);
+  });
+
+  it('handles ties, zeros and a single item', () => {
+    expect(topNPlusOther([{ label: 'A', value: 0 }], 5).other).toBeNull();
+    const r = topNPlusOther(
+      [
+        { label: 'A', value: 10 },
+        { label: 'B', value: 10 },
+        { label: 'C', value: 0 },
+      ],
+      1,
+    );
+    expect(r.top).toHaveLength(1);
+    expect(r.other).toBe(10);
   });
 });
