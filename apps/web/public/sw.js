@@ -1,16 +1,16 @@
 /* global self, caches, fetch, URL */
 // Offline shell only. App pages and static assets are cached; /api is never cached,
 // so financial data is never served stale or kept in a cache after sign-out.
-const CACHE = 'cash-habibi-shell-v3';
+// The cache name is stamped with the app version at build time, so a new release is a
+// new worker: it waits until the page's update prompt asks it to activate (#402).
+const CACHE = 'cash-habibi-shell-__SW_BUILD__';
 const SHELL = ['/', '/offline.html', '/manifest.webmanifest', '/icon-192.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches
-      .open(CACHE)
-      .then((c) => c.addAll(SHELL))
-      .then(() => self.skipWaiting()),
-  );
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
+});
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') void self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
