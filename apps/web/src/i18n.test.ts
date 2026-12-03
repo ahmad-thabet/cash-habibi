@@ -62,6 +62,15 @@ describe('translations', () => {
     await i18n.changeLanguage('en');
     expect(i18n.t('ruleTestSummaryNoCat', { count: 1, total: 1, shown: 1 })).toContain('One');
     expect(i18n.t('ruleTestSummaryNoCat', { count: 5, total: 5, shown: 1 })).toContain('5');
+    // the converted everyday count strings pick proper forms too
+    await i18n.changeLanguage('ar');
+    expect(i18n.t('importN', { count: 1 })).toContain('واحدة');
+    expect(i18n.t('importN', { count: 2 })).toContain('معاملتين');
+    expect(i18n.t('importN', { count: 5 })).toContain('معاملات');
+    expect(i18n.t('bulkConfirmTitle', { count: 1 })).toContain('واحدة؟');
+    await i18n.changeLanguage('en');
+    expect(i18n.t('importN', { count: 1 })).toBe('Import one transaction');
+    expect(i18n.t('importN', { count: 7 })).toBe('Import 7 transactions');
   });
 });
 
