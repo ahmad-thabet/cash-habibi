@@ -496,6 +496,7 @@
     "users.id uuid not null",
     "users.is_active boolean not null true",
     "users.locale text not null 'en'::text",
+    "users.notification_amounts boolean not null true",
     "users.password_hash text not null",
     "users.provider_settings jsonb not null '{}'::jsonb",
     "users.role text not null 'admin'::text",
