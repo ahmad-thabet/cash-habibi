@@ -70,6 +70,32 @@
     "thisMonth": "This month",
     "last30Days": "Last 30 days"
   },
+  "add": {
+    "title": "Add",
+    "expense": "Expense",
+    "income": "Income",
+    "transfer": "Transfer",
+    "account": "Account",
+    "toAccount": "To account",
+    "toAmount": "Amount received",
+    "category": "Category",
+    "noCategory": "No category",
+    "date": "Date",
+    "note": "Note (optional)",
+    "notePlaceholder": "Add a note",
+    "save": "Save",
+    "offline": "Adding needs a connection. Try again when you are back online.",
+    "failed": "Could not save. The server said: {{message}}"
+  },
+  "validation": {
+    "amountRequired": "Enter an amount.",
+    "amountInvalid": "That amount is not valid for this currency.",
+    "accountRequired": "Pick an account.",
+    "toAccountRequired": "Pick the destination account.",
+    "sameAccount": "Source and destination must differ.",
+    "toAmountRequired": "Enter the amount received.",
+    "dateInvalid": "Enter the date as YYYY-MM-DD."
+  },
   "offline": {
     "banner": "You are offline. Showing saved data.",
     "lastUpdated": "Updated {{time}}"

@@ -69,6 +69,7 @@ export default function HomeScreen() {
       <View style={styles.header}>
         <Text style={styles.title}>{t('accounts.title')}</Text>
         <View style={styles.headerButtons}>
+          <Button title={t('add.title')} onPress={() => router.push('/add')} />
           <Button title={t('transactions.title')} onPress={() => router.push('/transactions')} />
           <Button title={t('auth.signOut')} onPress={() => void onSignOut()} />
         </View>

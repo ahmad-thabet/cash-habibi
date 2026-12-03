@@ -94,10 +94,7 @@ describe('validateAddForm', () => {
   });
 
   it('same-currency transfer mirrors the amount; cross-currency needs the in amount', () => {
-    const same = validateAddForm(
-      form({ kind: 'transfer', toAccountId: 'a-jod' === 'a-jod' ? undefined : undefined }),
-      accounts,
-    );
+    const same = validateAddForm(form({ kind: 'transfer', toAccountId: undefined }), accounts);
     expect(same.ok).toBe(false); // no destination yet
 
     const sameOk = validateAddForm(
