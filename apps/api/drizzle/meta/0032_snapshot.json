@@ -1,6 +1,6 @@
 {
   "id": "f7f9de0c-0453-4f9c-ac53-71d7b58c7488",
-  "prevId": "974fe4df-8b02-4955-aacc-2fc7505e27d1",
+  "prevId": "f7f9de0c-0453-4f9c-ac53-71d7b58c7488",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -444,6 +444,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'keep_payment'"
+        },
+        "is_demo": {
+          "name": "is_demo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {},
@@ -3035,11 +3042,36 @@
           "primaryKey": false,
           "notNull": true
         },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'category'"
+        },
         "category_id": {
           "name": "category_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "tag_id": {
+          "name": "tag_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "payee_id": {
+          "name": "payee_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "split_spec": {
+          "name": "split_spec",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3091,6 +3123,32 @@
           "tableTo": "categories",
           "columnsFrom": [
             "category_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "import_rules_tag_id_fkey": {
+          "name": "import_rules_tag_id_fkey",
+          "tableFrom": "import_rules",
+          "tableTo": "tags",
+          "columnsFrom": [
+            "tag_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "import_rules_payee_id_fkey": {
+          "name": "import_rules_payee_id_fkey",
+          "tableFrom": "import_rules",
+          "tableTo": "payees",
+          "columnsFrom": [
+            "payee_id"
           ],
           "columnsTo": [
             "id"
@@ -6185,6 +6243,13 @@
           "notNull": true,
           "default": "'{}'::jsonb"
         },
+        "notification_amounts": {
+          "name": "notification_amounts",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
         "role": {
           "name": "role",
           "type": "text",
@@ -6205,6 +6270,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "onboarded_at": {
+          "name": "onboarded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "withTimezone": true
         },
         "date_format": {
           "name": "date_format",
@@ -6565,6 +6637,86 @@
         "webhooks_user_id_fkey": {
           "name": "webhooks_user_id_fkey",
           "tableFrom": "webhooks",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.saved_filters": {
+      "name": "saved_filters",
+      "schema": "",
+      "columns": {
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "filters": {
+          "name": "filters",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "saved_filters_user_id_name_key": {
+          "name": "saved_filters_user_id_name_key",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "saved_filters_user_id_fkey": {
+          "name": "saved_filters_user_id_fkey",
+          "tableFrom": "saved_filters",
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
