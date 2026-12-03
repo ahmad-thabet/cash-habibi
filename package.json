@@ -19,6 +19,11 @@
     "samples:gen": "node scripts/gen-sample-statements.mjs",
     "samples:check": "node scripts/gen-sample-statements.mjs --check"
   },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn@>=7.0.0 <7.1.0": ">=7.1.0"
+    }
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@vitest/coverage-v8": "^5.1.2",
