@@ -15,6 +15,7 @@ export interface DetectedItem {
   lastDate: string;
   nextDate: string;
   count: number;
+  priceRise: { from: string; to: string } | null;
   dismissed: boolean;
 }
 interface Detected {
@@ -85,6 +86,14 @@ export function DetectedRecurring({ onAccept }: { onAccept: (d: DetectedItem) =>
                   <span className="text-xs text-faint">
                     {t(`freq_${d.cadence}`)} · {t('detectedLast', { date: d.lastDate })} ·{' '}
                     {t('detectedNext', { date: d.nextDate })}
+                    {d.priceRise ? (
+                      <span className="block text-warn">
+                        {t('detectedPriceRise', {
+                          from: `${formatMinor(d.priceRise.from, digits(d.currency))} ${d.currency}`,
+                          to: `${formatMinor(d.priceRise.to, digits(d.currency))} ${d.currency}`,
+                        })}
+                      </span>
+                    ) : null}
                   </span>
                 </span>
                 <span className="flex items-center gap-2">

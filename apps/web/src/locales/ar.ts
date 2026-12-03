@@ -227,6 +227,7 @@ const ar = {
   detectedRestore: 'استعادة',
   detectedLast: 'آخر دفعة {{date}}',
   detectedNext: 'التالية {{date}}',
+  detectedPriceRise: 'ارتفع من {{from}} إلى {{to}}',
   detectedYearly: 'التكلفة السنوية للمدفوعات المكتشفة:',
   incomeCsv: 'تصدير ملف CSV للدخل',
   incomeSavings: 'الدخل والادخار',

@@ -65,4 +65,27 @@ describe('detectRecurring (fake merchants)', () => {
     ];
     expect(detectRecurring(txs, '2026-09-15')).toEqual([]);
   });
+
+  it('flags a recent price rise and stays quiet on stable or falling amounts (#396)', () => {
+    const txs = [
+      // 10% rise on the latest charge: flagged
+      tx('stream', 1000, '2026-06-10'),
+      tx('stream', 1000, '2026-07-10'),
+      tx('stream', 1000, '2026-08-10'),
+      tx('stream', 1100, '2026-09-10'),
+      // stable: no flag
+      tx('gym', 2000, '2026-07-05'),
+      tx('gym', 2000, '2026-08-05'),
+      tx('gym', 2000, '2026-09-05'),
+      // latest charge lower than usual: no flag
+      tx('box', 1080, '2026-06-20'),
+      tx('box', 1000, '2026-07-20'),
+      tx('box', 1090, '2026-08-20'),
+      tx('box', 1000, '2026-09-20'),
+    ];
+    const by = Object.fromEntries(detectRecurring(txs, '2026-09-25').map((d) => [d.payeeId, d]));
+    expect(by.stream!.priceRise).toEqual({ from: 1000n, to: 1100n });
+    expect(by.gym!.priceRise).toBeNull();
+    expect(by.box!.priceRise).toBeNull();
+  });
 });
