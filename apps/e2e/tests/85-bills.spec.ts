@@ -118,5 +118,14 @@ test.describe('split the bill (#337)', () => {
       .filter((v) => v.impact === 'serious' || v.impact === 'critical')
       .map((v) => `${v.id} (${v.impact}) x${v.nodes.length}`);
     expect(bad).toEqual([]);
+
+    // Restore English for the rest of the suite (same convention as 56-language-theme).
+    await page.goto('/settings');
+    const restored = page.waitForResponse(
+      (r) => r.url().includes('/api/v1/me') && r.request().method() === 'PATCH' && r.ok(),
+    );
+    await page.getByRole('combobox', { name: 'اللغة' }).selectOption('en');
+    await restored;
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   });
 });
