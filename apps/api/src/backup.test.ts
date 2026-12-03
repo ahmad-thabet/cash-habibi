@@ -81,6 +81,7 @@ describe('backups (#100)', () => {
       DATABASE_URL: 'postgres://nobody@127.0.0.1:1/none',
       BACKUP_DIR: dir,
       APP_VERSION: 'x',
+      ENCRYPTION_KEY: env.config.ENCRYPTION_KEY,
     };
     const [u] = (await env.database.pool.query('select id from users limit 1')).rows;
     const res = await createBackup(env.database.db, bad, u.id, 'manual');

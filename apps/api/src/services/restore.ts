@@ -1,15 +1,17 @@
 import { spawn } from 'node:child_process';
 import { open, readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { sql } from 'drizzle-orm';
+import { asc, sql } from 'drizzle-orm';
+import { v7 as uuidv7 } from 'uuid';
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { runMigrations } from '../db/migrate.js';
+import { activityLog, users } from '../db/schema.js';
 import { HttpError } from '../problem.js';
 import { backupFolder, createBackup, getSettings } from './backup.js';
-import { decodeBackup, readHeader, type BackupHeader } from './backupFile.js';
+import { decodeBackup, keyFingerprint, readHeader, type BackupHeader } from './backupFile.js';
 
-type RestoreConfig = Pick<Config, 'DATABASE_URL' | 'BACKUP_DIR' | 'APP_VERSION'>;
+type RestoreConfig = Pick<Config, 'DATABASE_URL' | 'BACKUP_DIR' | 'APP_VERSION' | 'ENCRYPTION_KEY'>;
 const FILE_RE = /^ledger-\d{8}T\d{6}Z(-[a-z]+)?\.ledgerbak$/;
 export const RESTORE_CONFIRMATION = 'RESTORE';
 
@@ -79,6 +81,9 @@ export async function previewRestore(
   }
   const current = await currentSchemaVersion(db);
   const newer = header.schemaVersion > current;
+  // A16: a backup made under another ENCRYPTION_KEY must be refused, not restored into garbage.
+  // Old backups without the fingerprint keep the generic "same key" warning.
+  const keyOk = header.keyCheck ? header.keyCheck === keyFingerprint(config.ENCRYPTION_KEY) : null;
   let passphraseOk: boolean | null = null;
   if (header.encrypted && passphrase) {
     try {
@@ -95,8 +100,14 @@ export async function previewRestore(
     newerThanApp: newer,
     needsPassphrase: header.encrypted,
     passphraseOk,
-    canRestore: !newer && (!header.encrypted || passphraseOk === true),
-    warnings: [...(newer ? ['newerSchema'] : []), 'encryptionKey', 'attachments', 'replacesAll'],
+    keyOk,
+    canRestore: !newer && keyOk !== false && (!header.encrypted || passphraseOk === true),
+    warnings: [
+      ...(newer ? ['newerSchema'] : []),
+      ...(keyOk === false ? ['encryptionKeyMismatch'] : keyOk === null ? ['encryptionKey'] : []),
+      'attachments',
+      'replacesAll',
+    ],
   };
 }
 
@@ -145,6 +156,11 @@ export async function restoreBackup(
       422,
       'This backup was made by a newer version of Cash-habibi. Update Cash-habibi first, then restore.',
     );
+  if (header.keyCheck && header.keyCheck !== keyFingerprint(config.ENCRYPTION_KEY))
+    throw new HttpError(
+      422,
+      'This backup was made with a different ENCRYPTION_KEY. Restoring it would make encrypted fields unreadable. Set the ENCRYPTION_KEY the backup was made with, then restore.',
+    );
   try {
     await pgRun('pg_restore', ['--list'], dump);
   } catch {
@@ -173,5 +189,23 @@ export async function restoreBackup(
     );
   }
   await runMigrations(database.pool);
+  // One log entry for the whole restore (#383). The dump loads its rows before it recreates the
+  // activity triggers, so the load itself does not flood the log. The entry lands in the restored
+  // database, attributed to its owner (the restoring admin may not exist in the backup's user set).
+  const [owner] = await db.select({ id: users.id }).from(users).orderBy(asc(users.createdAt)).limit(1);
+  if (owner)
+    await db.insert(activityLog).values({
+      id: uuidv7(),
+      userId: owner.id,
+      entityType: 'backup',
+      entityId: owner.id,
+      action: 'update',
+      actor: 'user',
+      after: {
+        restoredFrom: i.fileName,
+        safetyFile: safety.fileName,
+        schemaVersion: header.schemaVersion,
+      },
+    });
   return { restored: true, safetyFile: safety.fileName, schemaVersion: header.schemaVersion };
 }

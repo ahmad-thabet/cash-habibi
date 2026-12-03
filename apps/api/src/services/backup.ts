@@ -9,7 +9,7 @@ import type { Db } from '../db/client.js';
 import { backupRuns, backupSettings, notificationChannels, users } from '../db/schema.js';
 import { HttpError } from '../problem.js';
 import { appCrypto } from './crypto.js';
-import { encodeBackup } from './backupFile.js';
+import { encodeBackup, keyFingerprint } from './backupFile.js';
 import { sendTo } from './notifications.js';
 
 export type BackupKind = 'scheduled' | 'manual' | 'safety';
@@ -132,7 +132,7 @@ async function notifyFailure(db: Db, userId: string, error: string) {
 /** Writes one backup file, records the run, applies retention. Never throws for a failed dump: the run is recorded as failed. */
 export async function createBackup(
   db: Db,
-  config: Pick<Config, 'DATABASE_URL' | 'BACKUP_DIR' | 'APP_VERSION'>,
+  config: Pick<Config, 'DATABASE_URL' | 'BACKUP_DIR' | 'APP_VERSION' | 'ENCRYPTION_KEY'>,
   userId: string,
   kind: BackupKind,
   now: Date = new Date(),
@@ -169,6 +169,7 @@ export async function createBackup(
         appVersion: config.APP_VERSION,
         schemaVersion: await schemaVersion(db),
         counts: await counts(db),
+        keyCheck: keyFingerprint(config.ENCRYPTION_KEY),
       },
       dump,
       pass,
@@ -241,7 +242,7 @@ export async function backupStatus(db: Db, userId: string) {
 /** Hourly tick: runs the backup for every user whose schedule is due. The last attempt, ok or failed, resets the clock so a broken setup is not retried hourly. */
 export async function runBackupJob(
   db: Db,
-  config: Pick<Config, 'DATABASE_URL' | 'BACKUP_DIR' | 'APP_VERSION'>,
+  config: Pick<Config, 'DATABASE_URL' | 'BACKUP_DIR' | 'APP_VERSION' | 'ENCRYPTION_KEY'>,
   now: Date = new Date(),
 ): Promise<{ ran: string[] }> {
   const ran: string[] = [];

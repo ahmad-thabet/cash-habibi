@@ -176,9 +176,10 @@ describe('import: parsing, dedupe, commit, revert', () => {
       '02/03/2026,Coffee,,-1.000',
     ].join('\n');
     const res = (await upload(f, { accountId: acc.id, profileId: profile.id })).json();
+    // #400 (A13): only a bank reference is a hard duplicate; a hash match is a warning.
     expect(res.rows.map((r: { status: string }) => r.status)).toEqual([
       'duplicate',
-      'duplicate',
+      'warning',
       'ok',
       'ok',
     ]);
@@ -192,8 +193,8 @@ describe('import: parsing, dedupe, commit, revert', () => {
     ].join('\n');
     const r2 = (await upload(f2, { accountId: acc.id, profileId: profile.id })).json();
     expect(r2.rows.map((r: { status: string }) => r.status)).toEqual([
-      'duplicate',
-      'duplicate',
+      'warning',
+      'warning',
       'ok',
     ]);
   });

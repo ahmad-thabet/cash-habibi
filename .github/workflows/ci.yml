@@ -2,6 +2,8 @@ name: CI
 # Free-tier minutes: a pull request into a release branch or integration runs only tier 1. The rest of the
 # suite runs on pull requests into main (the milestone release) and, through workflow_call, on the merge commit
 # before release-on-main publishes anything. There is no push trigger: it only repeated the pull request run.
+# On pull requests into main the e2e jobs run only when web, api, e2e or core code changed (see the changes job);
+# docs- and tooling-only pull requests run tiers 1 and 2-api/build only.
 on:
   pull_request:
     paths-ignore:
@@ -32,10 +34,18 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm samples:check
       - run: node scripts/check-quarantine.mjs
+      - run: node scripts/no-float-money.mjs
       - run: node scripts/check-migrations.mjs
       - run: pnpm db:check
       # Unit tests for core and web, which includes the English/Arabic key and placeholder parity check.
       - run: pnpm --filter @cash-habibi/core test:ci
+      # A6/#385: the date/recurrence core must pass in any zone; UTC above, edges here.
+      - run: pnpm --filter @cash-habibi/core test:ci
+        env:
+          TZ: Pacific/Kiritimati
+      - run: pnpm --filter @cash-habibi/core test:ci
+        env:
+          TZ: America/Los_Angeles
       - run: pnpm --filter @cash-habibi/web test:ci
       - if: always()
         run: node scripts/ci-summary.mjs >> "$GITHUB_STEP_SUMMARY"
@@ -45,6 +55,30 @@ jobs:
           name: results-tier1
           path: ci-results
           retention-days: 7
+  changes:
+    name: 'Changed areas'
+    runs-on: ubuntu-latest
+    outputs:
+      e2e: ${{ steps.filter.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+      # E2e-relevant changes: the web app, api, e2e suite, shared packages or the lockfile. On a
+      # workflow_call (merge to main) always run the full suite.
+      - id: filter
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "e2e=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --name-only "${{ github.event.pull_request.base.sha }}...HEAD" > changed.txt
+          if grep -Eq '^(apps/(web|api|e2e)/|packages/|pnpm-lock.yaml)' changed.txt; then
+            echo "e2e=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "e2e=false" >> "$GITHUB_OUTPUT"
+          fi
   tier2-api:
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
     name: 'Tier 2: API integration'
@@ -120,6 +154,14 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .turbo
+            apps/*/.turbo
+            packages/*/.turbo
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - uses: actions/cache@v4
@@ -145,10 +187,10 @@ jobs:
             apps/e2e/playwright-report
           retention-days: 7
   tier2-journeys:
-    if: github.event_name != 'pull_request' || github.base_ref == 'main'
+    if: github.event_name != 'pull_request' || (github.base_ref == 'main' && needs.changes.outputs.e2e == 'true')
     name: 'Tier 2: journey smoke (shard ${{ matrix.shard }})'
     runs-on: ubuntu-latest
-    needs: tier1
+    needs: [tier1, changes]
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -189,10 +231,10 @@ jobs:
             apps/e2e/playwright-report
           retention-days: 7
   tier3-e2e:
-    if: github.event_name != 'pull_request' || github.base_ref == 'main'
+    if: github.event_name != 'pull_request' || (github.base_ref == 'main' && needs.changes.outputs.e2e == 'true')
     name: 'Tier 3: full e2e'
     runs-on: ubuntu-latest
-    needs: [tier2-api, tier2-build-smoke]
+    needs: [tier2-api, tier2-build-smoke, changes]
     timeout-minutes: 30
     services:
       postgres:
@@ -238,10 +280,10 @@ jobs:
             apps/e2e/playwright-report
           retention-days: 7
   quarantined:
-    if: github.event_name != 'pull_request' || github.base_ref == 'main'
+    if: github.event_name != 'pull_request' || (github.base_ref == 'main' && needs.changes.outputs.e2e == 'true')
     name: 'Quarantined tests (non-blocking)'
     runs-on: ubuntu-latest
-    needs: tier1
+    needs: [tier1, changes]
     continue-on-error: true
     timeout-minutes: 20
     services:

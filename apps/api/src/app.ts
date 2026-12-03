@@ -161,7 +161,7 @@ export async function buildApp({
   });
 
   await app.register(sessionPlugin, { database, config });
-  await app.register(healthRoutes, { database });
+  await app.register(healthRoutes, { database, config });
   if (config.TEST_CLOCK_CONTROL) await app.register(testClockRoutes);
   await app.register(authRoutes, { prefix: '/api/v1', config, database });
   await app.register(ssoRoutes, { prefix: '/api/v1', config, database });

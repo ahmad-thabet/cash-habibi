@@ -1,3 +1,5 @@
+import i18n from './i18n';
+
 export interface User {
   id: string;
   email: string;
@@ -39,12 +41,19 @@ export const resetCsrf = (): void => {
   csrfToken = undefined;
 };
 
+/** #402: a write attempted offline is refused with a clear message, never silently queued. */
+const refuseOfflineWrites = (method: string): void => {
+  if (method !== 'GET' && typeof navigator !== 'undefined' && !navigator.onLine)
+    throw new ApiError(0, i18n.t('offlineWriteBlocked'));
+};
+
 export async function api<T>(
   method: string,
   path: string,
   body?: unknown,
   fetchFn: typeof fetch = fetch,
 ): Promise<T> {
+  refuseOfflineWrites(method);
   const headers: Record<string, string> = { accept: 'application/json' };
   if (method !== 'GET') {
     headers['x-csrf-token'] = await getCsrf(fetchFn);
@@ -70,13 +79,20 @@ export async function api<T>(
 }
 
 export const fetchMe = (): Promise<User | null> =>
-  api<User>('GET', '/me').catch((e: unknown) => {
-    if (e instanceof ApiError && e.status === 401) return null;
-    throw e;
-  });
+  api<User>('GET', '/me')
+    .then((u) => {
+      setUserTimezone(u.timezone);
+      return u;
+    })
+    .catch((e: unknown) => {
+      if (e instanceof ApiError && e.status === 401) return null;
+      throw e;
+    });
 
 /** Multipart upload (import preview). The browser sets the multipart boundary; CSRF is sent as a header. */
+import { setUserTimezone } from './dates';
 export async function upload<T>(path: string, form: FormData): Promise<T> {
+  refuseOfflineWrites('POST');
   const res = await fetch(`/api/v1${path}`, {
     method: 'POST',
     headers: { 'x-csrf-token': await getCsrf(fetch), accept: 'application/json' },

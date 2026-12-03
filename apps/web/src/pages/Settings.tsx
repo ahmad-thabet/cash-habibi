@@ -133,6 +133,60 @@ function CurrencySettings() {
   );
 }
 
+
+interface JobsStatusOut {
+  jobs: {
+    name: string;
+    label: string;
+    lastRunAt: string | null;
+    lastError: string | null;
+    lastErrorAt: string | null;
+  }[];
+  storage: { attachmentsBytes: string };
+}
+
+const fmtBytes = (b: string) => {
+  const n = Number(b); // float-ok: display-only size
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
+  return `${(n / 1024 ** 3).toFixed(2)} GB`;
+};
+
+/** #401: background job health (last success, last failure) and attachment storage usage. */
+function JobsStatus() {
+  const { t, i18n } = useTranslation();
+  const status = useQuery({
+    queryKey: ['settings-status'],
+    queryFn: () => api<JobsStatusOut>('GET', '/settings/status'),
+  });
+  const when = (x: string | null) =>
+    x ? new Date(x).toLocaleString(i18n.language) : t('jobNeverRan');
+  return (
+    <Collapsible id="settings.jobsTitle" title={t('jobsTitle')}>
+      {(status.data?.jobs ?? []).map((j) => (
+        <div key={j.name} className="text-sm">
+          <span className="font-medium text-fg">{j.label}</span>
+          <span className="text-sub">
+            {' '}
+            &middot; {t('jobLastRun')}: {when(j.lastRunAt)}
+          </span>
+          {j.lastError ? (
+            <p className="text-warn">
+              {t('jobLastError', { when: when(j.lastErrorAt) })}: {j.lastError}
+            </p>
+          ) : null}
+        </div>
+      ))}
+      {status.data ? (
+        <p className="text-sm text-sub">
+          {t('storageUsage', { size: fmtBytes(status.data.storage.attachmentsBytes) })}
+        </p>
+      ) : null}
+    </Collapsible>
+  );
+}
+
 function Providers() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -1076,6 +1130,7 @@ export function SettingsPage() {
           'data',
           <>
             <Providers />
+            <JobsStatus />
             {admin ? (
               <>
                 <BackupsSettings />

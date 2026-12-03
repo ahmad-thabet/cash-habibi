@@ -204,9 +204,10 @@ describe('ledger template import', () => {
     const r = await upload(changed, { format: 'ledger-template' }, 'book3.csv');
     expect(r.statusCode, r.body).toBe(200);
     expect(r.json().summary).toMatchObject({
+      // #400 (A13): hash-matched rows are warnings the owner can override, not hard duplicates.
       rowsTotal: 3,
       willImport: 0,
-      duplicates: 3,
+      warnings: 3,
       errors: 0,
     });
   });

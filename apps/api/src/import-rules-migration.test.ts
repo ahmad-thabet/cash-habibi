@@ -97,8 +97,9 @@ describe('import_rules migration (0009)', () => {
   });
 
   it('rolls back by dropping only the new table, and re-applies cleanly', async () => {
-    // Newest migration first: 0026, 0025, 0024, 0023, 0022, 0021, 0020, 0019, 0018, 0017, 0016, 0015, 0014, 0013, 0012, 0011 and 0010 sit on top of 0009, so their down files run first.
+    // Newest migration first: 0027, 0026, 0025, 0024, 0023, 0022, 0021, 0020, 0019, 0018, 0017, 0016, 0015, 0014, 0013, 0012, 0011 and 0010 sit on top of 0009, so their down files run first.
     for (const name of [
+      '0027_tired_katie_power',
       '0026_silent_black_cat',
       '0025_account_sharing',
       '0024_activity_log',

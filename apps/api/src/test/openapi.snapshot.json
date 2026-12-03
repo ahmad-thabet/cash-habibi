@@ -39,10 +39,14 @@
                       "enum": [
                         "ok"
                       ]
+                    },
+                    "version": {
+                      "type": "string"
                     }
                   },
                   "required": [
-                    "status"
+                    "status",
+                    "version"
                   ],
                   "additionalProperties": false
                 }
@@ -9711,6 +9715,10 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
+                  },
+                  "includeWarnings": {
+                    "default": false,
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -10084,6 +10092,14 @@
                             "type": "string"
                           },
                           "reason": {
+                            "type": "string"
+                          },
+                          "rawDate": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "rawAmount": {
+                            "nullable": true,
                             "type": "string"
                           },
                           "rule": {
@@ -16107,6 +16123,86 @@
         "responses": {
           "200": {
             "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/settings/status": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "lastRunAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "lastError": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "lastErrorAt": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "label",
+                          "lastRunAt",
+                          "lastError",
+                          "lastErrorAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "attachmentsBytes": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "attachmentsBytes"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "jobs",
+                    "storage"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
       }

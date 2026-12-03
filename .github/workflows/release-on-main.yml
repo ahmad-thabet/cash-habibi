@@ -15,6 +15,8 @@ jobs:
   release:
     needs: ci
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -90,19 +92,23 @@ jobs:
     needs: release
     runs-on: ubuntu-latest
     steps:
-      - name: Poll the live deployment until it is healthy
+      - name: Poll the live deployment until it is healthy and current
         run: |
           set -euo pipefail
           base=https://p01--ledger--vd8qbg6kfxwc.code.run
+          tag="${{ needs.release.outputs.tag }}"
           for i in $(seq 1 60); do
-            h=$(curl -s -o /dev/null -w '%{http_code}' "$base/healthz")
-            r=$(curl -s "$base/readyz")
-            d=$(curl -s -o /dev/null -w '%{http_code}' "$base/api/docs/json")
-            if [ "$h" = 200 ] && [ "$r" = '{"status":"ready"}' ] && [ "$d" = 200 ]; then
-              echo "Deploy verified: healthz 200, readyz ready, docs 200"
+            h=$(curl -s "$base/healthz" || true)
+            r=$(curl -s "$base/readyz" || true)
+            d=$(curl -s -o /dev/null -w '%{http_code}' "$base/api/docs/json" || true)
+            v=$(printf '%s' "$h" | jq -r '.version // empty' 2>/dev/null || true)
+            # #403: the demo must not only be up but serve THIS release.
+            if [ "$v" = "$tag" ] && [ "$r" = '{"status":"ready"}' ] && [ "$d" = 200 ]; then
+              echo "Deploy verified: healthz version $tag, readyz ready, docs 200"
               exit 0
             fi
+            echo "waiting: version='$v' (want $tag), readyz='$r', docs=$d"
             sleep 10
           done
-          echo "Deploy did not become healthy within 10 minutes"
+          echo "Deploy did not serve $tag within 10 minutes"
           exit 1

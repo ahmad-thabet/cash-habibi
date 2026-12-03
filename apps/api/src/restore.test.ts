@@ -1,8 +1,11 @@
 import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { activityLog, users } from './db/schema.js';
 import { encodeBackup } from './services/backupFile.js';
+import { previewRestore, restoreBackup } from './services/restore.js';
 import { client, createTestEnv, type TestEnv } from './test/helpers.js';
 
 // #100 part 2: restore. Fake data only. Needs pg_dump and pg_restore on PATH (CI has them; the image installs them).
@@ -90,6 +93,37 @@ describe('restore (#100)', () => {
     );
     expect(done.restored).toBe(true);
     expect(readdirSync(dir).some((n) => n.includes('-safety'))).toBe(true);
+    expect(await balances()).toEqual(before);
+
+    // #383: one activity entry records the restore inside the restored database.
+    const entries = await env.database.db
+      .select()
+      .from(activityLog)
+      .where(eq(activityLog.entityType, 'backup'));
+    expect(entries).toHaveLength(1);
+    expect(entries[0]!.after).toMatchObject({ restoredFrom: run.fileName });
+  });
+
+  it('refuses a backup made under a different ENCRYPTION_KEY before any write (A16/#383)', async () => {
+    const run = await send('POST', `${API}/backups/run`);
+    const before = await balances();
+    const [admin] = await env.database.db.select({ id: users.id }).from(users).limit(1);
+    const wrongKey = { ...env.config, ENCRYPTION_KEY: Buffer.alloc(32, 9).toString('base64') };
+
+    const pv = await previewRestore(env.database.db, wrongKey, admin!.id, run.fileName, PASS);
+    expect(pv.canRestore).toBe(false);
+    expect(pv.warnings).toContain('encryptionKeyMismatch');
+
+    const safetyBefore = readdirSync(dir).filter((n) => n.includes('-safety')).length;
+    await expect(
+      restoreBackup(env.database, wrongKey, admin!.id, {
+        fileName: run.fileName,
+        passphrase: PASS,
+        confirm: 'RESTORE',
+      }),
+    ).rejects.toThrow(/ENCRYPTION_KEY/);
+    // Nothing was written: no new safety backup, balances untouched.
+    expect(readdirSync(dir).filter((n) => n.includes('-safety'))).toHaveLength(safetyBefore);
     expect(await balances()).toEqual(before);
   });
 

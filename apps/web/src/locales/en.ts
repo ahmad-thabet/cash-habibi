@@ -351,6 +351,8 @@ const en = {
     'This backup was made by a newer version of Cash-habibi. Update Cash-habibi first.',
   restoreWarn_encryptionKey:
     'The restored data needs the same ENCRYPTION_KEY that was in use when the backup was made.',
+  restoreWarn_encryptionKeyMismatch:
+    'This backup was made with a different ENCRYPTION_KEY. Restoring it would make encrypted fields unreadable. Set the original key first.',
   restoreWarn_attachments:
     'Attachment files are not part of the backup. Restore that volume separately.',
   restoreWarn_replacesAll:
@@ -441,6 +443,7 @@ const en = {
   status: 'Status',
   st_ok: 'ok',
   st_duplicate: 'duplicate',
+  st_warning: 'warning',
   st_error: 'error',
   importN: 'Import {{count}} transactions',
   cancel: 'Cancel',
@@ -724,6 +727,11 @@ const en = {
   dataProviders: 'Data providers',
   providersHelp:
     'Turn off any outside service you do not want this server to contact. Prices and rates can always be entered by hand.',
+  jobsTitle: 'Background jobs',
+  jobLastRun: 'last successful run',
+  jobLastError: 'Last failure at {{when}}',
+  jobNeverRan: 'never ran',
+  storageUsage: 'Attachments storage: {{size}}',
   lockedByServer: ' (disabled by the server)',
   refreshRates: 'Refresh exchange rates now',
   ratesUpdated: 'Updated {{count}} rate(s).',
@@ -1092,6 +1100,10 @@ const en = {
   clearAllFilters: 'Clear all',
   offlineBanner:
     'You are offline. What you see may be out of date, and changes cannot be saved until you reconnect.',
+  swUpdateAvailable: 'A new version of the app is ready.',
+  swUpdateReload: 'Reload to update',
+  offlineWriteBlocked:
+    'You are offline. This change was not saved and will not be retried; try again after reconnecting.',
   summary: 'Summary',
   summaryEmpty: 'Enter an amount to see the summary.',
   summaryRate: 'Rate {{rate}} on {{date}}',
@@ -1120,6 +1132,11 @@ const en = {
   stmtClosingMismatch: 'Statement closing balance {{amount}} does not match the balance after this import ({{expected}}).',
   importStatNew: 'New',
   importStatDup: 'Duplicates',
+  importStatWarn: 'Possible duplicates',
+  includeWarnings: 'Also import the {{count}} possible duplicates',
+  encodingLabel: 'File encoding',
+  encodingAuto: 'Auto-detect',
+  encodingDetected: 'Detected encoding: {{enc}}',
   importStatErr: 'Errors',
   importStatRules: 'Rules applied',
 } as const;

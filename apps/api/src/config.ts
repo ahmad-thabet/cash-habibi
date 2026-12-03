@@ -1,4 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+
+// Same rule as the web build: the newest `## vX.Y.Z` heading in CHANGELOG.md (copied into
+// the image), so /healthz reports the deployed version without the platform setting APP_VERSION.
+function changelogVersion(): string {
+  try {
+    const log = readFileSync(new URL('../../../CHANGELOG.md', import.meta.url), 'utf8');
+    return /^## (v\d+\.\d+\.\d+\S*)/m.exec(log)?.[1] ?? 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
 
 const bool = z.enum(['true', 'false']).transform((v) => v === 'true');
 
@@ -17,7 +29,7 @@ const schema = z
       ),
     // #100: in-app backups are written under this folder (a sub-folder per setting). Mount it as a volume.
     BACKUP_DIR: z.string().default('./data/backups'),
-    APP_VERSION: z.string().default('unknown'),
+    APP_VERSION: z.string().default(changelogVersion()),
     ATTACHMENTS_DIR: z.string().default('./data/attachments'),
     ATTACHMENT_MAX_BYTES: z.coerce
       .number()

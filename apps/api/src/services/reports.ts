@@ -66,6 +66,23 @@ export function converter(table: RateTable, target: string) {
   return { conv, missing, used };
 }
 
+/**
+ * Map with at most `limit` calls in flight, results in input order. Reports issue many small queries; running a few
+ * at once hides the database round trip without taking the whole connection pool from other requests (#380).
+ */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i] as T);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
 const checkCurrency = async (db: Conn, code: string) => {
   const [c] = await db
     .select({ c: currencies.code })
@@ -149,8 +166,10 @@ export async function netWorthAt(
   const rows: NetWorthPoint['accounts'] = [];
   const byType = new Map<string, bigint>(),
     byCur = new Map<string, bigint>();
-  for (const a of accs.sort((x, y) => x.name.localeCompare(y.name))) {
-    const v = await accountValue(db, userId, a, asOf);
+  const sorted = accs.sort((x, y) => x.name.localeCompare(y.name));
+  const values = await mapLimit(sorted, 4, (a) => accountValue(db, userId, a, asOf));
+  for (const [i, a] of sorted.entries()) {
+    const v = values[i]!;
     unpriced += v.unpricedPositions;
     for (const m of v.missingRates) missing.add(m);
     if (v.balance === null) continue; // a manual account with no valuation yet
@@ -212,18 +231,17 @@ export async function netWorthSeries(
 ) {
   await checkCurrency(db, currency);
   const table = await loadRates(db);
-  const points = [];
-  for (const d of seriesDates(from, to, interval)) {
+  const points = await mapLimit(seriesDates(from, to, interval), 3, async (d) => {
     const p = await netWorthAt(db, userId, d, currency, table);
-    points.push({
+    return {
       asOf: p.asOf,
       assets: p.assets,
       liabilities: p.liabilities,
       netWorth: p.netWorth,
       missingRates: p.missingRates,
       unpricedPositions: p.unpricedPositions,
-    });
-  }
+    };
+  });
   return { currency, from, to, interval, points };
 }
 
@@ -423,7 +441,7 @@ const periodKey = (d: string, p: IncomePeriod) =>
   p === 'year'
     ? d.slice(0, 4)
     : p === 'quarter'
-      ? `${d.slice(0, 4)}-Q${Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1}`
+      ? `${d.slice(0, 4)}-Q${Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1}` // float-ok: month number, not money
       : d.slice(0, 7);
 
 /**
@@ -491,7 +509,7 @@ export async function incomeSavings(
     }
   }
   const rate = (inc: bigint, exp: bigint) =>
-    inc > 0n ? Number(((inc - exp) * 10000n) / inc) / 100 : null;
+    inc > 0n ? Number(((inc - exp) * 10000n) / inc) / 100 : null; // float-ok: percent after integer BigInt division
   const periods = [...rows.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, v]) => {
@@ -1164,7 +1182,7 @@ export async function budgetVsActual(db: Conn, userId: string, month: string) {
       percentUsed:
         budgetBase === null || budgetBase === 0n
           ? null
-          : Math.round((Number(actual) / Number(budgetBase)) * 1000) / 10,
+          : Math.round((Number(actual) / Number(budgetBase)) * 1000) / 10, // float-ok: percent display ratio
     });
   }
   // Expense categories with activity but no budget in the month.
@@ -1194,7 +1212,11 @@ export async function budgetVsActual(db: Conn, userId: string, month: string) {
       percentUsed: null,
     });
   }
-  rows.sort((a, b) => Number(BigInt(b.actual) - BigInt(a.actual)) || a.name.localeCompare(b.name));
+  rows.sort((a, b) => {
+    // Compare as bigint: the difference of two amounts can exceed 2^53 (A5/#384).
+    const d = BigInt(b.actual) - BigInt(a.actual);
+    return d > 0n ? 1 : d < 0n ? -1 : a.name.localeCompare(b.name);
+  });
   const totalBudget = rows.reduce((sum, r) => sum + BigInt(r.budget ?? 0n), 0n);
   const totalActual = rows.reduce((sum, r) => sum + BigInt(r.actual), 0n);
   return {
@@ -1208,7 +1230,7 @@ export async function budgetVsActual(db: Conn, userId: string, month: string) {
       percentUsed:
         totalBudget === 0n
           ? null
-          : Math.round((Number(totalActual) / Number(totalBudget)) * 1000) / 10,
+          : Math.round((Number(totalActual) / Number(totalBudget)) * 1000) / 10, // float-ok: percent display ratio
     },
     incomplete,
     missingRates: [...toBase.missing].sort(),

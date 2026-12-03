@@ -50,7 +50,7 @@ test.describe('import rules (#77)', () => {
     // Preview a CSV: one row matches the rule, one is unmatched.
     await page.goto('/import');
     await page.locator('select').first().selectOption({ label: 'Fake Bank CSV (csv)' });
-    await page.getByLabel(/File/).setInputFiles({
+    await page.getByLabel('File (CSV or OFX)').setInputFiles({
       name: 'fake-bank.csv',
       mimeType: 'text/csv',
       buffer: Buffer.from(CSV),

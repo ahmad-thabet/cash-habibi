@@ -82,7 +82,7 @@ function findDate(text: string): Field<string> | null {
   if (iso) return { value: `${iso[1]}-${pad(iso[2]!)}-${pad(iso[3]!)}`, confidence: 'high' };
   const m = t.match(/\b(0?[1-9]|[12]\d|3[01])[-/.](0?[1-9]|[12]\d|3[01])[-/.](20\d{2}|\d{2})\b/);
   if (!m) return null;
-  const a = Number(m[1]);
+  const a = Number(m[1]); // float-ok: date components
   const b = Number(m[2]);
   const y = m[3]!.length === 2 ? `20${m[3]}` : m[3]!;
   // day first unless the second part cannot be a month; both orders valid means ambiguous

@@ -345,6 +345,8 @@ const ar = {
   restoreWarn_newerSchema: 'أُنشئت هذه النسخة بإصدار أحدث من Cash-habibi. حدّث Cash-habibi أولاً.',
   restoreWarn_encryptionKey:
     'تحتاج البيانات المستعادة إلى نفس ENCRYPTION_KEY المستخدم عند إنشاء النسخة.',
+  restoreWarn_encryptionKeyMismatch:
+    'أُنشئت هذه النسخة بمفتاح ENCRYPTION_KEY مختلف. استعادتها ستجعل الحقول المشفّرة غير قابلة للقراءة. اضبط المفتاح الأصلي أولاً.',
   restoreWarn_attachments: 'ملفات المرفقات ليست جزءاً من النسخة. استعد وحدة تخزينها بشكل منفصل.',
   restoreWarn_replacesAll: 'الاستعادة تستبدل كل البيانات الحالية، وستحتاج إلى تسجيل الدخول مجدداً.',
   restoreWrongPass: 'عبارة مرور خاطئة أو ملف تالف',
@@ -430,6 +432,7 @@ const ar = {
   status: 'الحالة',
   st_ok: 'سليم',
   st_duplicate: 'مكرر',
+  st_warning: 'تحذير',
   st_error: 'خطأ',
   importN: 'استيراد {{count}} معاملة',
   cancel: 'إلغاء',
@@ -710,6 +713,11 @@ const ar = {
   dataProviders: 'مزوّدو البيانات',
   providersHelp:
     'أوقف أي خدمة خارجية لا تريد أن يتصل بها الخادم. يمكن دائمًا إدخال الأسعار وأسعار الصرف يدويًا.',
+  jobsTitle: 'المهام الخلفية',
+  jobLastRun: 'آخر تشغيل ناجح',
+  jobLastError: 'آخر فشل في {{when}}',
+  jobNeverRan: 'لم يعمل بعد',
+  storageUsage: 'مساحة المرفقات: {{size}}',
   lockedByServer: ' (معطّل من الخادم)',
   refreshRates: 'تحديث أسعار الصرف الآن',
   ratesUpdated: 'تم تحديث {{count}} من الأسعار.',
@@ -1074,6 +1082,10 @@ const ar = {
   clearAllFilters: 'مسح الكل',
   offlineBanner:
     'أنت غير متصل. قد تكون البيانات المعروضة قديمة، ولا يمكن حفظ التغييرات حتى تعود للاتصال.',
+  swUpdateAvailable: 'يتوفر إصدار جديد من التطبيق.',
+  swUpdateReload: 'أعد التحميل للتحديث',
+  offlineWriteBlocked:
+    'أنت غير متصل. لم يُحفظ هذا التغيير ولن يُعاد تلقائيًا؛ حاول مجددًا بعد عودة الاتصال.',
   summary: 'الملخص',
   summaryEmpty: 'أدخل مبلغًا لعرض الملخص.',
   summaryRate: 'السعر {{rate}} بتاريخ {{date}}',
@@ -1102,6 +1114,11 @@ const ar = {
   stmtClosingMismatch: 'رصيد إغلاق كشف الحساب {{amount}} لا يطابق الرصيد بعد هذا الاستيراد ({{expected}}).',
   importStatNew: 'جديد',
   importStatDup: 'مكرر',
+  importStatWarn: 'يُحتمل أنها مكررة',
+  includeWarnings: 'استورد أيضًا الصفوف المحتمل تكرارها ({{count}})',
+  encodingLabel: 'ترميز الملف',
+  encodingAuto: 'تلقائي',
+  encodingDetected: 'الترميز المكتشف: {{enc}}',
   importStatErr: 'أخطاء',
   importStatRules: 'القواعد المطبقة',
 } as const;

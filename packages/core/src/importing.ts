@@ -14,6 +14,10 @@ export function normalizeDigits(s: string): string {
       out += ','; // Arabic thousands separator
     else if (c === 0x060c)
       out += ','; // Arabic comma
+    // Bidi controls ride along in copy-pasted bank exports (e.g. an RTL site wrapping a
+    // date); they are invisible and break every pattern match, so drop them.
+    else if (c === 0x200e || c === 0x200f || (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069))
+      continue;
     else out += ch;
   }
   return out;
@@ -95,9 +99,9 @@ export function parseDateWithFormat(text: string, format: DateFormat): DateStr |
   };
   const m = re[format].exec(s);
   if (!m) return null;
-  const a = Number(m[1]),
-    b = Number(m[2]);
-  let c = Number(m[3]);
+  const a = Number(m[1]), // float-ok: date components
+    b = Number(m[2]); // float-ok: date components
+  let c = Number(m[3]); // float-ok: date components
   let y: number, mo: number, d: number;
   if (format.startsWith('YYYY')) {
     y = a;
@@ -510,7 +514,7 @@ export type QifDateOrder = 'dmy' | 'mdy' | 'ymd';
 function qifDate(raw: string, order: QifDateOrder): DateStr | null {
   const m = /^\s*(\d{1,4})\s*[/.\-'\s]\s*(\d{1,2})\s*[/.\-'\s]\s*(\d{1,4})\s*$/.exec(raw);
   if (!m) return null;
-  const [a, b, c] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const [a, b, c] = [Number(m[1]), Number(m[2]), Number(m[3])]; // float-ok: date components
   let y: number, mo: number, d: number;
   if (order === 'dmy') [d, mo, y] = [a, b, c];
   else if (order === 'mdy') [mo, d, y] = [a, b, c];

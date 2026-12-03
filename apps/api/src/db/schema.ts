@@ -1125,13 +1125,16 @@ export const fxRates = pgTable(
   ],
 );
 
-/** M9: cadence guard for the scheduled FX and price refresh jobs. One row per (job, user); the hourly tick runs a job only when its interval has elapsed since last_run_at. */
+/** M9: cadence guard for the scheduled jobs. One row per (job, user); the hourly tick runs a job only when its interval has elapsed since last_run_at. #401: last error + time, so the settings page can show what failed and when. */
 export const jobState = pgTable(
   'job_state',
   {
     name: text().notNull(),
     userId: uuid('user_id').notNull(),
-    lastRunAt: timestamp('last_run_at', { withTimezone: true, mode: 'string' }).notNull(),
+    // null until the first success: a failed first run must not push out the cadence guard.
+    lastRunAt: timestamp('last_run_at', { withTimezone: true, mode: 'string' }),
+    lastError: text('last_error'),
+    lastErrorAt: timestamp('last_error_at', { withTimezone: true, mode: 'string' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .defaultNow()
       .notNull(),
@@ -1148,7 +1151,7 @@ export const jobState = pgTable(
     primaryKey({ columns: [table.name, table.userId], name: 'job_state_pkey' }),
     check(
       'job_state_name_check',
-      sql`name = ANY (ARRAY['fx_refresh'::text, 'price_refresh'::text])`,
+      sql`name = ANY (ARRAY['fx_refresh'::text, 'price_refresh'::text, 'reminders'::text])`,
     ),
   ],
 );

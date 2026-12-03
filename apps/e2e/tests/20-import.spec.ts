@@ -7,7 +7,7 @@ test.describe('import: duplicates, commit, revert', () => {
     await login(page);
     await addAccount(page, 'Import Bank', 'checking', 'JOD', '0', today());
 
-    // One existing Coffee transaction so the statement's twin rows read as 1 import + 1 duplicate.
+    // One existing Coffee transaction: the statement's first twin row flags as a possible-duplicate warning (#400 A13).
     await page.goto('/transactions');
     await openManage(page);
     const txForm = page.locator('form', { has: page.locator('input[name="amount"]') });
@@ -51,7 +51,7 @@ test.describe('import: duplicates, commit, revert', () => {
       .setInputFiles({ name: 'revert.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await uploadForm.getByRole('button', { name: 'Preview' }).click();
     await expect(
-      page.getByText(/2 will import, 1 duplicates skipped, 0 rows with errors/),
+      page.getByText(/2 will import, 0 duplicates skipped, 0 rows with errors/),
     ).toBeVisible();
 
     await page.getByRole('button', { name: 'Import 2 transactions' }).click();
