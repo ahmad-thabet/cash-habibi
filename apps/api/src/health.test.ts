@@ -12,11 +12,11 @@ beforeAll(async () => {
 afterAll(() => env.close());
 
 describe('health probes', () => {
-  it('are up, expose only a status, and are documented', async () => {
+  it('are up, expose only a status and version, and are documented', async () => {
     const live = await env.app.inject('/healthz');
     const ready = await env.app.inject('/readyz');
     expect([live.statusCode, ready.statusCode]).toEqual([200, 200]);
-    expect(live.json()).toEqual({ status: 'ok' });
+    expect(live.json()).toEqual({ status: 'ok', version: expect.any(String) });
     expect(ready.json()).toEqual({ status: 'ready' });
     const spec = (await env.app.inject('/api/docs/json')).json();
     expect(spec.paths['/healthz']).toBeDefined();
@@ -58,7 +58,10 @@ describe('health probes', () => {
     const app = Fastify();
     app.setValidatorCompiler(validatorCompiler);
     app.setSerializerCompiler(serializerCompiler);
-    await app.register(healthRoutes, { database: fake });
+    await app.register(healthRoutes, {
+      database: fake,
+      config: { APP_VERSION: 'test' } as unknown as import('./config.js').Config,
+    });
     const res = await app.inject('/readyz');
     expect(res.statusCode).toBe(503);
     expect(res.body).toBe('{"status":"not ready"}');

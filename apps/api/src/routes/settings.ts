@@ -1,7 +1,10 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { eq, sql } from 'drizzle-orm';
 import { sessionSecurity } from '../common.js';
+import { jobState } from '../db/schema.js';
+import { JOB_LABELS, type JobName } from '../services/jobState.js';
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { requireAdmin, requireUser } from '../plugins/session.js';
@@ -27,6 +30,43 @@ export const settingsRoutes: FastifyPluginAsync<{ database: Database; config: Co
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ['settings'];
+  // #401: job status + storage usage for the settings page. One row per known job, even
+  // when it never ran, so the page can show "never ran" instead of hiding it.
+  const statusOut = z.object({
+    jobs: z.array(
+      z.object({
+        name: z.string(),
+        label: z.string(),
+        lastRunAt: z.string().nullable(),
+        lastError: z.string().nullable(),
+        lastErrorAt: z.string().nullable(),
+      }),
+    ),
+    storage: z.object({ attachmentsBytes: z.string() }),
+  });
+  r.get(
+    '/settings/status',
+    { schema: { tags, security: sessionSecurity, response: { 200: statusOut } } },
+    async (req) => {
+      const me = requireUser(req);
+      const rows = await db.select().from(jobState).where(eq(jobState.userId, me.id));
+      const byName = new Map(rows.map((x) => [x.name, x]));
+      const jobs = (Object.entries(JOB_LABELS) as [JobName, string][]).map(([name, label]) => {
+        const x = byName.get(name);
+        return {
+          name,
+          label,
+          lastRunAt: x?.lastRunAt ?? null,
+          lastError: x?.lastError ?? null,
+          lastErrorAt: x?.lastErrorAt ?? null,
+        };
+      });
+      const res = await db.execute<{ t: string }>(
+        sql`select coalesce(sum(size_bytes), 0)::text as t from attachments where user_id = ${me.id}`,
+      );
+      return { jobs, storage: { attachmentsBytes: res.rows[0]?.t ?? '0' } };
+    },
+  );
   r.get(
     '/settings/providers',
     { schema: { tags, security: sessionSecurity, response: { 200: flags } } },

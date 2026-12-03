@@ -727,6 +727,11 @@ const en = {
   dataProviders: 'Data providers',
   providersHelp:
     'Turn off any outside service you do not want this server to contact. Prices and rates can always be entered by hand.',
+  jobsTitle: 'Background jobs',
+  jobLastRun: 'last successful run',
+  jobLastError: 'Last failure at {{when}}',
+  jobNeverRan: 'never ran',
+  storageUsage: 'Attachments storage: {{size}}',
   lockedByServer: ' (disabled by the server)',
   refreshRates: 'Refresh exchange rates now',
   ratesUpdated: 'Updated {{count}} rate(s).',

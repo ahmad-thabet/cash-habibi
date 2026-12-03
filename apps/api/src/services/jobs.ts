@@ -5,8 +5,35 @@ import { jobState, users } from '../db/schema.js';
 import { refreshPrices } from './prices.js';
 import { getProviderSettings, refreshFx } from './providers.js';
 import { clock } from '../clock.js';
+import {
+  JOB_LABELS,
+  recordJobFailure,
+  recordJobSuccess,
+  type JobName,
+} from './jobState.js';
+import { listChannels, sendTo } from './notifications.js';
 
-type JobName = 'fx_refresh' | 'price_refresh';
+/**
+ * #401: tell the user once per failure streak through their active channels. Best effort:
+ * a broken channel must not mask the recorded job failure.
+ */
+async function notifyFailure(
+  db: Db,
+  userId: string,
+  name: JobName,
+  error: string,
+): Promise<void> {
+  for (const c of (await listChannels(db, userId)).filter((c) => c.isActive)) {
+    try {
+      await sendTo(c, {
+        title: `Job failed: ${JOB_LABELS[name]}`,
+        body: error,
+      });
+    } catch {
+      /* the failure itself is recorded in job_state */
+    }
+  }
+}
 type JobConfig = Pick<
   Config,
   | 'FX_FRANKFURTER_ENABLED'
@@ -29,19 +56,8 @@ async function isDue(
     .select({ last: jobState.lastRunAt })
     .from(jobState)
     .where(and(eq(jobState.name, name), eq(jobState.userId, userId)));
-  if (!row) return true;
+  if (!row?.last) return true;
   return now.getTime() - new Date(row.last).getTime() >= intervalHours * 60 * 60 * 1000;
-}
-
-async function markRun(db: Db, name: JobName, userId: string, now: Date): Promise<void> {
-  const at = now.toISOString();
-  await db
-    .insert(jobState)
-    .values({ name, userId, lastRunAt: at })
-    .onConflictDoUpdate({
-      target: [jobState.name, jobState.userId],
-      set: { lastRunAt: at, updatedAt: at },
-    });
 }
 
 export interface JobRun {
@@ -69,10 +85,13 @@ export async function runFxRefreshJob(
         continue;
       }
       await refreshFx(db, await getProviderSettings(db, config, u.id), u.id);
-      await markRun(db, 'fx_refresh', u.id, now);
+      await recordJobSuccess(db, 'fx_refresh', u.id, now);
       out.refreshed.push(u.id);
     } catch (e) {
-      out.failed.push({ userId: u.id, error: (e as Error).message });
+      const msg = (e as Error).message;
+      if (await recordJobFailure(db, 'fx_refresh', u.id, now, msg))
+        await notifyFailure(db, u.id, 'fx_refresh', msg);
+      out.failed.push({ userId: u.id, error: msg });
     }
   }
   return out;
@@ -97,10 +116,13 @@ export async function runPriceRefreshJob(
         { PRICE_YAHOO_ENABLED: flags.priceYahoo, PRICE_COINGECKO_ENABLED: flags.priceCoingecko },
         u.id,
       );
-      await markRun(db, 'price_refresh', u.id, now);
+      await recordJobSuccess(db, 'price_refresh', u.id, now);
       out.refreshed.push(u.id);
     } catch (e) {
-      out.failed.push({ userId: u.id, error: (e as Error).message });
+      const msg = (e as Error).message;
+      if (await recordJobFailure(db, 'price_refresh', u.id, now, msg))
+        await notifyFailure(db, u.id, 'price_refresh', msg);
+      out.failed.push({ userId: u.id, error: msg });
     }
   }
   return out;

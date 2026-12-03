@@ -12,6 +12,7 @@ import {
   users,
 } from '../db/schema.js';
 import { HttpError } from '../problem.js';
+import { recordJobFailure, recordJobSuccess } from './jobState.js';
 import { userCrypto } from './crypto.js';
 import { clock } from '../clock.js';
 
@@ -124,6 +125,9 @@ export async function runReminders(db: Db, now: Date = clock.now()): Promise<{ s
   const byUser = new Map<string, ChannelRow[]>();
   for (const c of channels) byUser.set(c.userId, [...(byUser.get(c.userId) ?? []), c]);
   for (const [userId, chans] of byUser) {
+    // #401: one failing user never blocks the rest, and the outcome lands in job_state
+    // for the settings page; a fresh failure pings that user's channels once.
+    try {
     const [u] = await db
       .select({ timezone: users.timezone })
       .from(users)
@@ -181,6 +185,19 @@ export async function runReminders(db: Db, now: Date = clock.now()): Promise<{ s
       if (ok) {
         await db.insert(reminderLog).values({ occurrenceId: o.id, kind }).onConflictDoNothing();
         sent++;
+      }
+    }
+    await recordJobSuccess(db, 'reminders', userId, now);
+    } catch (e) {
+      const msg = (e as Error).message;
+      if (await recordJobFailure(db, 'reminders', userId, now, msg)) {
+        for (const c of chans) {
+          try {
+            await sendTo(c, { title: 'Job failed: Payment reminders', body: msg });
+          } catch {
+            /* the failure itself is recorded in job_state */
+          }
+        }
       }
     }
   }
