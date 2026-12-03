@@ -9,6 +9,8 @@ on:
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
+      - 'apps/mobile/**'
+      - '.github/workflows/mobile-*.yml'
   workflow_call:
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}

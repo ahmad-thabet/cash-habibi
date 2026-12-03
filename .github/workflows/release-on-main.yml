@@ -36,6 +36,17 @@ jobs:
           minor=${rest%%.*}
           patch=${rest#*.}
           subjects=$(git log "${last}..HEAD" --pretty=%s)
+          # Mobile-scoped commits ship as mobile-vX.Y.Z via mobile-release.yml. A merge with only
+          # mobile commits (the mobile milestone release) never gets a web tag.
+          mobile_count=$(printf '%s\n' "$subjects" | grep -cE '^[a-z]+\(mobile\)!?:' || true)
+          others=$(printf '%s\n' "$subjects" | grep -vE '^[a-z]+\(mobile\)!?:' || true)
+          other_conventional=$(printf '%s\n' "$others" | grep -cE '^[a-z]+(\([^)]*\))?!?:' || true)
+          if [ "$mobile_count" -gt 0 ] && [ "$other_conventional" -eq 0 ]; then
+            echo "Only mobile-scoped commits since $last; mobile releases ship as mobile-vX.Y.Z. No web tag."
+            echo "tag=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          subjects="$others"
           bump=patch
           if echo "$subjects" | grep -qE '^[a-z]+(\([^)]*\))?!:' || echo "$subjects" | grep -q 'BREAKING CHANGE'; then
             bump=major
@@ -54,6 +65,7 @@ jobs:
           git push origin "$tag"
 
       - name: Create the GitHub release with changelog + generated notes
+        if: steps.tag.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -73,6 +85,7 @@ jobs:
   # SBOM from the lockfile (what the image installs), attached to the release.
   sbom:
     needs: release
+    if: needs.release.outputs.tag != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -90,6 +103,7 @@ jobs:
 
   verify-deploy:
     needs: release
+    if: needs.release.outputs.tag != ''
     runs-on: ubuntu-latest
     steps:
       - name: Poll the live deployment until it is healthy and current

@@ -1,0 +1,42 @@
+name: Mobile CI
+
+# Path-filtered: runs only when the mobile app, its shared packages, the lockfile or the
+# mobile workflows change. Web CI (ci.yml) ignores mobile paths, so the two never double-run
+# for a mobile-only pull request. Linux-only; the iOS build is in mobile-release.yml.
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/core/**'
+      - 'packages/api-client/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/mobile-*.yml'
+
+concurrency:
+  group: mobile-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+
+jobs:
+  checks:
+    name: 'Mobile: lint, types, unit, bundle smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @cash-habibi/core build
+      - run: pnpm --filter @cash-habibi/mobile lint
+      - run: pnpm --filter @cash-habibi/mobile typecheck
+      - run: pnpm --filter @cash-habibi/mobile test
+      # Metro bundling both platforms proves the pnpm monorepo resolution end to end without
+      # needing an Android SDK or a macOS runner.
+      - name: Metro bundle smoke (pnpm monorepo resolution)
+        run: pnpm --filter @cash-habibi/mobile bundle:check
