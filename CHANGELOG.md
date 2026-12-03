@@ -3,6 +3,9 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.17.1
+- Fix the Reports charts' value axis showing amounts 100x too big (the axis used raw minor units while tooltips and tables showed the converted amount), widen the axis gutter so tick labels are not clipped, space category labels so dates no longer overlap, and keep percent changes in the right place in Arabic sentences (#409).
+
 ## v1.17.0
 - Reports cleanup: Reconciliation stays in Reports with a short purpose note, unused strings are removed, and the user guide has a map from each report to its tab (#350).
 - Net worth, Cash flow and Spending can compare against the previous period with one toggle in the Reports header: the previous window has the same length (whole months map to the same number of whole months before), deltas are per currency, and the toggle lives in the URL (#348).

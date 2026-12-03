@@ -9,6 +9,14 @@ export function formatMinor(minor: string, digits: number): string {
   return `${neg ? '-' : ''}${grouped}${digits ? '.' + frac : ''}`;
 }
 
+/**
+ * Compact axis-tick label for a minor-unit chart value (#409): major units with no fraction and
+ * no currency code, so the tick scale matches what `formatMinor` shows in tooltips and tables.
+ */
+export function formatMinorTick(v: number, digits: number, lang: string): string {
+  return new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(v / 10 ** digits);
+}
+
 import { parseAmountInput, type AmountParse } from '@cash-habibi/core/amount';
 
 export type { AmountParse };
