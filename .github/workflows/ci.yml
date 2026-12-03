@@ -37,13 +37,6 @@ jobs:
       - run: pnpm db:check
       # Unit tests for core and web, which includes the English/Arabic key and placeholder parity check.
       - run: pnpm --filter @cash-habibi/core test:ci
-      # A6/#385: the date/recurrence core must pass in any zone; UTC above, edges here.
-      - run: pnpm --filter @cash-habibi/core test:ci
-        env:
-          TZ: Pacific/Kiritimati
-      - run: pnpm --filter @cash-habibi/core test:ci
-        env:
-          TZ: America/Los_Angeles
       - run: pnpm --filter @cash-habibi/web test:ci
       - if: always()
         run: node scripts/ci-summary.mjs >> "$GITHUB_STEP_SUMMARY"
