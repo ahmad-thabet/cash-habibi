@@ -205,8 +205,21 @@ try {
     if (countsAfter[t] === undefined) problems.push(`table ${t} disappeared`);
     else if (countsAfter[t] < n)
       problems.push(`table ${t}: ${n} rows before, ${countsAfter[t]} after`);
+  // Data must survive the upgrade, but a new release may add fields to API
+  // responses (e.g. accounts.is_demo in v1.19.0). Compare only the keys the
+  // old release returned; additive keys are fine.
+  const pickKeys = (after, before) => {
+    if (Array.isArray(before))
+      return (after ?? []).map((a, i) => pickKeys(a, before[i] ?? {}));
+    if (before && typeof before === 'object') {
+      const out = {};
+      for (const key of Object.keys(before)) out[key] = pickKeys(after?.[key], before[key]);
+      return out;
+    }
+    return after;
+  };
   for (const k of ['accounts', 'tx', 'nw'])
-    if (JSON.stringify(before[k]) !== JSON.stringify(after[k]))
+    if (JSON.stringify(before[k]) !== JSON.stringify(pickKeys(after[k], before[k])))
       problems.push(`${k} differ after upgrade`);
   if (problems.length) throw new Error(problems.join('\n'));
   console.log(

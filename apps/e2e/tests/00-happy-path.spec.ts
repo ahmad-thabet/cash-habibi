@@ -27,6 +27,11 @@ test.describe('happy path', () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByTestId('net-worth')).toBeVisible();
 
+    // #391: the first-run guide opens for a brand-new user; skip it so the journey can drive
+    // the UI. This also marks the shared suite user onboarded for every later spec.
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await expect(page.getByText('Welcome! A 30-second setup')).toBeHidden();
+
     // Arrange: an ILS rate so all three currencies convert into JOD (JOD/USD come from the seeded peg).
     await apiWrite(page, 'PUT', '/fx/rates', { currency: 'ILS', date: today(), perUsd: '3.6' });
 
