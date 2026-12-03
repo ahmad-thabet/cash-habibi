@@ -31,11 +31,6 @@ export default function HomeScreen() {
 
   if (!session || session.state.kind !== 'signedIn') return null;
 
-  const onSignOut = async () => {
-    await session.logout();
-    router.replace('/');
-  };
-
   const data = query.data;
   // A failed fetch with cached data keeps the data on screen; the banner says it is stale.
   const offline = query.isError;
@@ -72,7 +67,7 @@ export default function HomeScreen() {
           <Button title={t('add.title')} onPress={() => router.push('/add')} />
           <Button title={t('transactions.title')} onPress={() => router.push('/transactions')} />
           <Button title={t('reports.title')} onPress={() => router.push('/reports')} />
-          <Button title={t('auth.signOut')} onPress={() => void onSignOut()} />
+          <Button title={t('settings.title')} onPress={() => router.push('/settings')} />
         </View>
       </View>
       {data ? (
