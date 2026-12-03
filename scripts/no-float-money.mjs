@@ -31,6 +31,7 @@ const FILES = [
   'apps/api/src/services/investments.ts',
   'apps/api/src/services/forecast.ts',
   'apps/api/src/services/outlook.ts',
+  'apps/api/src/services/fxExposure.ts',
   'apps/api/src/services/bills.ts',
   'apps/api/src/services/imports.ts',
   'apps/api/src/services/export.ts',

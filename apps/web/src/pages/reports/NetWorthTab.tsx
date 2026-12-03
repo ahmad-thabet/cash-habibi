@@ -6,6 +6,7 @@ import { formatMinor, formatMinorTick } from '../../money';
 import { LineChart } from '../../charts/VerticalChart';
 import { bidi } from '../../charts/summary';
 import { AllocationCharts } from '../Allocation';
+import { FxExposureSection } from './FxExposure';
 import { useDigits } from '../data';
 import { ReportBanner } from './ReportBanner';
 import { CompareLines } from './CompareLines';
@@ -91,6 +92,7 @@ export function NetWorthTab() {
       </section>
 
       <AllocationCharts />
+      <FxExposureSection />
     </>
   );
 }
