@@ -103,7 +103,7 @@ export interface TemplateCreates {
 function resolveCol(ref: string | number | undefined, header: string[] | null): number | null {
   if (ref === undefined) return null;
   if (typeof ref === 'number') return ref;
-  if (!header) return /^\d+$/.test(ref) ? Number(ref) : null;
+  if (!header) return /^\d+$/.test(ref) ? Number(ref) : null; // float-ok: column index
   const i = header.findIndex((h) => h.trim().toLowerCase() === ref.trim().toLowerCase());
   return i === -1 ? null : i;
 }
@@ -865,7 +865,7 @@ async function commitImportOnce(
       );
     }
     for (const [line, cat] of overrideCats) {
-      const n = Number(line);
+      const n = Number(line); // float-ok: row line number
       const row = rows.find((r) => r.line === n);
       if (row && row.status === 'ok') {
         const dir = BigInt(row.amount!) < 0n ? 'expense' : 'income';
@@ -878,7 +878,7 @@ async function commitImportOnce(
       }
     }
     for (const [line, categoryId] of Object.entries(overrides))
-      if (categoryId === null) categoryByLine.set(Number(line), null);
+      if (categoryId === null) categoryByLine.set(Number(line), null); // float-ok: row line number
     const ok = rows.filter((r) => r.status === 'ok');
     const values = ok.map((r) => ({
       id: uuidv7(),

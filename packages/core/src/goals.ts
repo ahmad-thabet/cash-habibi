@@ -38,12 +38,12 @@ export function goalProgress(g: GoalInput): GoalProgress {
   const reached = g.current >= g.target;
   const remaining = reached ? 0n : g.target - g.current;
   const raw = g.current <= 0n ? 0n : (g.current * 100n) / g.target;
-  const percent = reached ? 100 : Number(raw > 99n ? 99n : raw);
+  const percent = reached ? 100 : Number(raw > 99n ? 99n : raw); // float-ok: 0-100 percent after integer BigInt division
   const trendOk = g.monthlyTrend !== null && g.monthlyTrend > 0n;
   let projectedDate: DateStr | null = null;
   if (!reached && trendOk) {
     const months = ceilDiv(remaining, g.monthlyTrend as bigint);
-    if (months <= MAX_MONTHS) projectedDate = addMonths(g.today, Number(months));
+    if (months <= MAX_MONTHS) projectedDate = addMonths(g.today, Number(months)); // float-ok: month count bounded by MAX_MONTHS
   }
   let neededPerMonth: bigint | null = null;
   let overdue = false;
