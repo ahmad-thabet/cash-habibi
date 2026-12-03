@@ -10,7 +10,7 @@ import { runSnapshots } from './services/reports.js';
 import { runReminders } from './services/notifications.js';
 import { runBudgetAlerts } from './services/budgetAlerts.js';
 import { pruneActivity } from './services/activity.js';
-import { runFxRefreshJob, runPriceRefreshJob } from './services/jobs.js';
+import { runFxRefreshJob, runPriceRefreshJob, tryHourlyTickLock } from './services/jobs.js';
 import { runGeneration } from './services/scheduled.js';
 import { runBackupJob } from './services/backup.js';
 
@@ -66,17 +66,29 @@ export async function start(): Promise<void> {
     pruneActivity(database.db, config.ACTIVITY_RETENTION_MONTHS).catch((err: unknown) =>
       app.log.error({ err }, 'activity prune failed'),
     );
-  const tick = () =>
-    void generate()
-      .then(snapshot)
-      .then(remind)
-      .then(alerts)
-      .then(fx)
-      .then(price)
-      .then(backup)
-      .then(prune);
-  tick();
-  const timer = setInterval(tick, 60 * 60 * 1000);
+  // A9: only one process may run the tick; a peer holding the advisory lock means
+  // this instance idles until the lock frees (rolling deploys, replicas).
+  const tick = async () => {
+    const lock = await tryHourlyTickLock(database.pool).catch((err: unknown) => {
+      app.log.error({ err }, 'tick lock failed');
+      return null;
+    });
+    if (!lock) return;
+    try {
+      await generate()
+        .then(snapshot)
+        .then(remind)
+        .then(alerts)
+        .then(fx)
+        .then(price)
+        .then(backup)
+        .then(prune);
+    } finally {
+      await lock.release();
+    }
+  };
+  void tick();
+  const timer = setInterval(() => void tick(), 60 * 60 * 1000);
   const stop = async () => {
     clearInterval(timer);
     await app.close();
