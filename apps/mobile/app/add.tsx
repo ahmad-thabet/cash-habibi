@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.title,
     fontVariant: ['tabular-nums'],
     writingDirection: 'ltr',
-    textAlign: 'right',
+    alignSelf: 'flex-end',
   },
   keypad: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), justifyContent: 'center' },
   key: {
