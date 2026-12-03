@@ -91,6 +91,8 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
           status: status.optional(),
           kind: z.enum(['standard', 'transfer', 'adjustment', 'investment']).optional(),
           q: z.string().max(200).optional(),
+          amountMin: minorStr.optional(),
+          amountMax: minorStr.optional(),
           includeDeleted: z
             .enum(['true', 'false'])
             .default('false')
@@ -322,6 +324,7 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
     payeeId: uuidStr.nullable().optional(),
     addTagIds: z.array(uuidStr).max(20).optional(),
     removeTagIds: z.array(uuidStr).max(20).optional(),
+    delete: z.literal(true).optional(),
   });
   r.post(
     '/transactions/bulk-edit',

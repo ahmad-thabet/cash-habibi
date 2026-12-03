@@ -23,11 +23,14 @@ export interface BulkChanges {
   payeeId?: string | null | undefined;
   addTagIds?: string[] | undefined;
   removeTagIds?: string[] | undefined;
+  /** Soft-delete the rows instead of editing them. Cannot be combined with other changes. */
+  delete?: true | undefined;
 }
 interface Before {
   categoryId?: string | null;
   payeeId?: string | null;
   tagIds?: string[];
+  deleted?: boolean;
 }
 export interface Skipped {
   id: string;
@@ -46,8 +49,10 @@ export async function bulkEdit(db: Db, userId: string, ids: string[], c: BulkCha
     throw new HttpError(422, `A bulk edit is limited to ${BULK_EDIT_CAP} transactions`);
   const add = [...new Set(c.addTagIds ?? [])];
   const remove = [...new Set(c.removeTagIds ?? [])];
-  if (c.categoryId === undefined && c.payeeId === undefined && !add.length && !remove.length)
+  if (c.categoryId === undefined && c.payeeId === undefined && !add.length && !remove.length && !c.delete)
     throw new HttpError(422, 'Choose something to change');
+  if (c.delete && (c.categoryId !== undefined || c.payeeId !== undefined || add.length || remove.length))
+    throw new HttpError(422, 'Delete cannot be combined with other changes');
   if (add.some((t) => remove.includes(t)))
     throw new HttpError(422, 'A tag cannot be both added and removed');
 
@@ -128,6 +133,13 @@ export async function bulkEdit(db: Db, userId: string, ids: string[], c: BulkCha
       }
       const before: Before = {};
       const set: Record<string, unknown> = { updatedAt: now };
+      if (c.delete) {
+        before.deleted = true;
+        set.deletedAt = now;
+        await tx.update(transactions).set(set).where(eq(transactions.id, id));
+        items.push({ transactionId: id, before, afterUpdatedAt: now });
+        continue;
+      }
       if (c.categoryId !== undefined) {
         before.categoryId = t.categoryId;
         set.categoryId = c.categoryId;
@@ -160,12 +172,14 @@ export async function bulkEdit(db: Db, userId: string, ids: string[], c: BulkCha
     await tx.insert(bulkEditBatches).values({
       id: batchId,
       userId,
-      changes: {
-        categoryId: c.categoryId,
-        payeeId: c.payeeId,
-        addTagIds: add,
-        removeTagIds: remove,
-      },
+      changes: c.delete
+        ? { delete: true }
+        : {
+            categoryId: c.categoryId,
+            payeeId: c.payeeId,
+            addTagIds: add,
+            removeTagIds: remove,
+          },
       updatedCount: items.length,
       skippedCount: skipped.length,
     });
@@ -202,8 +216,25 @@ export async function undoBulkEdit(db: Db, userId: string, batchId: string) {
     const now = new Date().toISOString();
     let restored = 0;
     const skipped: { id: string; reason: 'editedSince' | 'missing' }[] = [];
+    const isDelete = (b.changes as { delete?: boolean }).delete === true;
     for (const i of items) {
       const t = byId.get(i.transactionId);
+      if (isDelete) {
+        if (!t || !t.deletedAt) {
+          skipped.push({ id: i.transactionId, reason: 'missing' });
+          continue;
+        }
+        if (new Date(t.updatedAt).getTime() !== new Date(i.afterUpdatedAt).getTime()) {
+          skipped.push({ id: i.transactionId, reason: 'editedSince' });
+          continue;
+        }
+        await tx
+          .update(transactions)
+          .set({ deletedAt: null, updatedAt: now })
+          .where(eq(transactions.id, t.id));
+        restored++;
+        continue;
+      }
       if (!t || t.deletedAt) {
         skipped.push({ id: i.transactionId, reason: 'missing' });
         continue;
