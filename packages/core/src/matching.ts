@@ -60,7 +60,7 @@ export function amountCloseness(expected: bigint, actual: bigint, tolerancePct: 
   const tolBp = BigInt(Math.round(tolerancePct * 100)); // 1% = 100
   const allowed = (e * tolBp) / 10_000n;
   if (allowed === 0n || diff >= allowed) return 0;
-  return 1 - Number((diff * 1_000_000n) / allowed) / 1_000_000;
+  return 1 - Number((diff * 1_000_000n) / allowed) / 1_000_000; // float-ok: 0..1 match score after integer BigInt division
 }
 
 export function dateProximity(due: DateStr, posted: DateStr, windowDays: number): number {

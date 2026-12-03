@@ -441,7 +441,7 @@ const periodKey = (d: string, p: IncomePeriod) =>
   p === 'year'
     ? d.slice(0, 4)
     : p === 'quarter'
-      ? `${d.slice(0, 4)}-Q${Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1}`
+      ? `${d.slice(0, 4)}-Q${Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1}` // float-ok: month number, not money
       : d.slice(0, 7);
 
 /**
@@ -509,7 +509,7 @@ export async function incomeSavings(
     }
   }
   const rate = (inc: bigint, exp: bigint) =>
-    inc > 0n ? Number(((inc - exp) * 10000n) / inc) / 100 : null;
+    inc > 0n ? Number(((inc - exp) * 10000n) / inc) / 100 : null; // float-ok: percent after integer BigInt division
   const periods = [...rows.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, v]) => {
@@ -1182,7 +1182,7 @@ export async function budgetVsActual(db: Conn, userId: string, month: string) {
       percentUsed:
         budgetBase === null || budgetBase === 0n
           ? null
-          : Math.round((Number(actual) / Number(budgetBase)) * 1000) / 10,
+          : Math.round((Number(actual) / Number(budgetBase)) * 1000) / 10, // float-ok: percent display ratio
     });
   }
   // Expense categories with activity but no budget in the month.
@@ -1212,7 +1212,11 @@ export async function budgetVsActual(db: Conn, userId: string, month: string) {
       percentUsed: null,
     });
   }
-  rows.sort((a, b) => Number(BigInt(b.actual) - BigInt(a.actual)) || a.name.localeCompare(b.name));
+  rows.sort((a, b) => {
+    // Compare as bigint: the difference of two amounts can exceed 2^53 (A5/#384).
+    const d = BigInt(b.actual) - BigInt(a.actual);
+    return d > 0n ? 1 : d < 0n ? -1 : a.name.localeCompare(b.name);
+  });
   const totalBudget = rows.reduce((sum, r) => sum + BigInt(r.budget ?? 0n), 0n);
   const totalActual = rows.reduce((sum, r) => sum + BigInt(r.actual), 0n);
   return {
@@ -1226,7 +1230,7 @@ export async function budgetVsActual(db: Conn, userId: string, month: string) {
       percentUsed:
         totalBudget === 0n
           ? null
-          : Math.round((Number(totalActual) / Number(totalBudget)) * 1000) / 10,
+          : Math.round((Number(totalActual) / Number(totalBudget)) * 1000) / 10, // float-ok: percent display ratio
     },
     incomplete,
     missingRates: [...toBase.missing].sort(),

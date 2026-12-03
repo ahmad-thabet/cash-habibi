@@ -111,7 +111,7 @@ function computeAmounts(mode: SplitMode, total: bigint, inputs: (bigint | null)[
     if (mode === 'exact') return splitExact(total, inputs.map((v) => v ?? 0n));
     return splitPercent(
       total,
-      inputs.map((v) => Number(v ?? 0n)),
+      inputs.map((v) => Number(v ?? 0n)), // float-ok: basis points (0..10000), not money
     );
   } catch (e) {
     throw new HttpError(422, e instanceof Error ? e.message : 'Invalid split');

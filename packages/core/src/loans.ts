@@ -25,7 +25,7 @@ export function paymentForTerm(
     throw new Error('Term must be 1 to 1200 months');
   if (annualRateBp === 0) return (principal + BigInt(termMonths) - 1n) / BigInt(termMonths);
   const r = annualRateBp / 10_000 / 12;
-  // Float is fine here: the result is rounded to a minor unit and the last payment absorbs any difference.
+  // Float is fine here (float-ok, A5/#384): the result is rounded to a minor unit and the last payment absorbs any difference.
   const p = (Number(principal) * r) / (1 - Math.pow(1 + r, -termMonths));
   return BigInt(Math.ceil(p - 1e-9));
 }
