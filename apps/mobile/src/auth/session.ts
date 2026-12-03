@@ -1,4 +1,4 @@
-import { ApiError, NetworkError, TimeoutError, createClient, createHttp } from '@cash-habibi/api-client';
+import { ApiError, NetworkError, TimeoutError, createClient, createHttp, type ApiClient } from '@cash-habibi/api-client';
 
 import type { ServerStore, SessionTokens } from '../lib/servers';
 
@@ -64,6 +64,11 @@ export class AuthSession {
       getAccessToken: () => this.tokens?.accessToken ?? null,
       refresh: () => this.rotateRefresh(),
     });
+  }
+
+  /** The authenticated /api/v1 client; the money screens (#438+) read through it. */
+  get api(): ApiClient {
+    return this.client;
   }
 
   subscribe(listener: Listener): () => void {
