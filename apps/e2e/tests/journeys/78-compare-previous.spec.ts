@@ -31,11 +31,12 @@ test.describe('previous-period comparison (#348)', () => {
     await app.getByLabel('Compare to previous period').check();
     await expect(app).toHaveURL(/compare=/);
     await expect(app.getByText('Compared with 2026-01-01 to 2026-01-31')).toBeVisible();
-    await expect(app.getByText(/Total: .*450\.00 USD.*before: .*300\.00 USD.*change .?\+150\.00 USD.*\(\+50\.0%\)/)).toBeVisible();
+    // #409: the percent is bidi-isolated, so invisible ⁦/⁩ can sit next to the parens.
+    await expect(app.getByText(/Total: .*450\.00 USD.*before: .*300\.00 USD.*change .?\+150\.00 USD.*\(\u2066?\+50\.0%\u2069?\)/)).toBeVisible();
 
     // The URL carries the state to the other tabs.
     await app.getByRole('tab', { name: 'Cash flow' }).click();
-    await expect(app.getByText(/Income: .*1,200\.00 USD.*before: .*1,000\.00 USD.*change .?\+200\.00 USD.*\(\+20\.0%\)/)).toBeVisible();
+    await expect(app.getByText(/Income: .*1,200\.00 USD.*before: .*1,000\.00 USD.*change .?\+200\.00 USD.*\(\u2066?\+20\.0%\u2069?\)/)).toBeVisible();
     await app.getByRole('tab', { name: 'Net worth' }).click();
     await expect(app.getByText('Compared with 2026-01-01 to 2026-01-31')).toBeVisible();
 
