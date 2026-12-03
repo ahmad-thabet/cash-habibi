@@ -230,6 +230,7 @@ const en = {
   detectedRestore: 'Restore',
   detectedLast: 'last {{date}}',
   detectedNext: 'next {{date}}',
+  detectedPriceRise: 'Went up from {{from}} to {{to}}',
   detectedYearly: 'Yearly cost of detected payments:',
   incomeCsv: 'Export income CSV',
   incomeSavings: 'Income & savings',

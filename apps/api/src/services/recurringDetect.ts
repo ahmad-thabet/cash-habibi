@@ -88,6 +88,7 @@ export async function detectedRecurring(db: Db, userId: string, includeDismissed
       nextDate: d.nextDate,
       count: d.count,
       yearlyCost: d.yearlyCost.toString(),
+      priceRise: d.priceRise ? { from: d.priceRise.from.toString(), to: d.priceRise.to.toString() } : null,
       dismissed: dismissed.has(`${d.payeeId}|${d.currency}`),
     }))
     .filter((d) => includeDismissed || !d.dismissed);

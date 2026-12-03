@@ -20,6 +20,11 @@ export interface DetectedRecurring {
   count: number;
   /** Cost over a year at this cadence, minor units. */
   yearlyCost: bigint;
+  /**
+   * Set when the latest charge is at least 5% above the median of the earlier charges in the
+   * detected run: from = that earlier median, to = the latest charge. A flag, not proof.
+   */
+  priceRise: { from: bigint; to: bigint } | null;
 }
 
 const NOMINAL: Record<DetectedCadence, { days: number; tol: number; stale: number }> = {
@@ -83,7 +88,11 @@ export function detectRecurring(
     if (run + 1 < MIN_OCCURRENCES) continue;
     const lastDate = days[days.length - 1]!;
     if (dayNumber(today) - dayNumber(lastDate) > stale) continue;
-    const typical = median(similar.slice(-(run + 1)).map((t) => -t.amount));
+    const runTxs = similar.slice(-(run + 1));
+    const typical = median(runTxs.map((t) => -t.amount));
+    const latest = -runTxs[runTxs.length - 1]!.amount;
+    const earlierMedian = median(runTxs.slice(0, -1).map((t) => -t.amount));
+    const priceRise = latest * 100n >= earlierMedian * 105n ? { from: earlierMedian, to: latest } : null;
     out.push({
       payeeId: similar[0]!.payeeId,
       currency: similar[0]!.currency,
@@ -96,6 +105,7 @@ export function detectRecurring(
           : addMonths(lastDate, cadence === 'monthly' ? 1 : 12),
       count: run + 1,
       yearlyCost: typical * PER_YEAR[cadence],
+      priceRise,
     });
   }
   return out.sort((a, b) => (a.nextDate < b.nextDate ? -1 : a.nextDate > b.nextDate ? 1 : 0));
