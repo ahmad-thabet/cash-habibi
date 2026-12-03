@@ -19,7 +19,7 @@ test('transaction filters round-trip through the URL and save by name (#387)', a
   await page.getByRole('button', { name: 'Save filter' }).click();
   await page.getByRole('textbox', { name: 'Filter name' }).fill('e2e saved');
   await page.locator('form').getByRole('button', { name: 'Save filter' }).click();
-  const chip = page.getByRole('button', { name: 'e2e saved' });
+  const chip = page.getByRole('button', { name: 'e2e saved', exact: true });
   await expect(chip).toBeVisible();
   await page.getByRole('button', { name: 'Clear all' }).click();
   await expect(page.locator('main').getByText('e2e filters coffee')).toHaveCount(0);
@@ -49,6 +49,8 @@ test('bulk delete removes rows and undo brings them back (#387)', async ({ page 
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Delete 1' }).click();
   await expect(row).toHaveCount(0);
+  // The undo action lives in the collapsed bulk-edit history panel.
+  await page.locator('summary', { hasText: 'Recent bulk edits' }).click();
   await page.getByRole('button', { name: /Undo bulk edit/ }).click();
   await expect(page.locator('main').getByText('e2e bulk delete me')).toBeVisible();
 });
