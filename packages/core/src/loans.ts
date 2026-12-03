@@ -8,11 +8,29 @@ import { addMonths, daysInMonth, parseDate, formatDate, type DateStr } from './d
 export const MAX_MONTHS = 1200;
 const BP = 10_000n;
 
+/**
+ * Interest convention (#397), an explicit per-loan setting:
+ * - monthly-12: interest each month is balance * rate / 12 (the classic level-payment convention).
+ * - daily-365: simple daily interest, balance * rate * days / 365, charged when each payment is
+ *   made, where days are the actual calendar days since the previous payment (or the start date).
+ * Both round half up to a minor unit.
+ */
+export type InterestConvention = 'monthly-12' | 'daily-365';
+export const DEFAULT_CONVENTION: InterestConvention = 'monthly-12';
+
 /** balance * annualRateBp / (12 * 10000), rounded half up. Balance must not be negative. */
 export const monthlyInterest = (balance: bigint, annualRateBp: number): bigint => {
   const den = 12n * BP;
   return (balance * BigInt(annualRateBp) * 2n + den) / (2n * den);
 };
+
+/** balance * annualRateBp * days / (365 * 10000), rounded half up. */
+export const dailyInterest = (balance: bigint, annualRateBp: number, days: number): bigint => {
+  const den = 365n * BP;
+  return (balance * BigInt(annualRateBp) * BigInt(days) * 2n + den) / (2n * den);
+};
+
+const dayNumber = (d: DateStr) => Math.floor(Date.parse(`${d}T00:00:00Z`) / 86400000);
 
 /** Level monthly payment for a term, rounded up to a minor unit. Zero rate divides evenly (rounded up). */
 export function paymentForTerm(
@@ -28,6 +46,38 @@ export function paymentForTerm(
   // Float is fine here (float-ok, A5/#384): the result is rounded to a minor unit and the last payment absorbs any difference.
   const p = (Number(principal) * r) / (1 - Math.pow(1 + r, -termMonths));
   return BigInt(Math.ceil(p - 1e-9));
+}
+
+/**
+ * Level payment that pays off `principal` in `term` months under the daily-365 convention,
+ * found by bisection (no closed form when month lengths vary). Deterministic.
+ */
+function solvePayment(
+  principal: bigint,
+  rate: number,
+  term: number,
+  i: ScheduleInput,
+  day: number,
+): bigint {
+  let lo = principal / BigInt(term);
+  let hi = principal;
+  const endsInTerm = (pay: bigint) => {
+    let bal = principal;
+    let prev = i.startDate;
+    for (let n = 1; n <= term && bal > 0n; n++) {
+      const date = paymentDate(i.startDate, day, n);
+      const interest = dailyInterest(bal, rate, dayNumber(date) - dayNumber(prev));
+      prev = date;
+      bal = bal + interest - pay < 0n ? 0n : bal + interest - pay;
+    }
+    return bal === 0n;
+  };
+  while (hi - lo > 1n) {
+    const mid = (lo + hi) / 2n;
+    if (endsInTerm(mid)) hi = mid;
+    else lo = mid;
+  }
+  return hi;
 }
 
 /** Payment date for month n (1 = first): the payment day, clamped to short months. */
@@ -56,6 +106,8 @@ export interface ScheduleInput {
   extraMonthly?: bigint;
   /** What-if: one extra payment in month 1. */
   oneTime?: bigint;
+  /** Interest convention; defaults to monthly-12. */
+  convention?: InterestConvention;
 }
 export interface Schedule {
   rows: ScheduleRow[];
@@ -72,15 +124,25 @@ export function amortize(i: ScheduleInput): Schedule {
   if (i.annualRateBp < 0 || !Number.isInteger(i.annualRateBp)) throw new Error('Invalid rate');
   const extra = i.extraMonthly ?? 0n;
   const day = i.paymentDay ?? parseDate(i.startDate).d;
+  const convention = i.convention ?? DEFAULT_CONVENTION;
+  // Interest for the month ending on `date`, measured from `prevDate` (start date for month 1).
+  const interestFor = (bal: bigint, rate: number, date: DateStr, prevDate: DateStr) =>
+    convention === 'daily-365'
+      ? dailyInterest(bal, rate, dayNumber(date) - dayNumber(prevDate))
+      : monthlyInterest(bal, rate);
   const regular = i.payment + extra;
-  if (regular <= monthlyInterest(i.principal, i.annualRateBp))
+  const firstDate = paymentDate(i.startDate, day, 1);
+  if (regular <= interestFor(i.principal, i.annualRateBp, firstDate, i.startDate))
     return { rows: [], months: 0, totalInterest: 0n, totalPaid: 0n, neverPaysOff: true };
   const rows: ScheduleRow[] = [];
   let bal = i.principal;
+  let prevDate = i.startDate;
   let totalInterest = 0n;
   let totalPaid = 0n;
   for (let n = 1; n <= MAX_MONTHS && bal > 0n; n++) {
-    const interest = monthlyInterest(bal, i.annualRateBp);
+    const date = paymentDate(i.startDate, day, n);
+    const interest = interestFor(bal, i.annualRateBp, date, prevDate);
+    prevDate = date;
     const due = bal + interest;
     let pay = regular + (n === 1 ? (i.oneTime ?? 0n) : 0n);
     if (pay > due) pay = due; // the final payment absorbs the remainder
@@ -89,7 +151,7 @@ export function amortize(i: ScheduleInput): Schedule {
     totalPaid += pay;
     rows.push({
       n,
-      date: paymentDate(i.startDate, day, n),
+      date,
       payment: pay,
       interest,
       principal: pay - interest,
@@ -156,6 +218,8 @@ export interface Debt {
   annualRateBp: number;
   /** Minimum monthly payment, positive minor units. */
   minPayment: bigint;
+  /** Interest convention; defaults to monthly-12. */
+  convention?: InterestConvention;
 }
 export interface PayoffInput {
   debts: Debt[];
@@ -221,10 +285,16 @@ export function payoffPlan(p: PayoffInput): PayoffResult {
   while (done.size < p.debts.length && month < limit) {
     month++;
     let pool = p.monthly;
+    // Calendar days in this plan month, for debts on the daily-365 convention.
+    const mStart = addMonths(p.startDate, month - 1);
+    const days = dayNumber(addMonths(p.startDate, month)) - dayNumber(mStart);
     for (const d of order) {
       const b = bal.get(d.id) as bigint;
       if (b === 0n) continue;
-      const i = monthlyInterest(b, d.annualRateBp);
+      const i =
+        (d.convention ?? DEFAULT_CONVENTION) === 'daily-365'
+          ? dailyInterest(b, d.annualRateBp, days)
+          : monthlyInterest(b, d.annualRateBp);
       interestBy.set(d.id, (interestBy.get(d.id) as bigint) + i);
       bal.set(d.id, b + i);
     }
@@ -297,12 +367,14 @@ export function amortizeVariable(i: VariableInput): VariableSchedule {
   );
   const day = i.paymentDay ?? parseDate(i.startDate).d;
   const extra = i.extraMonthly ?? 0n;
+  const convention = i.convention ?? DEFAULT_CONVENTION;
   const baseTerm = amortize({ ...i, extraMonthly: 0n, oneTime: 0n }).months;
   const rows: ScheduleRow[] = [];
   const rates: number[] = [];
   let bal = i.principal;
   let regular = i.payment;
   let rate = i.annualRateBp;
+  let prevDate = i.startDate;
   let totalInterest = 0n;
   let totalPaid = 0n;
   for (let n = 1; n <= MAX_MONTHS && bal > 0n; n++) {
@@ -312,9 +384,16 @@ export function amortizeVariable(i: VariableInput): VariableSchedule {
     if (next !== rate) {
       rate = next;
       if (i.mode === 'keep_term' && baseTerm > 0 && baseTerm - (n - 1) >= 1)
-        regular = paymentForTerm(bal, rate, baseTerm - (n - 1));
+        regular =
+          convention === 'daily-365'
+            ? solvePayment(bal, rate, baseTerm - (n - 1), i, day)
+            : paymentForTerm(bal, rate, baseTerm - (n - 1));
     }
-    const interest = monthlyInterest(bal, rate);
+    const interest =
+      convention === 'daily-365'
+        ? dailyInterest(bal, rate, dayNumber(date) - dayNumber(prevDate))
+        : monthlyInterest(bal, rate);
+    prevDate = date;
     const due = bal + interest;
     let pay = regular + extra + (n === 1 ? (i.oneTime ?? 0n) : 0n);
     if (pay > due) pay = due;
