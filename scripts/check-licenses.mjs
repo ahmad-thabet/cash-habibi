@@ -1,6 +1,7 @@
 // Fails when an installed production dependency carries a license we cannot redistribute
 // with the app. Run: pnpm licenses:check
 import { execSync } from 'node:child_process';
+import process from 'node:process';
 
 const raw = execSync('pnpm licenses list --prod --json', {
   encoding: 'utf8',
