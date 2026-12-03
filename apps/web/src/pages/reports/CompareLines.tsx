@@ -40,7 +40,7 @@ export function CompareLines({
             current: f(i.current),
             previous: f(i.previous),
             change: signed(d.change),
-            pct: d.pct === null ? '' : `${BigInt(d.change) > 0n ? '+' : ''}${d.pct}%`,
+            pct: d.pct === null ? '' : bidi(`${BigInt(d.change) > 0n ? '+' : ''}${d.pct}%`),
           };
           return <li key={i.label}>{t(d.pct === null ? 'compareRowNoPct' : 'compareRow', vars)}</li>;
         })}

@@ -12,6 +12,26 @@ afterEach(async () => {
 });
 
 describe('chart kit (#342)', () => {
+  it('labels value-axis ticks with formatTick when given (minor units stay off the axis, #409)', () => {
+    // Values are integer minor units (2,000.00 USD = 200000). Without formatTick the axis would
+    // read 100x too big; with it, ticks show major units like the tooltips do.
+    render(
+      <BarChart
+        title="Flow"
+        points={[
+          { label: 'A', value: 200000 },
+          { label: 'B', value: 450000 },
+        ]}
+        formatValue={(v) => `$${(v / 100).toFixed(2)}`}
+        formatTick={(v) => `$${Math.round(v / 100)}`}
+      />,
+    );
+    const texts = Array.from(document.querySelectorAll('svg text')).map((el) => el.textContent);
+    expect(texts).toContain('$2000');
+    expect(texts).toContain('$4000');
+    expect(texts.some((s) => s?.includes('200,000'))).toBe(false);
+  });
+
   it('moves between data points with arrow keys and shows the tooltip on focus', () => {
     render(
       <GroupedBarChart

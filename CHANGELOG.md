@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.18.0
+- Fix the Reports charts' value axis showing amounts 100x too big (the axis used raw minor units while tooltips and tables showed the converted amount), widen the axis gutter so tick labels are not clipped, space category labels so dates no longer overlap, and keep percent changes in the right place in Arabic sentences (#409).
 - The web app's "today" (new transaction date, report presets) follows your time zone setting instead of UTC, so late-night entries are not dated the day before (#385).
 - The net worth report runs its per-account and per-date queries a few at a time instead of one by one, so long ranges load faster with identical numbers (#380).
 
