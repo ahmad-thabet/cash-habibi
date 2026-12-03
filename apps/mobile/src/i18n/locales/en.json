@@ -10,7 +10,22 @@
       "invalidUrl": "Enter a valid server address, for example demo.example.com",
       "unreachable": "Server unreachable. Check the address and your connection.",
       "notCashHabibi": "That server does not look like Cash-habibi.",
-      "serverError": "The server answered with an error. Try again later."
+      "serverError": "The server answered with an error. Try again later.",
+      "wrongCredentials": "Wrong email or password.",
+      "wrongCode": "That code is not right. Try again.",
+      "tooManyAttempts": "Too many attempts. Wait a moment and try again."
+    },
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as {{email}}",
+    "twoFactor": {
+      "title": "Two-factor authentication",
+      "code": "Authenticator or recovery code",
+      "submit": "Verify",
+      "recoveryHint": "You can also use one of your recovery codes."
     }
   },
   "settings": {

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { I18nManager, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
+import { lastUsedServer, sessionFor } from '../src/auth/manager';
 import { checkCompatibility } from '../src/lib/compatibility';
 import { checkServer } from '../src/lib/health';
 import { createSecureStore } from '../src/lib/secure-store-device';
@@ -28,8 +30,9 @@ type CheckState =
 const LOCAL_HTTP_KEY = 'server.allowLocalHttp';
 const servers = new ServerStore(createSecureStore());
 
-export default function SignInScreen() {
+export default function ConnectScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const [url, setUrl] = useState('');
   const [state, setState] = useState<CheckState>({ kind: 'idle' });
   const [restartHint, setRestartHint] = useState(false);
@@ -39,7 +42,15 @@ export default function SignInScreen() {
   useEffect(() => {
     void AsyncStorage.getItem(LOCAL_HTTP_KEY).then((v) => setAllowLocalHttp(v === '1'));
     void servers.list().then(setSaved);
-  }, []);
+    // #437: a stored session survives restarts - restore it and skip straight to the app.
+    void (async () => {
+      const server = await lastUsedServer();
+      if (!server) return;
+      const session = sessionFor(server);
+      await session.restore();
+      if (session.state.kind === 'signedIn') router.replace('/home');
+    })();
+  }, [router]);
 
   const onToggleLocalHttp = async (on: boolean) => {
     setAllowLocalHttp(on);
@@ -87,6 +98,8 @@ export default function SignInScreen() {
     }
     setSaved(await servers.save(policy.url));
     setState({ kind: 'connected', version: health.version });
+    sessionFor(policy.url);
+    router.push('/sign-in');
   };
 
   const onLanguage = async (lang: Lang) => {
