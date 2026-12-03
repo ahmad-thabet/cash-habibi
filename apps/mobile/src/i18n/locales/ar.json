@@ -70,6 +70,32 @@
     "thisMonth": "هذا الشهر",
     "last30Days": "آخر 30 يومًا"
   },
+  "add": {
+    "title": "إضافة",
+    "expense": "مصروف",
+    "income": "دخل",
+    "transfer": "تحويل",
+    "account": "الحساب",
+    "toAccount": "إلى حساب",
+    "toAmount": "المبلغ المستلم",
+    "category": "الفئة",
+    "noCategory": "بدون فئة",
+    "date": "التاريخ",
+    "note": "ملاحظة (اختياري)",
+    "notePlaceholder": "أضف ملاحظة",
+    "save": "حفظ",
+    "offline": "الإضافة تحتاج إلى اتصال. حاول مرة أخرى عند عودة الاتصال.",
+    "failed": "تعذر الحفظ. قال الخادم: {{message}}"
+  },
+  "validation": {
+    "amountRequired": "أدخل مبلغًا.",
+    "amountInvalid": "هذا المبلغ غير صالح لهذه العملة.",
+    "accountRequired": "اختر حسابًا.",
+    "toAccountRequired": "اختر حساب الوجهة.",
+    "sameAccount": "يجب أن يختلف المصدر عن الوجهة.",
+    "toAmountRequired": "أدخل المبلغ المستلم.",
+    "dateInvalid": "أدخل التاريخ بصيغة YYYY-MM-DD."
+  },
   "offline": {
     "banner": "أنت غير متصل. تُعرض البيانات المحفوظة.",
     "lastUpdated": "آخر تحديث {{time}}"
