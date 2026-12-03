@@ -35,6 +35,41 @@
     "noBalance": "لا يوجد رصيد بعد",
     "missingRates": "سعر الصرف مفقود لـ {{list}}"
   },
+  "transactions": {
+    "title": "المعاملات",
+    "searchPlaceholder": "ابحث في المعاملات",
+    "empty": "لا توجد معاملات.",
+    "untitled": "معاملة",
+    "direction": {
+      "income": "دخل",
+      "expense": "مصروف",
+      "transfer": "تحويل"
+    },
+    "status": {
+      "pending": "قيد الانتظار",
+      "cleared": "مسواة",
+      "reconciled": "مطابقة"
+    },
+    "detail": {
+      "date": "التاريخ",
+      "account": "الحساب",
+      "payee": "المستفيد",
+      "category": "الفئة",
+      "status": "الحالة",
+      "notes": "ملاحظات",
+      "splits": "التقسيمات",
+      "attachments": "المرفقات",
+      "none": "لا شيء"
+    },
+    "a11y": {
+      "row": "{{direction}} {{amount}} {{currency}}، {{account}}"
+    }
+  },
+  "filters": {
+    "all": "الكل",
+    "thisMonth": "هذا الشهر",
+    "last30Days": "آخر 30 يومًا"
+  },
   "offline": {
     "banner": "أنت غير متصل. تُعرض البيانات المحفوظة.",
     "lastUpdated": "آخر تحديث {{time}}"

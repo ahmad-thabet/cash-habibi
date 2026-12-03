@@ -51,6 +51,9 @@ export default function HomeScreen() {
     <ListRow
       title={item.name}
       subtitle={item.type}
+      onPress={() =>
+        router.push({ pathname: '/transactions', params: { accountId: item.accountId } })
+      }
       end={
         item.balance ? (
           <Amount minor={item.balance.amount} currency={item.balance.currency} />
@@ -65,7 +68,10 @@ export default function HomeScreen() {
     <Screen>
       <View style={styles.header}>
         <Text style={styles.title}>{t('accounts.title')}</Text>
-        <Button title={t('auth.signOut')} onPress={() => void onSignOut()} />
+        <View style={styles.headerButtons}>
+          <Button title={t('transactions.title')} onPress={() => router.push('/transactions')} />
+          <Button title={t('auth.signOut')} onPress={() => void onSignOut()} />
+        </View>
       </View>
       {data ? (
         <View style={styles.total}>
@@ -113,7 +119,13 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing(2),
+  },
+  headerButtons: { flexDirection: 'row', gap: spacing(2), flexShrink: 1 },
   title: { color: colors.fg, fontSize: fontSizes.title, fontWeight: '700' },
   total: { gap: spacing(1) },
   totalLabel: { color: colors.dim, fontSize: fontSizes.body },
