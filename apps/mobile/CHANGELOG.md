@@ -14,3 +14,4 @@ One line per user-facing change. Tags and GitHub Releases are `mobile-vX.Y.Z`; w
 - Accounts screen: per-account balances and the server-computed total (same conversion rule as the web), pull-to-refresh, a persisted read cache with an offline banner and last-updated time, and cache wipe on sign-out (#438).
 - Transactions: an infinite list grouped by day with search, account and date filters, screen-reader row labels, and a read-only detail screen with splits and attachments (#439).
 - Quick add: expense, income and cross-currency transfer with a keypad entering integer minor units, locale-aware amount parsing, field validation, an offline message, and double-submit protection (#440).
+- Reports: current-month budget progress bars and a monthly summary (income, expense, net, savings rate, top categories) from the same endpoints as the web (#441).

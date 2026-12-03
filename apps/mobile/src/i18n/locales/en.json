@@ -96,6 +96,21 @@
     "toAmountRequired": "Enter the amount received.",
     "dateInvalid": "Enter the date as YYYY-MM-DD."
   },
+  "reports": {
+    "title": "Reports",
+    "summary": "This month",
+    "income": "Income",
+    "expense": "Expense",
+    "net": "Net",
+    "savingsRate": "Savings rate",
+    "topCategories": "Top categories"
+  },
+  "budgets": {
+    "title": "Budgets",
+    "used": "{{percent}}% used",
+    "incomplete": "Some budgets are missing exchange rates.",
+    "noBudgets": "No budgets for this month."
+  },
   "offline": {
     "banner": "You are offline. Showing saved data.",
     "lastUpdated": "Updated {{time}}"
