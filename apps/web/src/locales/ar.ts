@@ -713,6 +713,11 @@ const ar = {
   dataProviders: 'مزوّدو البيانات',
   providersHelp:
     'أوقف أي خدمة خارجية لا تريد أن يتصل بها الخادم. يمكن دائمًا إدخال الأسعار وأسعار الصرف يدويًا.',
+  jobsTitle: 'المهام الخلفية',
+  jobLastRun: 'آخر تشغيل ناجح',
+  jobLastError: 'آخر فشل في {{when}}',
+  jobNeverRan: 'لم يعمل بعد',
+  storageUsage: 'مساحة المرفقات: {{size}}',
   lockedByServer: ' (معطّل من الخادم)',
   refreshRates: 'تحديث أسعار الصرف الآن',
   ratesUpdated: 'تم تحديث {{count}} من الأسعار.',
