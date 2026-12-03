@@ -4,6 +4,7 @@ One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
 ## v1.18.0
+- App updates no longer take over mid-session: when a new version is deployed a prompt offers to reload, and the offline experience is explicit - a banner while you are offline, and a write attempted offline is refused with a message instead of failing silently later (#402).
 - Settings now shows the background jobs (exchange-rate refresh, price refresh, payment reminders) with their last successful run and last failure, and how much space attachments use; a job failure also sends a notification through your configured channels. The /healthz probe answers with the app version (#401).
 - Statement imports handle real-world files: UTF-8/UTF-16 and Arabic (Windows-1256) encodings are detected with a manual override, dates and amounts pasted from Arabic bank sites parse even with invisible direction marks and Arabic-Indic digits, and the preview shows the raw file value next to the parsed one. Same-day same-amount rows are now shown as possible duplicates you can choose to import instead of being silently skipped; only bank-reference matches are always skipped (#400).
 - Fix the Reports charts' value axis showing amounts 100x too big (the axis used raw minor units while tooltips and tables showed the converted amount), widen the axis gutter so tick labels are not clipped, space category labels so dates no longer overlap, and keep percent changes in the right place in Arabic sentences (#409).

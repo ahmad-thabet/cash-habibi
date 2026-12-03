@@ -7,6 +7,7 @@ import { api, resetCsrf } from '../api';
 import { applyTheme, effectiveTheme, getTheme, setTheme, type Theme } from '../theme';
 import { labelStackTables } from '../stacktables';
 import { useCurrencies, type Dashboard } from './data';
+import { useSwUpdate } from '../swUpdate';
 import { ProfileMenu } from './ProfileMenu';
 import { ErrorState, ListSkeleton } from './State';
 
@@ -84,6 +85,7 @@ function useOnline(): boolean {
 export function Shell({ email }: { email: string }) {
   const { t } = useTranslation();
   const [theme, setThemeState] = useState<Theme>(getTheme);
+  const { updateReady, applyUpdate } = useSwUpdate();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -566,6 +568,21 @@ export function Shell({ email }: { email: string }) {
             className="border-b border-warn/40 bg-warn/10 px-4 py-2 text-sm text-warn"
           >
             {t('offlineBanner')}
+          </div>
+        )}
+
+        {updateReady && (
+          <div
+            role="status"
+            className="flex items-center gap-3 border-b border-edge/40 bg-edge/10 px-4 py-2 text-sm text-fg"
+          >
+            <span>{t('swUpdateAvailable')}</span>
+            <button
+              className="rounded-lg border border-edge/60 px-2.5 py-1 text-xs text-sub transition hover:border-edge hover:text-fg"
+              onClick={applyUpdate}
+            >
+              {t('swUpdateReload')}
+            </button>
           </div>
         )}
 

@@ -1100,6 +1100,10 @@ const en = {
   clearAllFilters: 'Clear all',
   offlineBanner:
     'You are offline. What you see may be out of date, and changes cannot be saved until you reconnect.',
+  swUpdateAvailable: 'A new version of the app is ready.',
+  swUpdateReload: 'Reload to update',
+  offlineWriteBlocked:
+    'You are offline. This change was not saved and will not be retried; try again after reconnecting.',
   summary: 'Summary',
   summaryEmpty: 'Enter an amount to see the summary.',
   summaryRate: 'Rate {{rate}} on {{date}}',
