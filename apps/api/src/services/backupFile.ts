@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, scryptSync } from 'node:crypto';
 
 /**
  * `.ledgerbak` layout (ADR 0021): one JSON header line, then the payload (a pg_dump custom-format file,
@@ -15,6 +15,16 @@ export interface BackupHeader {
   counts: Record<string, number>;
   encrypted: boolean;
   kdf?: { salt: string; iv: string; tag: string };
+  /** Fingerprint of the ENCRYPTION_KEY in use when the backup was made (A16/#383); absent on older backups. */
+  keyCheck?: string;
+}
+
+/**
+ * HMAC fingerprint of the ENCRYPTION_KEY. Stored in the backup header so restore can refuse a backup
+ * made under a different key before any write, instead of loading silently unreadable fields.
+ */
+export function keyFingerprint(encryptionKey: string): string {
+  return createHmac('sha256', encryptionKey).update('ledger-backup-keycheck-v1').digest('base64');
 }
 
 const MAX_HEADER = 64 * 1024;

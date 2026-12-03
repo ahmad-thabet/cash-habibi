@@ -134,7 +134,10 @@ export function RestoreSettings() {
             ))}
           </ul>
           {p.warnings.map((w) => (
-            <p key={w} className={w === 'newerSchema' ? 'text-crit' : 'text-warn'}>
+            <p
+              key={w}
+              className={w === 'newerSchema' || w === 'encryptionKeyMismatch' ? 'text-crit' : 'text-warn'}
+            >
               {t(`restoreWarn_${w}`)}
             </p>
           ))}

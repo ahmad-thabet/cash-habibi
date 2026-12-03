@@ -351,6 +351,8 @@ const en = {
     'This backup was made by a newer version of Cash-habibi. Update Cash-habibi first.',
   restoreWarn_encryptionKey:
     'The restored data needs the same ENCRYPTION_KEY that was in use when the backup was made.',
+  restoreWarn_encryptionKeyMismatch:
+    'This backup was made with a different ENCRYPTION_KEY. Restoring it would make encrypted fields unreadable. Set the original key first.',
   restoreWarn_attachments:
     'Attachment files are not part of the backup. Restore that volume separately.',
   restoreWarn_replacesAll:

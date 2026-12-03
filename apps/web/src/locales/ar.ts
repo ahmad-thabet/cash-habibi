@@ -345,6 +345,8 @@ const ar = {
   restoreWarn_newerSchema: 'أُنشئت هذه النسخة بإصدار أحدث من Cash-habibi. حدّث Cash-habibi أولاً.',
   restoreWarn_encryptionKey:
     'تحتاج البيانات المستعادة إلى نفس ENCRYPTION_KEY المستخدم عند إنشاء النسخة.',
+  restoreWarn_encryptionKeyMismatch:
+    'أُنشئت هذه النسخة بمفتاح ENCRYPTION_KEY مختلف. استعادتها ستجعل الحقول المشفّرة غير قابلة للقراءة. اضبط المفتاح الأصلي أولاً.',
   restoreWarn_attachments: 'ملفات المرفقات ليست جزءاً من النسخة. استعد وحدة تخزينها بشكل منفصل.',
   restoreWarn_replacesAll: 'الاستعادة تستبدل كل البيانات الحالية، وستحتاج إلى تسجيل الدخول مجدداً.',
   restoreWrongPass: 'عبارة مرور خاطئة أو ملف تالف',
