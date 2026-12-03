@@ -22,7 +22,9 @@ test('transaction filters round-trip through the URL and save by name (#387)', a
   const chip = page.getByRole('button', { name: 'e2e saved', exact: true });
   await expect(chip).toBeVisible();
   await page.getByRole('button', { name: 'Clear all' }).click();
-  await expect(page.locator('main').getByText('e2e filters coffee')).toHaveCount(0);
+  // Cleared: the search box empties and the URL drops the query; the unfiltered list shows the row.
+  await expect(page.locator('main').getByRole('textbox', { name: 'Search' })).toHaveValue('');
+  await expect(page).not.toHaveURL(/[?&]q=/);
   await chip.click();
   await expect(page.locator('main').getByRole('textbox', { name: 'Search' })).toHaveValue(
     'e2e filters',

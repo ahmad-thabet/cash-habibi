@@ -54,6 +54,9 @@ export const demoRoutes: FastifyPluginAsync<{ database: Database }> = async (app
       let name = 'Demo account';
       for (let n = 2; names.has(name); n += 1) name = `Demo account ${n}`;
       const today = new Date();
+      // Demo transactions reach up to 45 days back; the account must open no later than the
+      // oldest one, or the posted-date invariant rejects them.
+      const oldest = Math.max(...DEMO_ROWS.map((r) => r.daysAgo));
       const [acc] = await db
         .insert(accounts)
         .values({
@@ -64,7 +67,7 @@ export const demoRoutes: FastifyPluginAsync<{ database: Database }> = async (app
           currency: u!.baseCurrency,
           valuationMode: 'transactions',
           openingBalance: 0n,
-          openingDate: today.toISOString().slice(0, 10),
+          openingDate: new Date(today.getTime() - oldest * 86_400_000).toISOString().slice(0, 10),
           isDemo: true,
         })
         .returning();
