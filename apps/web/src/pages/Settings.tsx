@@ -1305,11 +1305,13 @@ function ImportRulesSettings() {
           <p className="text-sm text-sub">
             {test.data.proposedCategory
               ? t('ruleTestSummary', {
+                  count: test.data.total,
                   total: test.data.total,
                   shown: test.data.matches.length,
                   category: test.data.proposedCategory.name,
                 })
               : t('ruleTestSummaryNoCat', {
+                  count: test.data.total,
                   total: test.data.total,
                   shown: test.data.matches.length,
                 })}

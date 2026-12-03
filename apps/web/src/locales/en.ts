@@ -383,7 +383,6 @@ const en = {
   importedMsg:
     'Imported {{imported}} transactions. {{matched}} matched a scheduled payment and need review.',
   uploadStatement: '1. Upload a statement',
-  profile: 'Profile',
   fileCsvOfx: 'File (CSV or OFX)',
   preview: 'Preview',
   createProfileFirst: 'Create a profile below first.',
@@ -415,9 +414,11 @@ const en = {
   rulesHint: 'Categorize imported rows automatically. The first matching rule by priority wins.',
   ruleSummary: '{{field}} {{type}} "{{pattern}}" · priority {{priority}} · {{category}}',
   ruleTest: 'Test rule',
-  ruleTestSummary:
+  ruleTestSummary_one: 'One matching transaction (showing {{shown}}) · proposed category: {{category}}',
+  ruleTestSummary_other:
     '{{total}} matching transactions (showing {{shown}}) · proposed category: {{category}}',
-  ruleTestSummaryNoCat: '{{total}} matching transactions (showing {{shown}})',
+  ruleTestSummaryNoCat_one: 'One matching transaction (showing {{shown}})',
+  ruleTestSummaryNoCat_other: '{{total}} matching transactions (showing {{shown}})',
   ruleTestEmpty: 'No transactions match this rule',
   ruleTestRetry: 'Retry',
   ruleShadowed: 'Never applies: "{{name}}" matches everything this rule would and comes first',
