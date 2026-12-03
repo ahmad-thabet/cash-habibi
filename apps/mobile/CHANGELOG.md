@@ -8,3 +8,4 @@ One line per user-facing change. Tags and GitHub Releases are `mobile-vX.Y.Z`; w
 - Unsigned iOS IPA build on macOS runners, an on-demand `ci:ios` PR build, and sideload install docs (#432).
 - English/Arabic catalogs with parity tests, RTL-aware base components (Screen, Button, TextField, ListRow, Amount), theme tokens, and a language picker (#433).
 - API: native token auth for mobile clients - login, 2FA challenge, rotating refresh tokens with family revocation on reuse, session list/revoke - plus GET /api/v1/meta for version negotiation (#434).
+- Shared @cash-habibi/api-client package: typed API calls with bearer auth, single-flight refresh-on-401, timeouts and typed errors; CI fails when the OpenAPI snapshot drifts from the generated types (#435).

@@ -1,6 +1,10 @@
+import { ApiError, createHttp } from '@cash-habibi/api-client';
+
 /**
  * Checks a normalized server URL against the unauthenticated liveness endpoint.
  * /healthz answers `{ status: "ok", version: "vX.Y.Z" }` on a Cash-habibi server.
+ * The transport (timeout, typed errors) comes from @cash-habibi/api-client, the one
+ * package every API call in this app goes through (#435).
  */
 export type ServerCheck =
   | { ok: true; version: string }
@@ -11,33 +15,19 @@ export async function checkServer(
   fetchImpl: typeof fetch = fetch,
   timeoutMs = 10_000,
 ): Promise<ServerCheck> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  let res: Response;
+  const http = createHttp({ fetchFn: fetchImpl, timeoutMs });
+  let body: { status?: unknown; version?: unknown };
   try {
-    res = await fetchImpl(`${baseUrl}/healthz`, {
-      signal: controller.signal,
+    body = await http.request(`${baseUrl}/healthz`, {
       headers: { accept: 'application/json' },
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiError) return { ok: false, reason: 'bad-status' };
+    // A 200 that is not JSON is some other server answering on that URL.
+    if (err instanceof SyntaxError) return { ok: false, reason: 'not-cash-habibi' };
     return { ok: false, reason: 'unreachable' };
-  } finally {
-    clearTimeout(timer);
   }
-  if (!res.ok) return { ok: false, reason: 'bad-status' };
-  let body: unknown;
-  try {
-    body = await res.json();
-  } catch {
-    return { ok: false, reason: 'not-cash-habibi' };
-  }
-  if (
-    typeof body === 'object' &&
-    body !== null &&
-    (body as { status?: unknown }).status === 'ok' &&
-    typeof (body as { version?: unknown }).version === 'string'
-  ) {
-    return { ok: true, version: (body as { version: string }).version };
-  }
+  if (body?.status === 'ok' && typeof body.version === 'string')
+    return { ok: true, version: body.version };
   return { ok: false, reason: 'not-cash-habibi' };
 }
