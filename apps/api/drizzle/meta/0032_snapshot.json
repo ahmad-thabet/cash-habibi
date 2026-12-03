@@ -6275,8 +6275,7 @@
           "name": "onboarded_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": false,
-          "withTimezone": true
+          "notNull": false
         },
         "date_format": {
           "name": "date_format",

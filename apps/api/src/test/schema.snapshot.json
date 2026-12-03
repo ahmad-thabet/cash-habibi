@@ -372,6 +372,7 @@
     "saved_filters.filters jsonb not null",
     "saved_filters.id uuid not null",
     "saved_filters.name text not null",
+    "saved_filters.updated_at timestamp with time zone not null now()",
     "saved_filters.user_id uuid not null",
     "saved_reports.created_at timestamp with time zone not null now()",
     "saved_reports.definition jsonb not null",

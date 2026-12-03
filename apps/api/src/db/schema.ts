@@ -1621,6 +1621,9 @@ export const savedFilters = pgTable(
     userId: uuid('user_id').notNull(),
     name: text().notNull(),
     filters: jsonb().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     foreignKey({

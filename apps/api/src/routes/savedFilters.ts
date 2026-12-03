@@ -42,6 +42,7 @@ export const savedFilterRoutes: FastifyPluginAsync<{ database: Database }> = asy
     name: z.string(),
     filters: filterShape,
     createdAt: z.string(),
+    updatedAt: z.string(),
   });
 
   r.get(
@@ -58,6 +59,7 @@ export const savedFilterRoutes: FastifyPluginAsync<{ database: Database }> = asy
         name: x.name,
         filters: x.filters as z.infer<typeof filterShape>,
         createdAt: x.createdAt,
+        updatedAt: x.updatedAt,
       }));
     },
   );
@@ -88,7 +90,7 @@ export const savedFilterRoutes: FastifyPluginAsync<{ database: Database }> = asy
       if (existing) {
         const [row] = await db
           .update(savedFilters)
-          .set({ filters: req.body.filters })
+          .set({ filters: req.body.filters, updatedAt: new Date().toISOString() })
           .where(eq(savedFilters.id, existing.id))
           .returning();
         return reply.code(201).send({
@@ -96,6 +98,7 @@ export const savedFilterRoutes: FastifyPluginAsync<{ database: Database }> = asy
           name: row!.name,
           filters: row!.filters as z.infer<typeof filterShape>,
           createdAt: row!.createdAt,
+          updatedAt: row!.updatedAt,
         });
       }
       const row = {
@@ -105,7 +108,8 @@ export const savedFilterRoutes: FastifyPluginAsync<{ database: Database }> = asy
         filters: req.body.filters,
       };
       await db.insert(savedFilters).values(row);
-      return reply.code(201).send({ ...row, createdAt: new Date().toISOString() });
+      const now = new Date().toISOString();
+      return reply.code(201).send({ ...row, createdAt: now, updatedAt: now });
     },
   );
 

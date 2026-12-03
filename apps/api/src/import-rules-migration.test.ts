@@ -73,6 +73,10 @@ describe('import_rules migration (0009)', () => {
       'match_type',
       'pattern',
       'category_id',
+      'action',
+      'tag_id',
+      'payee_id',
+      'split_spec',
     ]);
     const idx = await env.database.pool.query(
       `select indexname from pg_indexes where tablename = 'import_rules'`,
@@ -97,8 +101,14 @@ describe('import_rules migration (0009)', () => {
   });
 
   it('rolls back by dropping only the new table, and re-applies cleanly', async () => {
-    // Newest migration first: 0027, 0026, 0025, 0024, 0023, 0022, 0021, 0020, 0019, 0018, 0017, 0016, 0015, 0014, 0013, 0012, 0011 and 0010 sit on top of 0009, so their down files run first.
+    // Newest migration first: 0033 down to 0010 sit on top of 0009, so their down files run first.
     for (const name of [
+      '0033_saved_filters_updated_at',
+      '0032_date_format',
+      '0031_onboarding',
+      '0030_rule_actions',
+      '0029_notification_amounts',
+      '0028_saved_filters',
       '0027_tired_katie_power',
       '0026_silent_black_cat',
       '0025_account_sharing',
