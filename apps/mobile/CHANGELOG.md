@@ -12,3 +12,4 @@ One line per user-facing change. Tags and GitHub Releases are `mobile-vX.Y.Z`; w
 - Server connection policy: HTTPS everywhere, local-network HTTP behind a toggle, /meta compatibility check, saved servers and tokens in the OS secure store (#436).
 - Sign-in with email and password, two-factor and recovery codes, silent token refresh, forced sign-out when the server revokes a session, and sessions that survive app restarts (#437).
 - Accounts screen: per-account balances and the server-computed total (same conversion rule as the web), pull-to-refresh, a persisted read cache with an offline banner and last-updated time, and cache wipe on sign-out (#438).
+- Transactions: an infinite list grouped by day with search, account and date filters, screen-reader row labels, and a read-only detail screen with splits and attachments (#439).

@@ -35,6 +35,41 @@
     "noBalance": "No balance yet",
     "missingRates": "Missing exchange rate for {{list}}"
   },
+  "transactions": {
+    "title": "Transactions",
+    "searchPlaceholder": "Search transactions",
+    "empty": "No transactions found.",
+    "untitled": "Transaction",
+    "direction": {
+      "income": "Income",
+      "expense": "Expense",
+      "transfer": "Transfer"
+    },
+    "status": {
+      "pending": "Pending",
+      "cleared": "Cleared",
+      "reconciled": "Reconciled"
+    },
+    "detail": {
+      "date": "Date",
+      "account": "Account",
+      "payee": "Payee",
+      "category": "Category",
+      "status": "Status",
+      "notes": "Notes",
+      "splits": "Splits",
+      "attachments": "Attachments",
+      "none": "None"
+    },
+    "a11y": {
+      "row": "{{direction}} {{amount}} {{currency}}, {{account}}"
+    }
+  },
+  "filters": {
+    "all": "All",
+    "thisMonth": "This month",
+    "last30Days": "Last 30 days"
+  },
   "offline": {
     "banner": "You are offline. Showing saved data.",
     "lastUpdated": "Updated {{time}}"
