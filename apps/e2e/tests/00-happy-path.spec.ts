@@ -135,7 +135,7 @@ test.describe('happy path', () => {
 
     // Preview flags the hash match as a possible duplicate (#400 A13): not skipped, not counted in.
     await expect(page.getByText(/2 will import, 0 duplicates skipped/)).toBeVisible();
-    await expect(page.getByText('Possible duplicates')).toBeVisible();
+    await expect(page.getByText('Possible duplicates').first()).toBeVisible();
 
     // Commit; auto-match links the bill and asks for review.
     await page.getByRole('button', { name: 'Import 2 transactions' }).click();
