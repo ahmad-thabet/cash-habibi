@@ -20,13 +20,24 @@
     "signIn": "Sign in",
     "signingIn": "Signing in…",
     "signOut": "Sign out",
-    "signedInAs": "Signed in as {{email}}",
     "twoFactor": {
       "title": "Two-factor authentication",
       "code": "Authenticator or recovery code",
       "submit": "Verify",
       "recoveryHint": "You can also use one of your recovery codes."
     }
+  },
+  "accounts": {
+    "title": "Accounts",
+    "total": "Total",
+    "totalUnavailable": "Total unavailable",
+    "empty": "No accounts yet.",
+    "noBalance": "No balance yet",
+    "missingRates": "Missing exchange rate for {{list}}"
+  },
+  "offline": {
+    "banner": "You are offline. Showing saved data.",
+    "lastUpdated": "Updated {{time}}"
   },
   "settings": {
     "language": "Language",

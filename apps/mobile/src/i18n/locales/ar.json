@@ -20,13 +20,24 @@
     "signIn": "تسجيل الدخول",
     "signingIn": "جارٍ تسجيل الدخول…",
     "signOut": "تسجيل الخروج",
-    "signedInAs": "تم تسجيل الدخول باسم {{email}}",
     "twoFactor": {
       "title": "المصادقة الثنائية",
       "code": "رمز المصادقة أو رمز الاسترداد",
       "submit": "تحقق",
       "recoveryHint": "يمكنك أيضًا استخدام أحد رموز الاسترداد."
     }
+  },
+  "accounts": {
+    "title": "الحسابات",
+    "total": "المجموع",
+    "totalUnavailable": "المجموع غير متاح",
+    "empty": "لا توجد حسابات بعد.",
+    "noBalance": "لا يوجد رصيد بعد",
+    "missingRates": "سعر الصرف مفقود لـ {{list}}"
+  },
+  "offline": {
+    "banner": "أنت غير متصل. تُعرض البيانات المحفوظة.",
+    "lastUpdated": "آخر تحديث {{time}}"
   },
   "settings": {
     "language": "اللغة",
