@@ -29,6 +29,46 @@ describe('recurrence', () => {
     );
     expect(r).toEqual(['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31']);
   });
+  it.each([
+    // A7/#385: 29th and 30th clamp into February and return to the nominal day after.
+    [29, ['2026-01-29', '2026-02-28', '2026-03-29', '2026-04-29']],
+    [30, ['2026-01-30', '2026-02-28', '2026-03-30', '2026-04-30']],
+    [31, ['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30']],
+  ])('monthly on the %ith clamps in February and returns', (day, expected) => {
+    const r = occurrences(
+      { frequency: 'monthly', byMonthDay: day, startDate: '2026-01-01' },
+      '2026-01-01',
+      '2026-04-30',
+    );
+    expect(r).toEqual(expected);
+  });
+  it('weekly occurrences never skip or double across the DST change weeks', () => {
+    // US spring forward 2026-03-08; EU spring forward 2026-03-29. Dates are zone-free, so the
+    // series is a plain 7-day walk either way.
+    expect(
+      occurrences({ frequency: 'weekly', startDate: '2026-03-01' }, '2026-03-01', '2026-03-29'),
+    ).toEqual(['2026-03-01', '2026-03-08', '2026-03-15', '2026-03-22', '2026-03-29']);
+    expect(
+      occurrences({ frequency: 'weekly', startDate: '2026-10-25' }, '2026-10-25', '2026-11-08'),
+    ).toEqual(['2026-10-25', '2026-11-01', '2026-11-08']);
+  });
+  it('weekend shift can cross a month end in both directions', () => {
+    // 2026-01-31 and 2026-02-28 are Saturdays: next business day lands in the next month,
+    // so January gets no occurrence and February/March each get one shifted one.
+    const r = occurrences(
+      {
+        frequency: 'monthly',
+        byMonthDay: 31,
+        startDate: '2026-01-31',
+        weekendAdjustment: 'next_business_day',
+      },
+      '2026-01-01',
+      '2026-03-31',
+    );
+    expect(r).toEqual(['2026-02-01', '2026-03-01', '2026-03-31']);
+    // Previous business day from Saturday 2026-08-01 is Thursday 2026-07-30 (Fri/Sat weekend).
+    expect(adjustForWeekend('2026-08-01', 'previous_business_day')).toBe('2026-07-30');
+  });
   it('leap year Feb 29', () => {
     const r = occurrences(
       { frequency: 'monthly', byMonthDay: 31, startDate: '2028-01-31' },
