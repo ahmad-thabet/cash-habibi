@@ -94,6 +94,9 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/package.json', 'pnpm-lock.yaml') }}
           restore-keys: gradle-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
+      # Workspace packages ship only dist/ (see package.json exports); Metro cannot bundle without it.
+      - run: pnpm --filter @cash-habibi/core build
+      - run: pnpm --filter @cash-habibi/api-client build
       # Secrets cannot appear in `if:` conditions, so probe once and reuse the output.
       - id: signing
         env:
@@ -172,6 +175,9 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Workspace packages ship only dist/ (see package.json exports); Metro cannot bundle without it.
+      - run: pnpm --filter @cash-habibi/core build
+      - run: pnpm --filter @cash-habibi/api-client build
       - name: Build the unsigned IPA
         run: bash apps/mobile/scripts/build-ios-unsigned.sh
       - name: Checksums

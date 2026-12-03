@@ -63,4 +63,7 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Workspace packages ship only dist/ (see package.json exports); Metro cannot bundle without it.
+      - run: pnpm --filter @cash-habibi/core build
+      - run: pnpm --filter @cash-habibi/api-client build
       - run: bash apps/mobile/scripts/build-ios-unsigned.sh
