@@ -74,8 +74,12 @@ export interface PreviewRow {
   /** The raw payee cell when the mapping names one (import rules can match on it). */
   payee?: string | null;
   externalId: string | null;
-  status: 'ok' | 'duplicate' | 'error';
+  /** 'warning': importable, but flagged for the user's eye - a heuristic (not bank-reference) duplicate. */
+  status: 'ok' | 'duplicate' | 'warning' | 'error';
   reason?: string;
+  /** #400: the cells as they appear in the file, so the preview can show raw vs parsed side by side. */
+  rawDate?: string | null;
+  rawAmount?: string | null;
   /** Set by import rules (#76) when IMPORT_RULES_ENABLED: the proposed category, the rule that produced it, or why none applied. */
   rule?: RuleApplication;
 }
@@ -108,11 +112,48 @@ function resolveCol(ref: string | number | undefined, header: string[] | null): 
   return i === -1 ? null : i;
 }
 
-export function decodeStatement(buf: Buffer): string {
+export const STATEMENT_ENCODINGS = [
+  'utf-8',
+  'utf-16le',
+  'utf-16be',
+  'windows-1252',
+  'windows-1256',
+] as const;
+export type StatementEncoding = (typeof STATEMENT_ENCODINGS)[number];
+
+/**
+ * Decode a bank statement. BOMs win, then a NUL-byte heuristic catches BOM-less UTF-16,
+ * then strict UTF-8, then the legacy single-byte page: windows-1256 when the decoded text
+ * actually contains Arabic letters (Arabic bank exports), else windows-1252. An explicit
+ * override from the preview request always wins over detection.
+ */
+export function decodeStatement(
+  buf: Buffer,
+  override?: StatementEncoding,
+): { text: string; encoding: StatementEncoding } {
+  if (override) return { text: new TextDecoder(override).decode(buf), encoding: override };
+  const as = (enc: StatementEncoding) => ({ text: new TextDecoder(enc).decode(buf), encoding: enc });
+  if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) return as('utf-8');
+  if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) return as('utf-16le');
+  if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) return as('utf-16be');
+  const sample = buf.subarray(0, 4096);
+  let evenNul = 0,
+    oddNul = 0;
+  for (let i = 0; i + 1 < sample.length; i += 2) {
+    if (sample[i] === 0) evenNul++;
+    if (sample[i + 1] === 0) oddNul++;
+  }
+  const pairs = sample.length / 2;
+  if (pairs > 8 && evenNul / pairs > 0.3 && oddNul === 0) return as('utf-16be');
+  if (pairs > 8 && oddNul / pairs > 0.3 && evenNul === 0) return as('utf-16le');
   try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+    new TextDecoder('utf-8', { fatal: true }).decode(buf);
+    return as('utf-8');
   } catch {
-    return new TextDecoder('windows-1252').decode(buf);
+    const ar = new TextDecoder('windows-1256').decode(buf);
+    const arabic = (ar.match(/[\u0600-\u06ff]/g) ?? []).length;
+    if (arabic >= 2) return { text: ar, encoding: 'windows-1256' };
+    return as('windows-1252');
   }
 }
 
@@ -207,6 +248,11 @@ export function parseRows(
       description,
       payee: cell(pi) || null,
       externalId: cell(xi) || null,
+      rawDate: cell(di) || null,
+      rawAmount:
+        ai !== null
+          ? cell(ai) || null
+          : [cell(debi), cell(crei)].filter(Boolean).join(' / ') || null,
     };
     const date = parseDateWithFormat(cell(di), m.dateFormat as DateFormat);
     if (!date)
@@ -288,9 +334,11 @@ export async function markDuplicates(
     const counts = new Map(res.rows.map((r) => [r.dedupe_hash, r.n]));
     for (const [h, rs] of groups) {
       const k = counts.get(h) ?? 0;
+      // A13: a same-day same-amount match is a warning the user can override at commit,
+      // not an automatic skip; only a bank reference (external id) is a hard duplicate.
       rs.slice(0, k).forEach((r) => {
-        r.status = 'duplicate';
-        r.reason = 'Matches an existing transaction (same date, amount and description)';
+        r.status = 'warning';
+        r.reason = 'Possible duplicate: matches an existing transaction (same date, amount and description)';
       });
     }
   }
@@ -301,6 +349,7 @@ const summarize = (rows: PreviewRow[]) => ({
   rowsTotal: rows.length,
   rowsImported: rows.filter((r) => r.status === 'ok').length,
   rowsDuplicate: rows.filter((r) => r.status === 'duplicate').length,
+  rowsWarning: rows.filter((r) => r.status === 'warning').length,
   rowsError: rows.filter((r) => r.status === 'error').length,
 });
 
@@ -342,6 +391,8 @@ export async function previewImport(
     dateOrder?: QifDateOrder;
     /** #76: apply import categorization rules to the preview rows (never writes transactions). */
     importRulesEnabled?: boolean;
+    /** #400: caller-chosen decoding; beats detection (A12). */
+    encoding?: StatementEncoding;
   },
 ) {
   const [acc] = await db
@@ -366,7 +417,8 @@ export async function previewImport(
     );
   if (input.format === 'qif' && !input.dateOrder)
     throw new HttpError(422, 'Choose the QIF date order (dmy, mdy or ymd)');
-  const text = decodeStatement(input.file);
+  const decoded = decodeStatement(input.file, input.encoding);
+  const text = decoded.text;
   const parsed = parseRows(input.format, text, input.mapping, digits, input.dateOrder);
   let rows = parsed.rows;
   rows = rows
@@ -444,7 +496,7 @@ export async function previewImport(
         .insert(importBatches)
         .values({ id: uuidv7(), userId, accountId: acc.id, fileSha256: hash, ...vals })
         .returning();
-  return { batch: batch!, ...s, rules: rulesSummary, rows, statement };
+  return { batch: batch!, ...s, rules: rulesSummary, rows, statement, encoding: decoded.encoding };
 }
 
 // ---- ledger template: the built-in format. Each row names its account; no mapping or profile needed. ----
@@ -683,7 +735,11 @@ async function commitTemplateImport(
         await markDuplicates(
           d,
           acc,
-          rs.map((r) => (r.status === 'duplicate' ? { ...r, status: 'ok' as const } : r)),
+          rs.map((r) =>
+            r.status === 'duplicate' || r.status === 'warning'
+              ? { ...r, status: 'ok' as const }
+              : r,
+          ),
         ),
       );
       const ok = marked.filter((r) => r.status === 'ok');
@@ -798,6 +854,9 @@ async function commitImportOnce(
     importRulesEnabled?: boolean;
     /** #76: explicit per-line category choice (null clears); beats any rule result for that row. */
     overrides?: Record<string, string | null>;
+    /** #400 (A13): also import rows flagged as possible duplicates (heuristic matches only;
+        bank-reference duplicates never import). */
+    includeWarnings?: boolean;
   } = {},
 ) {
   const batch = await getBatch(db, userId, batchId);
@@ -849,7 +908,9 @@ async function commitImportOnce(
     let rows = await markDuplicates(
       d,
       acc,
-      stored.rows.map((r) => (r.status === 'duplicate' ? { ...r, status: 'ok' as const } : r)),
+      stored.rows.map((r) =>
+        r.status === 'duplicate' || r.status === 'warning' ? { ...r, status: 'ok' as const } : r,
+      ),
     );
     // Re-apply rules at commit (rules may have changed since the preview); an explicit row override wins.
     let categoryByLine = new Map<number, string | null>();
@@ -879,7 +940,9 @@ async function commitImportOnce(
     }
     for (const [line, categoryId] of Object.entries(overrides))
       if (categoryId === null) categoryByLine.set(Number(line), null); // float-ok: row line number
-    const ok = rows.filter((r) => r.status === 'ok');
+    const ok = rows.filter(
+      (r) => r.status === 'ok' || (opts.includeWarnings && r.status === 'warning'),
+    );
     const values = ok.map((r) => ({
       id: uuidv7(),
       userId,

@@ -26,6 +26,8 @@ interface Row {
   description: string | null;
   status: string;
   reason?: string;
+  rawDate?: string | null;
+  rawAmount?: string | null;
   rule?: RuleResult;
   accountName?: string | null;
   currency?: string | null;
@@ -43,12 +45,14 @@ interface Preview {
     rowsTotal: number;
     willImport: number;
     duplicates: number;
+    warnings?: number;
     errors: number;
     rules?: { matched: number; unmatched: number; skipped: number; conflicting?: number };
     creates?: Creates;
   };
   rows: Row[];
   statement?: { closingBalance: string; expectedBalance: string; matchesBalance: boolean } | null;
+  encoding?: string;
 }
 interface Batch {
   id: string;
@@ -135,6 +139,8 @@ export function ImportPage() {
   const [preview, setPreview] = useState<Preview | null>(null);
   // #77: per-line category overrides (line -> categoryId, or null to clear the rule result).
   const [overrides, setOverrides] = useState<Record<number, string | null>>({});
+  // #400: opt the possible-duplicate warning rows into the import.
+  const [includeWarnings, setIncludeWarnings] = useState(false);
   const rules = useImportRules();
   const categories = useCategories();
   const ruleName = (id: string | null) =>
@@ -178,6 +184,7 @@ export function ImportPage() {
       setError(null);
       setPreview(p);
       setOverrides({});
+      setIncludeWarnings(false);
     },
     onError,
   });
@@ -185,6 +192,7 @@ export function ImportPage() {
     mutationFn: (id: string) =>
       api<{ imported: number; autoMatched: number }>('POST', `/imports/${id}/commit`, {
         overrides: Object.fromEntries(Object.entries(overrides).map(([k, v]) => [k, v])),
+        includeWarnings,
       }),
     onSuccess: async (r) => {
       setError(null);
@@ -243,7 +251,7 @@ export function ImportPage() {
   const cur = (accId: string | null) =>
     (accounts.data ?? []).find((a) => a.id === accId)?.currency ?? 'JOD';
   const badge = (s: string) =>
-    s === 'ok' ? 'text-ok' : s === 'duplicate' ? 'text-warn' : 'text-crit';
+    s === 'ok' ? 'text-ok' : s === 'duplicate' || s === 'warning' ? 'text-warn' : 'text-crit';
   const isTemplate = preview !== null && preview.batch.accountId === null;
   const hasRules =
     preview !== null && !isTemplate && preview.rows.some((r) => r.rule !== undefined);
@@ -328,6 +336,19 @@ export function ImportPage() {
               <span className="mt-1 block text-xs text-faint">{t('qifOrderHint')}</span>
             </label>
           )}
+          {source !== 'template' && (
+            <label className="block text-sm font-medium">
+              {t('encodingLabel')}
+              <select name="encoding" defaultValue="" className={sel}>
+                <option value="">{t('encodingAuto')}</option>
+                <option value="utf-8">UTF-8</option>
+                <option value="utf-16le">UTF-16 LE</option>
+                <option value="utf-16be">UTF-16 BE</option>
+                <option value="windows-1252">Windows-1252 (Latin)</option>
+                <option value="windows-1256">Windows-1256 (Arabic)</option>
+              </select>
+            </label>
+          )}
           <label className="block text-sm font-medium">
             {t('fileCsvOfx')}
             <input
@@ -360,6 +381,11 @@ export function ImportPage() {
               [t('importStatNew'), preview.summary.willImport, ''],
               [t('importStatDup'), preview.summary.duplicates, ''],
               [
+                t('importStatWarn'),
+                preview.summary.warnings ?? 0,
+                preview.summary.warnings ? 'text-warn' : '',
+              ],
+              [
                 t('importStatErr'),
                 preview.summary.errors,
                 preview.summary.errors ? 'text-crit' : '',
@@ -373,6 +399,11 @@ export function ImportPage() {
             ))}
           </dl>
           <p className="sr-only">
+            {preview.encoding ? (
+              <span className="block pb-1 text-xs text-faint">
+                {t('encodingDetected', { enc: preview.encoding })}
+              </span>
+            ) : null}
             {t('previewSummary', {
               ok: preview.summary.willImport,
               dup: preview.summary.duplicates,
@@ -431,7 +462,12 @@ export function ImportPage() {
                 {preview.rows.map((r) => (
                   <tr key={r.line} className="border-t border-edge/30">
                     <td>{r.line}</td>
-                    <td>{r.postedDate ?? ''}</td>
+                    <td>
+                      {r.postedDate ?? ''}
+                      {r.rawDate && r.rawDate !== r.postedDate ? (
+                        <span className="block text-xs text-faint">{r.rawDate}</span>
+                      ) : null}
+                    </td>
                     {isTemplate && <td>{r.accountName}</td>}
                     <td>{r.description}</td>
                     {isTemplate && <td>{r.category}</td>}
@@ -459,6 +495,9 @@ export function ImportPage() {
                       {r.amount === null
                         ? ''
                         : formatMinor(r.amount, digits(r.currency ?? cur(preview.batch.accountId)))}
+                      {r.rawAmount ? (
+                        <span className="block text-xs font-normal text-faint">{r.rawAmount}</span>
+                      ) : null}
                     </td>
                     <td className={badge(r.status)}>
                       {t(`st_${r.status}`)}
@@ -469,13 +508,31 @@ export function ImportPage() {
               </tbody>
             </table>
           </div>
+          {(preview.summary.warnings ?? 0) > 0 ? (
+            <label className="flex items-center gap-2 text-sm text-sub">
+              <input
+                type="checkbox"
+                checked={includeWarnings}
+                onChange={(e) => setIncludeWarnings(e.target.checked)}
+              />
+              {t('includeWarnings', { count: preview.summary.warnings ?? 0 })}
+            </label>
+          ) : null}
           <div className="flex gap-2">
             <button
               className={buttonClass + ' max-w-xs'}
-              disabled={commit.isPending || preview.summary.willImport === 0}
+              disabled={
+                commit.isPending ||
+                preview.summary.willImport + (includeWarnings ? (preview.summary.warnings ?? 0) : 0) ===
+                  0
+              }
               onClick={() => commit.mutate(preview.batch.id)}
             >
-              {t('importN', { count: preview.summary.willImport })}
+              {t('importN', {
+                count:
+                  preview.summary.willImport +
+                  (includeWarnings ? (preview.summary.warnings ?? 0) : 0),
+              })}
             </button>
             <button
               className="rounded-lg border border-edge/60 px-4 py-2 text-sub transition hover:border-edge hover:text-fg"

@@ -19,6 +19,14 @@ describe('Arabic-Indic digits', () => {
     expect(normalizeDigits('۱۲۳')).toBe('123');
     expect(normalizeDigits('١٬٢٣٤٫٥٠٠')).toBe('1,234.500');
   });
+
+  it('strips bidi controls around pasted Arabic dates and amounts', () => {
+    // RLM (U+200F) between tokens, as copied from RTL bank sites
+    expect(normalizeDigits('٣١‏/١٢‏/٢٠٢٥')).toBe('31/12/2025');
+    expect(parseDateWithFormat('٣١‏/١٢‏/٢٠٢٥', 'DD/MM/YYYY')).toBe('2025-12-31');
+    expect(normalizeDigits('⁦١٬٢٣٤٫٥٠⁩')).toBe('1,234.50');
+    expect(parseAmountMinor('⁦١٬٢٣٤٫٥٠⁩', 2, { decimalSeparator: '.', thousandsSeparator: ',' })).toBe(123450n);
+  });
 });
 
 describe('parseAmountMinor', () => {

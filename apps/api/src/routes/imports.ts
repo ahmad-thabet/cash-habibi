@@ -21,6 +21,7 @@ import {
   loadMapping,
   mappingSchema,
   previewImport,
+  STATEMENT_ENCODINGS,
   previewTemplateImport,
   revertImport,
 } from '../services/imports.js';
@@ -50,6 +51,9 @@ const rowOut = z.object({
   externalId: z.string().nullable(),
   status: z.string(),
   reason: z.string().optional(),
+  // #400: raw file cells for the raw-vs-parsed preview columns
+  rawDate: z.string().nullish(),
+  rawAmount: z.string().nullish(),
   // import rules (#76), present only when IMPORT_RULES_ENABLED:
   rule: z
     .object({
@@ -277,6 +281,9 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
           : {}),
         mapping,
         importRulesEnabled: config.IMPORT_RULES_ENABLED,
+        ...(STATEMENT_ENCODINGS.includes(fields.encoding as (typeof STATEMENT_ENCODINGS)[number])
+          ? { encoding: fields.encoding as (typeof STATEMENT_ENCODINGS)[number] }
+          : {}),
       });
       return reply.send({
         batch: batchDto(res.batch),
@@ -284,11 +291,13 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
           rowsTotal: res.rowsTotal,
           willImport: res.rowsImported,
           duplicates: res.rowsDuplicate,
+          warnings: res.rowsWarning,
           errors: res.rowsError,
           ...(res.rules ? { rules: res.rules } : {}),
         },
         rows: res.rows,
         statement: res.statement,
+        encoding: res.encoding,
       });
     },
   );
@@ -304,6 +313,8 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
           .object({
             // #76: explicit per-line category choice (null clears); beats the rule result for that row.
             overrides: z.record(z.string(), z.string().uuid().nullable()).default({}),
+            // #400 (A13): opt the possible-duplicate warnings into the import.
+            includeWarnings: z.boolean().default(false),
           })
           .strict()
           .nullish(),
@@ -316,6 +327,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
       const res = await commitImport(db, requireUser(req).id, req.params.id, {
         importRulesEnabled: config.IMPORT_RULES_ENABLED,
         overrides: req.body?.overrides ?? {},
+        includeWarnings: req.body?.includeWarnings ?? false,
       });
       emitWebhook(db, requireUser(req).id, 'import.committed', {
         batchId: req.params.id,
