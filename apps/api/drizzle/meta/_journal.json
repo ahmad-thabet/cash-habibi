@@ -218,6 +218,13 @@
       "when": 1796275822767,
       "tag": "0030_rule_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796505600000,
+      "tag": "0031_onboarding",
+      "breakpoints": true
     }
   ]
 }

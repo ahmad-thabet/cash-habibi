@@ -12,6 +12,8 @@ export interface User {
   totpEnabled?: boolean;
   role?: 'admin' | 'member';
   notificationAmounts?: boolean;
+  /** #391: null until the first-run guide is finished or skipped. */
+  onboardedAt?: string | null;
 }
 
 export class ApiError extends Error {

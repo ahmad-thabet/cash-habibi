@@ -33,6 +33,7 @@ export function accountDto(a: AccountRow) {
     creditLimit: a.creditLimit === null ? null : a.creditLimit.toString(),
     includeInNetWorth: a.includeInNetWorth,
     isArchived: a.isArchived,
+    isDemo: a.isDemo,
     sortOrder: a.sortOrder,
     notes: a.notes,
   };

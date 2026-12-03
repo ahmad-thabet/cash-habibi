@@ -10,6 +10,7 @@ export interface Account {
   openingBalance: string;
   openingDate: string;
   isArchived: boolean;
+  isDemo?: boolean;
   includeInNetWorth: boolean;
 }
 export interface Currency {

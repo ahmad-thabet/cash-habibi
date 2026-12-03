@@ -72,6 +72,8 @@ export const users = pgTable(
     isActive: boolean('is_active').default(true).notNull(),
     // #110: created through SSO auto-provisioning, so it has no usable local password.
     ssoOnly: boolean('sso_only').default(false).notNull(),
+    // #391: set when the first-run guide was finished or skipped.
+    onboardedAt: timestamp('onboarded_at', { withTimezone: true, mode: 'string' }),
   },
   (table) => [
     check('users_role_check', sql`role = ANY (ARRAY['admin'::text, 'member'::text])`),
@@ -166,6 +168,8 @@ export const accounts = pgTable(
     // You can use { mode: "bigint" } if numbers are exceeding js number limitations
     creditLimit: bigint('credit_limit', { mode: 'bigint' }),
     includeInNetWorth: boolean('include_in_net_worth').default(true).notNull(),
+    // #391: demo accounts come from the one-tap demo data and go with its one-action removal.
+    isDemo: boolean('is_demo').default(false).notNull(),
     isArchived: boolean('is_archived').default(false).notNull(),
     sortOrder: integer('sort_order').default(0).notNull(),
     notes: text(),
