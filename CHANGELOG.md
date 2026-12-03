@@ -3,6 +3,12 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.20.0
+- Recurring payment detection now flags a recent price rise ("went up from X to Y") when the latest charge is at least 5% above the usual amount, so a subscription quietly getting more expensive is visible before you schedule it (#396).
+- Loan terms now make the interest convention an explicit setting: monthly (rate / 12, the default, matching most bank quotes) or daily (simple interest on the actual calendar days between payments). Schedules, what-ifs, rate-change plans and the debt payoff planner all follow the setting (#397).
+- Cash flow outlook adds a forward-looking band to the forecast: scheduled payments plus typical unscheduled spending from the trailing 90 days, with a likely range that widens the further you look, a per-account low-balance warning and a base-currency total (#394).
+- FX exposure report on the net worth tab: balances grouped by currency at today's rate with each currency's share of the total, plus a what-if rate-change revaluation; currencies without a rate are listed instead of guessed (#398).
+
 ## v1.19.0
 - Transactions: filter by date range, category, tag and amount range; search also matches payee and tag names; save the current filters under a name and reapply them in one tap; the address bar always shows the active filters so a filtered view can be shared or bookmarked; bulk delete with undo joins bulk edit (#387).
 - Privacy mode hides every amount in the app behind a mask from one tap in the profile menu, and an optional screen lock asks for a PIN after 15 minutes without input; both are per device. Reminder text can keep amounts out while webhooks keep the structured fields (#390).

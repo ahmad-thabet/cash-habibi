@@ -239,6 +239,13 @@
       "when": 1796302683800,
       "tag": "0033_saved_filters_updated_at",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796505800000,
+      "tag": "0034_loan_convention",
+      "breakpoints": true
     }
   ]
 }

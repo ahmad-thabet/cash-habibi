@@ -27,6 +27,7 @@ interface Plan {
     payment: string | null;
     startDate: string;
     paymentDay: number;
+    convention: 'monthly-12' | 'daily-365';
   } | null;
   currency?: string;
   monthlyPayment?: string;
@@ -154,6 +155,7 @@ function LoanCard({ a }: { a: Account }) {
       payment,
       startDate: String(f.get('startDate')),
       paymentDay: Number(f.get('paymentDay')),
+      convention: String(f.get('convention')) as 'monthly-12' | 'daily-365',
     });
   };
   const p = plan.data;
@@ -417,6 +419,20 @@ function LoanCard({ a }: { a: Account }) {
               required
               defaultValue={tm?.paymentDay ?? 1}
             />
+            <label className="block text-sm font-medium text-sub">
+              {t('loanConvention')}
+              <select
+                name="convention"
+                className={inputClass}
+                defaultValue={tm?.convention ?? 'monthly-12'}
+              >
+                <option value="monthly-12">{t('loanConvention_monthly')}</option>
+                <option value="daily-365">{t('loanConvention_daily')}</option>
+              </select>
+              <span className="mt-1 block text-xs font-normal text-faint">
+                {t('loanConventionHint')}
+              </span>
+            </label>
             <button className={buttonClass} disabled={save.isPending}>
               {t('save')}
             </button>

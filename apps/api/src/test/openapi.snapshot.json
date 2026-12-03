@@ -2150,6 +2150,14 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 31
+                  },
+                  "convention": {
+                    "default": "monthly-12",
+                    "type": "string",
+                    "enum": [
+                      "monthly-12",
+                      "daily-365"
+                    ]
                   }
                 },
                 "required": [
@@ -14633,6 +14641,71 @@
             },
             "in": "query",
             "name": "months",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/reports/outlook": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "default": 90,
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/reports/fx-exposure": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": -99,
+              "maximum": 1000
+            },
+            "in": "query",
+            "name": "pct",
             "required": false
           }
         ],

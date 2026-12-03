@@ -1,6 +1,8 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { cashForecast } from '../services/forecast.js';
+import { cashOutlook } from '../services/outlook.js';
+import { fxExposure } from '../services/fxExposure.js';
 import { z } from 'zod';
 import { addMonths, defaultCurrencies, monthStart } from '@cash-habibi/core';
 import { todayIn } from '../clock.js';
@@ -302,6 +304,36 @@ export const reportRoutes: FastifyPluginAsync<{ database: Database }> = async (
       },
     },
     async (req) => cashForecast(db, requireUser(req).id, req.query.months as 3 | 6 | 12),
+  );
+  r.get(
+    '/reports/outlook',
+    {
+      schema: {
+        tags: ['reports'],
+        security: sessionSecurity,
+        querystring: z.object({
+          days: z.coerce
+            .number()
+            .int()
+            .refine((d) => d === 30 || d === 90 || d === 365, 'days must be 30, 90 or 365')
+            .default(90),
+        }),
+      },
+    },
+    async (req) => cashOutlook(db, requireUser(req).id, req.query.days as 30 | 90 | 365),
+  );
+  r.get(
+    '/reports/fx-exposure',
+    {
+      schema: {
+        tags: ['reports'],
+        security: sessionSecurity,
+        querystring: z.object({
+          pct: z.coerce.number().int().min(-99).max(1000).optional(),
+        }),
+      },
+    },
+    async (req) => fxExposure(db, requireUser(req).id, req.query.pct ?? null),
   );
   const yearQ = z.object({ year: z.coerce.number().int().min(1900).max(2200) });
   r.get(
