@@ -1,0 +1,24 @@
+{
+  "auth": {
+    "connectToServer": "Connect to your server",
+    "serverUrl": "Server address",
+    "serverUrlPlaceholder": "demo.example.com",
+    "checkServer": "Check server",
+    "checking": "Checking…",
+    "connected": "Connected, server {{version}}",
+    "errors": {
+      "invalidUrl": "Enter a valid server address, for example demo.example.com",
+      "unreachable": "Server unreachable. Check the address and your connection.",
+      "notCashHabibi": "That server does not look like Cash-habibi.",
+      "serverError": "The server answered with an error. Try again later."
+    }
+  },
+  "settings": {
+    "language": "Language",
+    "restartToApply": "Restart the app to apply the new layout direction."
+  },
+  "a11y": {
+    "amount": "Amount {{value}} {{currency}}",
+    "switchLanguage": "Switch language"
+  }
+}

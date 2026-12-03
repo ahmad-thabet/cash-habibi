@@ -11,12 +11,17 @@
     "bundle:check": "expo export --platform android --platform ios --output-dir dist-bundle"
   },
   "dependencies": {
+    "@cash-habibi/core": "workspace:^",
+    "@react-native-async-storage/async-storage": "^2.2.0",
     "expo": "~58.1.1",
     "expo-constants": "~58.0.16",
     "expo-linking": "~58.0.17",
+    "expo-localization": "^58.0.5",
     "expo-router": "~58.0.34",
     "expo-status-bar": "~58.0.5",
-    "react": "19.3.1",
+    "i18next": "^27.2.10",
+    "react": "19.3.0",
+    "react-i18next": "^18.0.3",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1"
