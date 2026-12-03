@@ -33,6 +33,7 @@ const termsBody = z
     payment: positiveMinorStr.nullable().default(null),
     startDate: dateStr,
     paymentDay: z.number().int().min(1).max(31),
+    convention: z.enum(['monthly-12', 'daily-365']).default('monthly-12'),
   })
   .strict()
   .refine((b) => b.termMonths !== null || b.payment !== null, {
@@ -57,6 +58,7 @@ const termsOf = (a: AccountRow) =>
         payment: a.loanPayment === null ? null : a.loanPayment.toString(),
         startDate: a.loanStartDate,
         paymentDay: a.loanPaymentDay,
+        convention: a.loanConvention,
       };
 const requireDebt = (a: AccountRow) => {
   if (!DEBT_TYPES.has(a.type))
@@ -104,6 +106,7 @@ export const loanRoutes: FastifyPluginAsync<{ database: Database }> = async (app
           loanPayment: b.payment === null ? null : BigInt(b.payment),
           loanStartDate: b.startDate,
           loanPaymentDay: b.paymentDay,
+          loanConvention: b.convention,
           updatedAt: new Date().toISOString(),
         })
         .where(and(eq(accounts.id, a.id), eq(accounts.userId, me.id)))
@@ -240,6 +243,7 @@ export const loanRoutes: FastifyPluginAsync<{ database: Database }> = async (app
         payment,
         startDate: a.loanStartDate as string,
         paymentDay: a.loanPaymentDay as number,
+        convention: a.loanConvention as 'monthly-12' | 'daily-365',
       };
       const today = todayIn(me.timezone);
       const extra = BigInt(req.query.extraMonthly);
@@ -395,6 +399,7 @@ export const loanRoutes: FastifyPluginAsync<{ database: Database }> = async (app
           balance: owed,
           annualRateBp: rateOn(a.loanRateBp, ch, today),
           minPayment: min,
+          convention: a.loanConvention as 'monthly-12' | 'daily-365',
         });
       }
       if (debts.length === 0) throw new HttpError(422, 'None of these accounts has a balance owed');

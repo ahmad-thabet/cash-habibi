@@ -186,6 +186,8 @@ export const accounts = pgTable(
     loanPaymentDay: smallint('loan_payment_day'),
     // #122: what a rate change does: keep the payment (term moves) or keep the term (payment moves).
     loanRateMode: text('loan_rate_mode').default('keep_payment').notNull(),
+    // #397: interest convention, monthly-12 (default) or daily-365 (simple daily interest).
+    loanConvention: text('loan_convention').default('monthly-12').notNull(),
   },
   (table) => [
     foreignKey({

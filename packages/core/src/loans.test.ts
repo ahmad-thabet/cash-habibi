@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   amortize,
   compareToActual,
+  dailyInterest,
   monthlyInterest,
   paymentDate,
   paymentForTerm,
@@ -185,5 +186,79 @@ describe('variable-rate loans (#122), hand-checked fake loan', () => {
     const s = rateSensitivity(loan, '2026-03-01', 1200);
     expect(s.extraInterest).toBe(1298n);
     expect(s.monthsDifference).toBe(0);
+  });
+});
+
+describe('daily-365 interest convention (#397)', () => {
+  it('charges simple daily interest, rounded half up', () => {
+    // 1,000,000 minor at 12% for 30 days: 1,000,000 * 0.12 * 30/365 = 9,863.01 -> 9,863.
+    expect(dailyInterest(1000000n, 1200, 30)).toBe(9863n);
+  });
+
+  it('amortizes with real month lengths (hand counted)', () => {
+    // 100,000 minor at 36.5% (0.1% per day), paying 10,000 on the 15th from 2026-01-15.
+    // Month 1 (31 days): 100,000 * 31/1000 = 3,100 exactly -> balance 93,100.
+    // Month 2 (28 days): 93,100 * 28/1000 = 2,606.8 -> 2,607 -> balance 85,707.
+    // Month 3 (31 days): 85,707 * 31/1000 = 2,656.917 -> 2,657 -> balance 78,364.
+    const s = amortize({
+      principal: 100000n,
+      annualRateBp: 3650,
+      payment: 10000n,
+      startDate: '2026-01-15',
+      convention: 'daily-365',
+    });
+    expect(s.rows.slice(0, 3)).toMatchObject([
+      { date: '2026-02-15', interest: 3100n, balance: 93100n },
+      { date: '2026-03-15', interest: 2607n, balance: 85707n },
+      { date: '2026-04-15', interest: 2657n, balance: 78364n },
+    ]);
+    expect(s.rows[s.rows.length - 1]!.balance).toBe(0n);
+  });
+
+  it('payoff plans follow each debt convention (hand counted)', () => {
+    // Debt on daily-365: month 1 (Jan, 31 days) 10,000*31/1000 = 310 -> 10,310 - 6,000 = 4,310;
+    // month 2 (Feb, 28 days) 4,310*28/1000 = 120.68 -> 121 -> 4,431, paid off. Interest 431.
+    // The same debt on monthly-12: 304 then 131 -> interest 435.
+    const mk = (convention: 'daily-365' | 'monthly-12') =>
+      payoffPlan({
+        debts: [
+          { id: 'a', balance: 10000n, annualRateBp: 3650, minPayment: 6000n, convention },
+        ],
+        monthly: 6000n,
+        strategy: 'snowball',
+        startDate: '2026-01-01',
+      });
+    const daily = mk('daily-365');
+    expect(daily.months).toBe(2);
+    expect(daily.totalInterest).toBe(431n);
+    const monthly = mk('monthly-12');
+    expect(monthly.months).toBe(2);
+    expect(monthly.totalInterest).toBe(435n);
+  });
+
+  it('keep_term under a rate rise still ends on the original term', () => {
+    const base = amortize({
+      principal: 100000n,
+      annualRateBp: 730,
+      payment: 5000n,
+      startDate: '2026-01-01',
+      paymentDay: 1,
+      convention: 'daily-365',
+    });
+    const v = amortizeVariable({
+      principal: 100000n,
+      annualRateBp: 730,
+      payment: 5000n,
+      startDate: '2026-01-01',
+      paymentDay: 1,
+      convention: 'daily-365',
+      changes: [{ effective: '2026-03-01', annualRateBp: 1460 }],
+      mode: 'keep_term',
+    });
+    expect(v.neverPaysOff).toBe(false);
+    expect(v.months).toBe(base.months);
+    expect(v.rows[v.rows.length - 1]!.balance).toBe(0n);
+    // The recomputed payment after the rate rise is higher than the original.
+    expect(v.rows[3]!.payment).toBeGreaterThan(5000n);
   });
 });

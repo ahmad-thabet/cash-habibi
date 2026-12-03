@@ -2150,6 +2150,14 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 31
+                  },
+                  "convention": {
+                    "default": "monthly-12",
+                    "type": "string",
+                    "enum": [
+                      "monthly-12",
+                      "daily-365"
+                    ]
                   }
                 },
                 "required": [
