@@ -74,9 +74,13 @@ export const users = pgTable(
     ssoOnly: boolean('sso_only').default(false).notNull(),
     // #391: set when the first-run guide was finished or skipped.
     onboardedAt: timestamp('onboarded_at', { withTimezone: true, mode: 'string' }),
+    // #392: display format for dates: ymd (ISO), dmy or mdy.
+    dateFormat: text('date_format').default('ymd').notNull(),
   },
   (table) => [
     check('users_role_check', sql`role = ANY (ARRAY['admin'::text, 'member'::text])`),
+    // #392: keep in sync with 0032_date_format.sql
+    check('users_date_format_check', sql`"date_format" IN ('ymd','dmy','mdy')`),
     foreignKey({
       columns: [table.baseCurrency],
       foreignColumns: [currencies.code],

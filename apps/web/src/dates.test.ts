@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { daysAgo, setUserTimezone, today } from './dates';
+import { daysAgo, setUserTimezone, today, formatDate } from './dates';
 
 describe('today follows the user time zone', () => {
   afterEach(() => {
@@ -18,5 +18,18 @@ describe('today follows the user time zone', () => {
   it('ignores an unknown zone', () => {
     setUserTimezone('Not/AZone');
     expect(today()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe('formatDate (#392)', () => {
+  it('formats ISO, day-first and month-first without touching time zones', () => {
+    expect(formatDate('2026-12-31', 'ymd')).toBe('2026-12-31');
+    expect(formatDate('2026-12-31', 'dmy')).toBe('31/12/2026');
+    expect(formatDate('2026-12-31', 'mdy')).toBe('12/31/2026');
+    expect(formatDate('2026-01-05', 'dmy')).toBe('05/01/2026');
+  });
+  it('defaults to ISO and passes through non-ISO text unchanged', () => {
+    expect(formatDate('2026-12-31')).toBe('2026-12-31');
+    expect(formatDate('not a date')).toBe('not a date');
   });
 });

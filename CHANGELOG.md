@@ -10,6 +10,7 @@ section matching the new tag into the GitHub release notes.
 - Rules engine v2: rules can now set a payee, add a tag, or split a transaction by percent (not just set a category), rules apply to manual entry too, and a dry-run previews saved rules against recent transactions (#388)
 
 - First-run guide for new users: language, base currency, currencies and a first account in one dialog, with optional clearly labelled demo data that is removable in one action (#391)
+- Arabic and right-to-left polish: plural families for count strings (Arabic uses all six CLDR forms, so "3 معاملات" vs "11 معاملة" are both correct), a date format option (year-first, day-first or month-first) saved to your profile and applied in the transaction lists, and a full native-reader pass over the Arabic strings including a swapped owes-you / you-owe pair (#392).
 
 ## v1.18.0
 - App updates no longer take over mid-session: when a new version is deployed a prompt offers to reload, and the offline experience is explicit - a banner while you are offline, and a write attempted offline is refused with a message instead of failing silently later (#402).

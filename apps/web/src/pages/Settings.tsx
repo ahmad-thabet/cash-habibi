@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, apiErrorMessage, type User } from '../api';
+import { api, apiErrorMessage, fetchMe, type User } from '../api';
 import { denseInputClass, smallButtonClass } from './Field';
 import { LANGS, setLanguage, type Lang } from '../i18n';
 import {
@@ -514,6 +514,38 @@ function LanguagePicker() {
         </select>
       </label>
       <p className="mt-1 text-xs text-faint">{t('languageSavedNote')}</p>
+    </section>
+  );
+
+}
+
+/** Date display format (#392): ISO, day-first or month-first; saved on the profile. */
+function DateFormatPicker() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
+  const pick = useMutation({
+    mutationFn: (dateFormat: 'ymd' | 'dmy' | 'mdy') => api('PATCH', '/me', { dateFormat }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['me'] });
+    },
+  });
+  return (
+    <section className={card}>
+      <label className="block text-sm font-medium">
+        {t('dateFormat')}
+        <select
+          className={denseInputClass}
+          value={me.data?.dateFormat ?? 'ymd'}
+          disabled={pick.isPending}
+          onChange={(e) => pick.mutate(e.target.value as 'ymd' | 'dmy' | 'mdy')}
+        >
+          <option value="ymd">2026-12-31 ({t('dfYmd')})</option>
+          <option value="dmy">31/12/2026 ({t('dfDmy')})</option>
+          <option value="mdy">12/31/2026 ({t('dfMdy')})</option>
+        </select>
+      </label>
+      <p className="mt-1 text-xs text-faint">{t('dateFormatNote')}</p>
     </section>
   );
 }
@@ -1305,11 +1337,13 @@ function ImportRulesSettings() {
           <p className="text-sm text-sub">
             {test.data.proposedCategory
               ? t('ruleTestSummary', {
+                  count: test.data.total,
                   total: test.data.total,
                   shown: test.data.matches.length,
                   category: test.data.proposedCategory.name,
                 })
               : t('ruleTestSummaryNoCat', {
+                  count: test.data.total,
                   total: test.data.total,
                   shown: test.data.matches.length,
                 })}
@@ -1416,6 +1450,7 @@ export function SettingsPage() {
           'general',
           <>
             <LanguagePicker />
+          <DateFormatPicker />
             <PageThemes />
             <CurrencySettings />
           </>,

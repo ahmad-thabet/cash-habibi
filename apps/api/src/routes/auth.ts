@@ -44,6 +44,7 @@ const userSchema = z.object({
   role: z.enum(['admin', 'member']),
   notificationAmounts: z.boolean(),
   onboardedAt: z.string().nullable(),
+  dateFormat: z.enum(['ymd', 'dmy', 'mdy']),
 });
 
 const tz = z.string().refine(isValidTimeZone, 'Unknown IANA timezone');
@@ -349,6 +350,8 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
             notificationAmounts: z.boolean(),
             // #391: the first-run guide marks itself done; it can only be set, never unset.
             onboarded: z.literal(true),
+            // #392: display format for dates.
+            dateFormat: z.enum(['ymd', 'dmy', 'mdy']),
           })
           .partial()
           .strict(),
