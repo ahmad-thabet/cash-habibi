@@ -8,7 +8,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(node -p "require('./package.json').version")
 
+# --no-install skips the workspace install AND pod install; pods must exist for the
+# .xcworkspace, so install them explicitly (CocoaPods is preinstalled on the runner images).
 pnpm exec expo prebuild --platform ios --no-install
+pod install --project-directory=ios
 
 workspace=$(find ios -maxdepth 1 -name '*.xcworkspace' | head -1)
 if [ -z "$workspace" ]; then
