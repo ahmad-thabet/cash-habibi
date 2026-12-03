@@ -45,7 +45,7 @@ services:
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
-      TZ_DEFAULT: ${TZ_DEFAULT:-Asia/Amman}
+      TZ_DEFAULT: ${TZ_DEFAULT:-UTC}
     healthcheck:
       # Readiness: the database answers and every migration is applied (the image also has a /healthz check).
       test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/readyz || exit 1']
