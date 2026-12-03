@@ -12,3 +12,11 @@ apps/e2e/test-results/
 apps/e2e/.attachments*/
 ci-results/
 .stryker-tmp/
+
+# Mobile: generated native projects and local build output (expo prebuild recreates them)
+apps/mobile/.expo/
+apps/mobile/ios/
+apps/mobile/android/
+apps/mobile/dist-bundle/
+apps/mobile/dist-release/
+apps/mobile/.keystore/

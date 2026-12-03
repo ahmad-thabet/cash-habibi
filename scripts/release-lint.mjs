@@ -10,6 +10,9 @@ import process from 'node:process';
 
 const TYPES = 'feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|release|deps';
 const CONVENTIONAL = new RegExp(`^(${TYPES})(\\([^)]*\\))?!?: \\S`);
+// Mobile-scoped commits ship as mobile-vX.Y.Z via mobile-release.yml; they never raise a web bump.
+export const MOBILE_SCOPED = /^[a-z]+\(mobile\)!?:/;
+export const webVersionSubjects = (subjects) => subjects.filter((s) => !MOBILE_SCOPED.test(s));
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();
 
 export function nextVersion(last, subjects, bodies = '') {
@@ -44,16 +47,29 @@ if (process.argv[1]?.endsWith('release-lint.mjs')) {
     .split('\n')
     .filter(Boolean);
   const versionBodies = git('log', `${last}..HEAD`, '--pretty=%b');
-  const next = nextVersion(last, versionSubjects, versionBodies);
+  const webSubjects = webVersionSubjects(versionSubjects);
+  const next = nextVersion(last, webSubjects, versionBodies);
   console.log(
     `Last tag ${last}; the release workflow will compute ${next.version} (${next.bump} bump).`,
   );
-  const changelog = readFileSync('CHANGELOG.md', 'utf8');
-  if (
-    process.env.SKIP_CHANGELOG !== '1' &&
-    !new RegExp(`^## ${next.version.replace(/\./g, '\\.')}( |$)`, 'm').test(changelog)
-  )
-    problems.push(`CHANGELOG.md has no "## ${next.version}" section`);
+  if (process.env.MOBILE_RELEASE === '1') {
+    // A release/mobile-vX pull request ships the mobile app: its changelog and version live in
+    // apps/mobile, and release-on-main.yml will skip the web tag for it.
+    const pkgVersion = JSON.parse(readFileSync('apps/mobile/package.json', 'utf8')).version;
+    const mobileChangelog = readFileSync('apps/mobile/CHANGELOG.md', 'utf8');
+    if (
+      process.env.SKIP_CHANGELOG !== '1' &&
+      !new RegExp(`^## mobile-v${pkgVersion.replace(/\./g, '\\.')}( |$)`, 'm').test(mobileChangelog)
+    )
+      problems.push(`apps/mobile/CHANGELOG.md has no "## mobile-v${pkgVersion}" section`);
+  } else {
+    const changelog = readFileSync('CHANGELOG.md', 'utf8');
+    if (
+      process.env.SKIP_CHANGELOG !== '1' &&
+      !new RegExp(`^## ${next.version.replace(/\./g, '\\.')}( |$)`, 'm').test(changelog)
+    )
+      problems.push(`CHANGELOG.md has no "## ${next.version}" section`);
+  }
   if (process.env.BREAKING_FILE)
     writeFileSync(process.env.BREAKING_FILE, next.breaking ? '1' : '0');
   // Old release-branch commits predate the rule, so a release PR to main only warns; feature PRs enforce it.
