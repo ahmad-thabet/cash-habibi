@@ -116,8 +116,24 @@
     "lastUpdated": "Updated {{time}}"
   },
   "settings": {
+    "title": "Settings",
     "language": "Language",
-    "restartToApply": "Restart the app to apply the new layout direction."
+    "restartToApply": "Restart the app to apply the new layout direction.",
+    "server": "Server",
+    "sessions": "Signed-in devices",
+    "thisDevice": "This device",
+    "revoke": "Revoke",
+    "revokeFailed": "Could not revoke. Try again.",
+    "lastUsed": "Last used {{time}}",
+    "about": "About"
+  },
+  "about": {
+    "title": "About",
+    "version": "Version {{version}}",
+    "licence": "Licence",
+    "licenceBody": "Free software under the GNU AGPL v3.",
+    "releases": "Releases and downloads",
+    "signing": "Signing and APK verification"
   },
   "server": {
     "insecureWarning": "Plain HTTP is allowed on your local network only. Anyone on that network can read the traffic.",
