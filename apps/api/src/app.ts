@@ -40,6 +40,8 @@ import { importRoutes } from './routes/imports.js';
 import { budgetAlertRoutes } from './routes/budgetAlerts.js';
 import { importRuleRoutes } from './routes/importRules.js';
 import { savedFilterRoutes } from './routes/savedFilters.js';
+import { demoRoutes } from './routes/demo.js';
+
 import { accountRoutes } from './routes/accounts.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { scheduledRoutes } from './routes/scheduled.js';
@@ -188,6 +190,7 @@ export async function buildApp({
   await app.register(budgetAlertRoutes, { prefix: '/api/v1', database, config });
   await app.register(importRuleRoutes, { prefix: '/api/v1', database, config });
   await app.register(savedFilterRoutes, { prefix: '/api/v1', database });
+  await app.register(demoRoutes, { prefix: '/api/v1', database });
   await app.register(investmentRoutes, { prefix: '/api/v1', database, config });
   await app.register(reportRoutes, { prefix: '/api/v1', database });
   await app.register(peopleRoutes, { prefix: '/api/v1', database });

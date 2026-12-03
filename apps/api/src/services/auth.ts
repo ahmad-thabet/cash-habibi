@@ -27,6 +27,7 @@ export function publicUser(u: UserRow) {
     totpEnabled: u.totpEnabledAt !== null,
     role: u.role as 'admin' | 'member',
     notificationAmounts: u.notificationAmounts,
+    onboardedAt: u.onboardedAt,
   };
 }
 
