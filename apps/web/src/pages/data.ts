@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { api, ApiError } from '../api';
+import { api, ApiError, fetchMe } from '../api';
+import { formatDate } from '../dates';
 
 export interface Account {
   id: string;
@@ -132,6 +133,13 @@ export const useImportRules = () =>
       }),
     staleTime: 60_000,
   });
+
+/** The signed-in user's date display format (#392); ISO until /me loads. */
+export function useDateFmt(): (iso: string) => string {
+  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
+  const fmt = me.data?.dateFormat ?? 'ymd';
+  return (iso) => formatDate(iso, fmt);
+}
 
 export function useDigits(): (code: string) => number {
   const cur = useCurrencies();

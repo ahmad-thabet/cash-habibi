@@ -22,7 +22,7 @@ import { HistoryManageTabs } from './Tabs';
 import { AmountCell } from './AmountCell';
 import { TxSummary } from './TxSummary';
 import { EmptyState, ErrorState, ListSkeleton } from './State';
-import { useAccounts, useCategories, useDigits, useTags, type Tx } from './data';
+import { useAccounts, useCategories, useDigits, useDateFmt, useTags, type Tx } from './data';
 import { TabList } from './TabList';
 import { BillForm, type BillPrefill } from './BillForm';
 
@@ -117,6 +117,7 @@ export function TransactionsPage() {
   const tags = useTags();
   const [formTab, setFormTab] = useState('basic');
   const digits = useDigits();
+  const fmtDate = useDateFmt();
   const qc = useQueryClient();
   const initialSearch = useSearch({ strict: false }) as Record<string, unknown>;
   const [compact, setCompact] = useState(
@@ -381,7 +382,7 @@ export function TransactionsPage() {
                             : t('transaction'))}
                       </div>
                       <div className="text-xs text-faint">
-                        {tx.postedDate} · {accName.get(tx.accountId)} ·{' '}
+                        {fmtDate(tx.postedDate)} · {accName.get(tx.accountId)} ·{' '}
                         {tx.categoryId
                           ? catName.get(tx.categoryId)
                           : tx.splits.length

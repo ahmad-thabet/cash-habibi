@@ -10,7 +10,7 @@ import { DetectedRecurring, type DetectedItem } from './DetectedRecurring';
 import { SchedSummary, type SchedDraft } from './SchedSummary';
 import { HistoryManageTabs } from './Tabs';
 import { TabList } from './TabList';
-import { useAccounts, useDigits } from './data';
+import { useDateFmt, useAccounts, useDigits } from './data';
 
 interface Occ {
   id: string;
@@ -71,6 +71,7 @@ function SuggestList({
   onError: (e: unknown) => void;
 }) {
   const { t } = useTranslation();
+  const fmtDate = useDateFmt();
   const digits = useDigits();
   const sug = useQuery({
     queryKey: ['suggestions', occ.id],
@@ -89,7 +90,7 @@ function SuggestList({
       {sug.data.map((s) => (
         <li key={s.transactionId} className="flex items-center justify-between gap-2">
           <span>
-            {s.postedDate} · {s.description ?? t('transaction')} ·{' '}
+            {fmtDate(s.postedDate)} · {s.description ?? t('transaction')} ·{' '}
             <span className="font-mono tabular-nums">
               {formatMinor(s.amount, digits(occ.currency))} {occ.currency}
             </span>{' '}

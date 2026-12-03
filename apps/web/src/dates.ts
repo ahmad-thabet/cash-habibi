@@ -22,3 +22,19 @@ export const today = (): string => ymd(Date.now());
 
 /** N days before today as a YYYY-MM-DD date-input value. */
 export const daysAgo = (n: number): string => ymd(Date.now() - n * 86400000);
+
+/** Display format for dates (#392): the user's choice from Settings, ISO by default. */
+export type DateFmt = 'ymd' | 'dmy' | 'mdy';
+
+/**
+ * Formats a YYYY-MM-DD date for display. Pure string work on the date value, never through Date:
+ * a posted date is a calendar day, not an instant, so time zones must not shift it.
+ */
+export function formatDate(iso: string, fmt: DateFmt = 'ymd'): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return iso;
+  const [, y, mo, d] = m;
+  if (fmt === 'dmy') return `${d}/${mo}/${y}`;
+  if (fmt === 'mdy') return `${mo}/${d}/${y}`;
+  return `${y}-${mo}-${d}`;
+}

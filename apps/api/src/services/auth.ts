@@ -28,6 +28,7 @@ export function publicUser(u: UserRow) {
     role: u.role as 'admin' | 'member',
     notificationAmounts: u.notificationAmounts,
     onboardedAt: u.onboardedAt,
+    dateFormat: u.dateFormat as 'ymd' | 'dmy' | 'mdy',
   };
 }
 
