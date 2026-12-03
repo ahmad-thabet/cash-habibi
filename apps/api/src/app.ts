@@ -178,12 +178,12 @@ export async function buildApp({
     accountRoutes,
     taxonomyRoutes,
     scheduledRoutes,
-    transactionRoutes,
     goalRoutes,
     userRoutes,
     dashboardRoutes,
   ])
     await app.register(plugin, { prefix: '/api/v1', database });
+  await app.register(transactionRoutes, { prefix: '/api/v1', database, config });
   await app.register(importRoutes, { prefix: '/api/v1', database, config });
   await app.register(budgetAlertRoutes, { prefix: '/api/v1', database, config });
   await app.register(importRuleRoutes, { prefix: '/api/v1', database, config });
