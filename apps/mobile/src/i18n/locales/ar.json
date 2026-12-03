@@ -1,0 +1,24 @@
+{
+  "auth": {
+    "connectToServer": "الاتصال بخادمك",
+    "serverUrl": "عنوان الخادم",
+    "serverUrlPlaceholder": "demo.example.com",
+    "checkServer": "فحص الخادم",
+    "checking": "جارٍ الفحص…",
+    "connected": "تم الاتصال، الخادم {{version}}",
+    "errors": {
+      "invalidUrl": "أدخل عنوان خادم صالحًا، مثل demo.example.com",
+      "unreachable": "تعذر الوصول إلى الخادم. تحقق من العنوان واتصالك.",
+      "notCashHabibi": "هذا الخادم لا يبدو خادم Cash-habibi.",
+      "serverError": "أجاب الخادم بخطأ. حاول مرة أخرى لاحقًا."
+    }
+  },
+  "settings": {
+    "language": "اللغة",
+    "restartToApply": "أعد تشغيل التطبيق لتطبيق اتجاه الواجهة الجديد."
+  },
+  "a11y": {
+    "amount": "المبلغ {{value}} {{currency}}",
+    "switchLanguage": "تبديل اللغة"
+  }
+}
