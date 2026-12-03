@@ -97,7 +97,7 @@ function NetWorthCard() {
           <p className="text-sm text-sub">
             {change.pct === null
               ? t('nwChangeNoPct', { value: fmt(change.change, cur) })
-              : t('nwChange', { value: fmt(change.change, cur), pct: `${change.pct}%` })}
+              : t('nwChange', { value: fmt(change.change, cur), pct: bidi(`${change.pct}%`) })}
           </p>
         </>
       )}

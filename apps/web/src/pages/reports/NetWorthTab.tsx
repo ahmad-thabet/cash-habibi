@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { periodChange, reportQueryString } from '@cash-habibi/core';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
-import { formatMinor } from '../../money';
+import { formatMinor, formatMinorTick } from '../../money';
 import { LineChart } from '../../charts/VerticalChart';
 import { bidi } from '../../charts/summary';
 import { AllocationCharts } from '../Allocation';
@@ -20,7 +20,7 @@ interface NwPoint {
 
 /** Net worth tab (#343): line chart on the chart kit, period change, and Allocation as bars. */
 export function NetWorthTab() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const digits = useDigits();
   const { from, to, currency } = useReportSearch();
   const nw = useQuery({
@@ -70,7 +70,7 @@ export function NetWorthTab() {
               <p className="mb-1 text-sm text-sub">
                 {change.pct === null
                   ? t('nwChangeNoPct', { value: bidi(m(change.change)) })
-                  : t('nwChange', { value: bidi(m(change.change)), pct: `${change.pct}%` })}
+                  : t('nwChange', { value: bidi(m(change.change)), pct: bidi(`${change.pct}%`) })}
               </p>
             )}
             {prevWin && curEnd !== null && prevEnd !== null && prev.data?.currency === cur && (
@@ -84,6 +84,7 @@ export function NetWorthTab() {
               title={t('netWorthOverTime')}
               points={points}
               formatValue={(v) => m(String(Math.round(v)))}
+              formatTick={(v) => formatMinorTick(v, digits(cur), i18n.language)}
             />
           </>
         )}

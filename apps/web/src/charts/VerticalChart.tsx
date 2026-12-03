@@ -8,7 +8,7 @@ import { useWidth } from './useWidth';
 const H = 240;
 const PAD_T = 12;
 const PAD_B = 26;
-const PAD_AXIS = 46;
+const PAD_AXIS = 56;
 const PAD_END = 10;
 const SERIES_FILL = ['fill-brand', 'fill-warn', 'fill-ok', 'fill-crit'];
 
@@ -24,6 +24,11 @@ interface VerticalChartProps {
   labels: string[];
   series: ChartSeries[];
   formatValue: (v: number) => string;
+  /**
+   * Value-axis tick label (#409). Pass a money-aware formatter when values are minor units;
+   * defaults to a plain number, which only fits values already in display units.
+   */
+  formatTick?: (v: number) => string;
 }
 
 /**
@@ -164,7 +169,8 @@ export function VerticalChart(props: VerticalChartProps) {
     return { x, y: top, width: bw, height: Math.max(1, Math.abs(y(v) - y0)) };
   };
 
-  const stride = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 56))));
+  // 72px per label: 10-char ISO dates at 11px are wider than 56px and overlapped (#409).
+  const stride = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 72))));
 
   const summaryPoints = labels.map((label, i) => ({
     label,
@@ -202,7 +208,7 @@ export function VerticalChart(props: VerticalChartProps) {
               className="fill-dim"
               fontSize={11}
             >
-              {fmtTick.format(tv)}
+              {(props.formatTick ?? ((x: number) => fmtTick.format(x)))(tv)}
             </text>
           </g>
         ))}
@@ -344,11 +350,15 @@ export function VerticalChart(props: VerticalChartProps) {
   );
 }
 
-export function LineChart(props: {
+interface PointChartProps {
   title: string;
   points: { label: string; value: number | null }[];
   formatValue: (v: number) => string;
-}) {
+  /** Value-axis tick label (#409); see VerticalChartProps. */
+  formatTick?: (v: number) => string;
+}
+
+export function LineChart(props: PointChartProps) {
   return (
     <VerticalChart
       title={props.title}
@@ -356,15 +366,12 @@ export function LineChart(props: {
       labels={props.points.map((p) => p.label)}
       series={[{ name: props.title, values: props.points.map((p) => p.value) }]}
       formatValue={props.formatValue}
+      formatTick={props.formatTick}
     />
   );
 }
 
-export function BarChart(props: {
-  title: string;
-  points: { label: string; value: number | null }[];
-  formatValue: (v: number) => string;
-}) {
+export function BarChart(props: PointChartProps) {
   return (
     <VerticalChart
       title={props.title}
@@ -372,6 +379,7 @@ export function BarChart(props: {
       labels={props.points.map((p) => p.label)}
       series={[{ name: props.title, values: props.points.map((p) => p.value) }]}
       formatValue={props.formatValue}
+      formatTick={props.formatTick}
     />
   );
 }
@@ -381,6 +389,8 @@ export function GroupedBarChart(props: {
   labels: string[];
   series: ChartSeries[];
   formatValue: (v: number) => string;
+  /** Value-axis tick label (#409); see VerticalChartProps. */
+  formatTick?: (v: number) => string;
 }) {
   return <VerticalChart {...props} variant="grouped-bar" />;
 }
