@@ -3508,7 +3508,19 @@
           "name": "last_run_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "last_error": {
+          "name": "last_error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_error_at": {
+          "name": "last_error_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -3555,7 +3567,7 @@
       "checkConstraints": {
         "job_state_name_check": {
           "name": "job_state_name_check",
-          "value": "name = ANY (ARRAY['fx_refresh'::text, 'price_refresh'::text])"
+          "value": "name = ANY (ARRAY['fx_refresh'::text, 'price_refresh'::text, 'reminders'::text])"
         }
       },
       "isRLSEnabled": false
