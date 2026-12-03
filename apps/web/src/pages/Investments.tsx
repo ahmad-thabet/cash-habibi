@@ -304,15 +304,15 @@ export function InvestmentsPage() {
             <table className="stack-sm w-full text-sm">
               <thead>
                 <tr className="text-start text-xs text-faint">
-                  <th>{t('account')}</th>
-                  <th>{t('symbol')}</th>
-                  <th className="text-end">{t('qty')}</th>
-                  <th className="text-end">{t('cost')}</th>
-                  <th className="text-end">{t('price')}</th>
-                  <th className="text-end">{t('value')}</th>
-                  <th className="text-end">{t('unrealized')}</th>
-                  <th className="text-end">{t('realized')}</th>
-                  <th className="text-end">{t('dividends')}</th>
+                  <th scope="col">{t('account')}</th>
+                  <th scope="col">{t('symbol')}</th>
+                  <th scope="col" className="text-end">{t('qty')}</th>
+                  <th scope="col" className="text-end">{t('cost')}</th>
+                  <th scope="col" className="text-end">{t('price')}</th>
+                  <th scope="col" className="text-end">{t('value')}</th>
+                  <th scope="col" className="text-end">{t('unrealized')}</th>
+                  <th scope="col" className="text-end">{t('realized')}</th>
+                  <th scope="col" className="text-end">{t('dividends')}</th>
                 </tr>
               </thead>
               <tbody>

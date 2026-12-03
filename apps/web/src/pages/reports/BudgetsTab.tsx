@@ -90,11 +90,11 @@ function BudgetVsActualSection() {
         <table className="stack-sm w-full text-sm font-mono tabular-nums">
           <thead>
             <tr className="text-start text-xs text-faint">
-              <th>{t('category')}</th>
-              <th className="text-end">{t('bvaBudget')}</th>
-              <th className="text-end">{t('bvaActual')}</th>
-              <th className="text-end">{t('bvaVariance')}</th>
-              <th className="text-end">{t('bvaUsed')}</th>
+              <th scope="col">{t('category')}</th>
+              <th scope="col" className="text-end">{t('bvaBudget')}</th>
+              <th scope="col" className="text-end">{t('bvaActual')}</th>
+              <th scope="col" className="text-end">{t('bvaVariance')}</th>
+              <th scope="col" className="text-end">{t('bvaUsed')}</th>
             </tr>
           </thead>
           <tbody>

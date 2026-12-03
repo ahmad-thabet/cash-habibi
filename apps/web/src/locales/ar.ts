@@ -376,6 +376,7 @@ const ar = {
   uploadStatement: '1. رفع كشف حساب',
   fileCsvOfx: 'الملف (CSV أو OFX)',
   preview: 'معاينة',
+  importPreviewCaption: 'صفوف الاستيراد وحالة كل منها',
   createProfileFirst: 'أنشئ ملفًا في الأسفل أولًا.',
   review: '2. المراجعة',
   previewSummary: 'سيتم استيراد {{ok}}، وتخطي {{dup}} مكررة، و{{err}} صفوف بها أخطاء (تم تخطيها).',

@@ -1292,12 +1292,12 @@ function ImportRulesSettings() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-start text-xs text-faint">
-                  <th className="py-1 text-start font-medium">{t('date')}</th>
-                  <th className="py-1 text-start font-medium">{t('g_payee')}</th>
-                  <th className="py-1 text-start font-medium">{t('description')}</th>
-                  <th className="py-1 text-start font-medium">{t('ruleBefore')}</th>
-                  <th className="py-1 text-start font-medium">{t('ruleAfter')}</th>
-                  <th className="py-1 text-start font-medium">{t('ruleColRule')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('date')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('g_payee')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('description')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('ruleBefore')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('ruleAfter')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('ruleColRule')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1352,10 +1352,10 @@ function ImportRulesSettings() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-start text-xs text-faint">
-                  <th className="py-1 text-start font-medium">{t('date')}</th>
-                  <th className="py-1 text-start font-medium">{t('g_payee')}</th>
-                  <th className="py-1 text-start font-medium">{t('description')}</th>
-                  <th className="py-1 text-start font-medium">{t('ruleCurrentCategory')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('date')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('g_payee')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('description')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('ruleCurrentCategory')}</th>
                 </tr>
               </thead>
               <tbody>

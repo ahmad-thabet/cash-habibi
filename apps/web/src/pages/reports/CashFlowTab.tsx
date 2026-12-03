@@ -132,11 +132,11 @@ export function CashFlowTab() {
               <table className="stack-sm w-full text-sm font-mono tabular-nums">
                 <thead>
                   <tr className="text-start text-xs text-faint">
-                    <th>{t('period')}</th>
-                    <th className="text-end">{t('income')}</th>
-                    <th className="text-end">{t('expense')}</th>
-                    <th className="text-end">{t('net')}</th>
-                    <th className="text-end">{t('savingsRate')}</th>
+                    <th scope="col">{t('period')}</th>
+                    <th scope="col" className="text-end">{t('income')}</th>
+                    <th scope="col" className="text-end">{t('expense')}</th>
+                    <th scope="col" className="text-end">{t('net')}</th>
+                    <th scope="col" className="text-end">{t('savingsRate')}</th>
                   </tr>
                 </thead>
                 <tbody>

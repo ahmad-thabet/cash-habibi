@@ -131,12 +131,12 @@ export function InvestmentYearlySection() {
           <table className="w-full text-sm font-mono tabular-nums">
             <thead>
               <tr className="text-start text-xs text-faint">
-                <th>{t('symbol')}</th>
-                <th className="text-end">{t('proceeds')}</th>
-                <th className="text-end">{t('costBasis')}</th>
-                <th className="text-end">{t('fees')}</th>
-                <th className="text-end">{t('realized')}</th>
-                <th className="text-end">{t('dividends')}</th>
+                <th scope="col">{t('symbol')}</th>
+                <th scope="col" className="text-end">{t('proceeds')}</th>
+                <th scope="col" className="text-end">{t('costBasis')}</th>
+                <th scope="col" className="text-end">{t('fees')}</th>
+                <th scope="col" className="text-end">{t('realized')}</th>
+                <th scope="col" className="text-end">{t('dividends')}</th>
               </tr>
             </thead>
             <tbody>
