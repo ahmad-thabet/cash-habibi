@@ -29,6 +29,7 @@ COPY --from=build /repo/apps/api/dist ./apps/api/dist
 COPY --from=build /repo/apps/api/drizzle ./apps/api/drizzle
 COPY --from=build /repo/apps/api/node_modules ./apps/api/node_modules
 COPY --from=build /repo/apps/web/dist ./apps/web/dist
+COPY --from=build /repo/CHANGELOG.md ./CHANGELOG.md
 ENV WEB_DIST=/app/apps/web/dist
 # pg_dump for in-app backups (ADR 0021); matches the postgres:16 database image.
 RUN apk add --no-cache postgresql16-client
