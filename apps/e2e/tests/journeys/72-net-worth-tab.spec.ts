@@ -60,8 +60,11 @@ test.describe('net worth tab (#343)', () => {
     await seed(user);
     await app.goto('/reports/net-worth?from=2026-01-01&to=2026-03-31');
     await app.setViewportSize({ width: 360, height: 800 });
-    const scrollWidth = await app.evaluate(() => document.documentElement.scrollWidth);
-    expect(scrollWidth).toBeLessThanOrEqual(360);
+    // The chart kit re-renders at the new width from a ResizeObserver callback, which lands
+    // after the resize; poll until the layout settles instead of reading the width once (#409).
+    await expect
+      .poll(() => app.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(360);
 
     await user.api.patch('/me', { locale: 'ar' });
     await app.goto('/reports/net-worth?from=2026-01-01&to=2026-03-31');
