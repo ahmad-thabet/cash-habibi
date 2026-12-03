@@ -204,6 +204,13 @@
       "when": 1796272085845,
       "tag": "0028_saved_filters",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796275524718,
+      "tag": "0029_notification_amounts",
+      "breakpoints": true
     }
   ]
 }

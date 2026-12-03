@@ -1,5 +1,17 @@
 /** Money helpers for the UI. Amounts are strings of minor units; never use floats. */
+
+/** Privacy mode (#390): while on, every formatted amount is this mask, never the real digits. */
+export const PRIVACY_MASK = '•••';
+let privacyMask = false;
+export function setPrivacyMask(on: boolean) {
+  privacyMask = on;
+}
+export function isPrivacyMask(): boolean {
+  return privacyMask;
+}
+
 export function formatMinor(minor: string, digits: number): string {
+  if (privacyMask) return PRIVACY_MASK;
   const neg = minor.startsWith('-');
   const abs = neg ? minor.slice(1) : minor;
   const p = abs.padStart(digits + 1, '0');
@@ -14,6 +26,7 @@ export function formatMinor(minor: string, digits: number): string {
  * no currency code, so the tick scale matches what `formatMinor` shows in tooltips and tables.
  */
 export function formatMinorTick(v: number, digits: number, lang: string): string {
+  if (privacyMask) return PRIVACY_MASK;
   return new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(v / 10 ** digits);
 }
 

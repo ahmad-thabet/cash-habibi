@@ -5,6 +5,7 @@ section matching the new tag into the GitHub release notes.
 
 ## v1.19.0
 - Transactions: filter by date range, category, tag and amount range; search also matches payee and tag names; save the current filters under a name and reapply them in one tap; the address bar always shows the active filters so a filtered view can be shared or bookmarked; bulk delete with undo joins bulk edit (#387).
+- Privacy mode hides every amount in the app behind a mask from one tap in the profile menu, and an optional screen lock asks for a PIN after 15 minutes without input; both are per device. Reminder text can keep amounts out while webhooks keep the structured fields (#390).
 
 ## v1.18.0
 - App updates no longer take over mid-session: when a new version is deployed a prompt offers to reload, and the offline experience is explicit - a banner while you are offline, and a write attempted offline is refused with a message instead of failing silently later (#402).

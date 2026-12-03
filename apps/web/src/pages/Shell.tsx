@@ -10,6 +10,7 @@ import { useCurrencies, type Dashboard } from './data';
 import { useSwUpdate } from '../swUpdate';
 import { ProfileMenu } from './ProfileMenu';
 import { ErrorState, ListSkeleton } from './State';
+import { ScreenLock } from './ScreenLock';
 
 type WithVT = Document & { startViewTransition?: (cb: () => void) => void };
 
@@ -256,7 +257,8 @@ export function Shell({ email }: { email: string }) {
             <path d={ICONS.settings} />
           </svg>
         </Link>
-        <ProfileMenu
+        <ScreenLock />
+      <ProfileMenu
           theme={theme}
           onToggleTheme={() => {
             const next: Theme = theme === 'dark' ? 'light' : 'dark';

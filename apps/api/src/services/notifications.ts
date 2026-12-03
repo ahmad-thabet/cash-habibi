@@ -129,7 +129,7 @@ export async function runReminders(db: Db, now: Date = clock.now()): Promise<{ s
     // for the settings page; a fresh failure pings that user's channels once.
     try {
     const [u] = await db
-      .select({ timezone: users.timezone })
+      .select({ timezone: users.timezone, notificationAmounts: users.notificationAmounts })
       .from(users)
       .where(eq(users.id, userId));
     if (!u) continue;
@@ -161,9 +161,12 @@ export async function runReminders(db: Db, now: Date = clock.now()): Promise<{ s
         .where(and(eq(reminderLog.occurrenceId, o.id), inArray(reminderLog.kind, [kind])));
       if (done.length) continue;
       const amount = o.expectedAmount.toString();
+      // #390: the user can keep amounts out of notification text; the webhook payload keeps them.
       const msg = {
         title: kind === 'due' ? `Due today: ${p.name}` : `Upcoming: ${p.name}`,
-        body: `${p.name} (${amount} minor units of ${o.currency}) is due ${o.dueDate}.`,
+        body: u.notificationAmounts
+          ? `${p.name} (${amount} minor units of ${o.currency}) is due ${o.dueDate}.`
+          : `${p.name} is due ${o.dueDate}.`,
       };
       let ok = false;
       if (kind === 'due')
