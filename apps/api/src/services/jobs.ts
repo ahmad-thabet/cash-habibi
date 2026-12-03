@@ -105,3 +105,47 @@ export async function runPriceRefreshJob(
   }
   return out;
 }
+
+/**
+ * A9: the hourly tick must run in exactly one API process. A rolling deploy (or a
+ * replica) otherwise runs generate/reminders/FX/backup twice. Session-level advisory
+ * lock on a checked-out pool client, held for the whole tick; a process that loses
+ * the race skips its tick and retries at the next interval. Fixed arbitrary key -
+ * only this lock uses it.
+ */
+export const HOURLY_TICK_LOCK_KEY = 838561001;
+
+export interface TickLock {
+  release: () => Promise<void>;
+}
+
+/** Take the tick lock, or return null when another process holds it. Never throws on contention. */
+export async function tryHourlyTickLock(pool: {
+  connect: () => Promise<{
+    query: (text: string, values: unknown[]) => Promise<{ rows: { ok: boolean }[] }>;
+    release: () => void;
+  }>;
+}): Promise<TickLock | null> {
+  const client = await pool.connect();
+  try {
+    const { rows } = await client.query('SELECT pg_try_advisory_lock($1) AS ok', [
+      HOURLY_TICK_LOCK_KEY,
+    ]);
+    if (!rows[0]?.ok) {
+      client.release();
+      return null;
+    }
+    return {
+      release: async () => {
+        try {
+          await client.query('SELECT pg_advisory_unlock($1)', [HOURLY_TICK_LOCK_KEY]);
+        } finally {
+          client.release();
+        }
+      },
+    };
+  } catch (e) {
+    client.release();
+    throw e;
+  }
+}
