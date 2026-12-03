@@ -3,7 +3,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 import pkg from './package.json';
 
 // Store ids are permanent once an app ships anywhere. Chosen under milestone mobile-v0.1.0 (issue #431).
-export const APPLICATION_ID = 'io.github.ahmad-thabet.cashhabibi';
+export const APPLICATION_ID = 'io.github.ahmadthabet.cashhabibi';
 
 // Android versionCode and iOS CFBundleVersion share one monotonic integer derived from the semver.
 const [major = 0, minor = 0, patch = 0] = pkg.version.split('.').map((n) => parseInt(n, 10));
