@@ -14,6 +14,7 @@ const rule = (id: string, o: Partial<ImportRule>): ImportRule =>
     matchField: 'description',
     matchType: 'contains',
     pattern: 'x',
+    action: 'category',
     categoryId: 'cat-a',
     createdAt: new Date(0),
     updatedAt: new Date(0),

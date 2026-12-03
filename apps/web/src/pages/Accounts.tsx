@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage } from '../api';
 import { today } from '../dates';
 import { formatMinor, parseMajor } from '../money';
-import { buttonClass, Field, inputClass, panelClass } from './Field';
+import { buttonClass, Field, inputClass, panelClass, smallButtonClass } from './Field';
 import { HistoryManageTabs } from './Tabs';
 import { EmptyState, ErrorState, ListSkeleton } from './State';
 import { useAccounts, usePickerCurrencies, useDigits } from './data';
@@ -36,6 +36,14 @@ export function AccountsPage() {
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [type, setType] = useState('checking');
+  // #391: one action removes all demo data (demo accounts and their transactions).
+  const removeDemo = useMutation({
+    mutationFn: () => api('DELETE', '/demo-data'),
+    onSuccess: async () => {
+      for (const k of ['accounts', 'transactions', 'balance', 'dashboard'])
+        await qc.invalidateQueries({ queryKey: [k] });
+    },
+  });
   const create = useMutation({
     mutationFn: (b: unknown) => api('POST', '/accounts', b),
     onSuccess: async () => {
@@ -93,6 +101,16 @@ export function AccountsPage() {
                   </li>
                 )}
               </ul>
+              {(accounts.data ?? []).some((a) => a.isDemo) && (
+                <button
+                  type="button"
+                  className={smallButtonClass}
+                  disabled={removeDemo.isPending}
+                  onClick={() => removeDemo.mutate()}
+                >
+                  {t('demoRemove')}
+                </button>
+              )}
               {(accounts.data ?? []).some((a) => a.isArchived) && (
                 <Collapsible id="accounts.archived" title={t('archivedAccounts')}>
                   <ul className={`${panelClass} divide-y divide-edge/30 !p-0`}>
@@ -167,7 +185,7 @@ function AccountRow({
   a,
   onArchive,
 }: {
-  a: { id: string; name: string; type: string; currency: string; isArchived: boolean };
+  a: { id: string; name: string; type: string; currency: string; isArchived: boolean; isDemo?: boolean };
   onArchive: () => void;
 }) {
   const { t } = useTranslation();
@@ -187,6 +205,11 @@ function AccountRow({
           <div>
             <div className={a.isArchived ? 'text-faint line-through' : 'font-medium text-fg'}>
               {a.name}
+              {a.isDemo ? (
+                <span className="ms-2 rounded-full bg-brand/15 px-2 py-0.5 text-xs font-medium text-brand">
+                  {t('demoBadge')}
+                </span>
+              ) : null}
             </div>
             <div className="text-xs text-faint">
               {t(`accType_${a.type}`)} · {a.currency}

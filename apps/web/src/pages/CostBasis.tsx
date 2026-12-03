@@ -103,10 +103,10 @@ export function CostBasisSection() {
               <table className="stack-sm w-full font-mono tabular-nums">
                 <thead>
                   <tr className="text-start text-xs text-faint">
-                    <th>{t('currency')}</th>
-                    <th className="text-end">{t('costBasisBefore')}</th>
-                    <th className="text-end">{t('costBasisAfter')}</th>
-                    <th className="text-end">{t('costBasisChange')}</th>
+                    <th scope="col">{t('currency')}</th>
+                    <th scope="col" className="text-end">{t('costBasisBefore')}</th>
+                    <th scope="col" className="text-end">{t('costBasisAfter')}</th>
+                    <th scope="col" className="text-end">{t('costBasisChange')}</th>
                   </tr>
                 </thead>
                 <tbody>

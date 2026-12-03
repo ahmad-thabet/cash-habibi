@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { api, ApiError } from '../api';
+import { api, ApiError, fetchMe } from '../api';
+import { formatDate } from '../dates';
 
 export interface Account {
   id: string;
@@ -10,6 +11,7 @@ export interface Account {
   openingBalance: string;
   openingDate: string;
   isArchived: boolean;
+  isDemo?: boolean;
   includeInNetWorth: boolean;
 }
 export interface Currency {
@@ -88,9 +90,37 @@ export interface ImportRule {
   matchField: string;
   matchType: string;
   pattern: string;
-  categoryId: string;
+  /** What the rule does when it matches (#388). */
+  action: 'category' | 'tag' | 'payee' | 'split';
+  categoryId: string | null;
+  tagId: string | null;
+  payeeId: string | null;
+  splitSpec: { categoryId: string; percent: number }[] | null;
   /** Id of the earlier enabled rule that already covers this one (#94). */
   shadowedBy: string | null;
+}
+/** One row of the saved-rules dry-run preview (#388). */
+export interface RuleDryRunMatch {
+  id: string;
+  postedDate: string;
+  description: string | null;
+  payee: string | null;
+  amount: string;
+  currency: string;
+  before: { category: string | null; payee: string | null; tags: string[] };
+  after: {
+    ruleId: string;
+    ruleName: string;
+    action: string;
+    category: string | null;
+    payee: string | null;
+    tag: string | null;
+    splits: { category: string; amount: string }[];
+  };
+}
+export interface RuleDryRunResult {
+  scanned: number;
+  matches: RuleDryRunMatch[];
 }
 /** Import categorization rules (#76/#77). `null` means IMPORT_RULES_ENABLED is off on the server. */
 export const useImportRules = () =>
@@ -103,6 +133,13 @@ export const useImportRules = () =>
       }),
     staleTime: 60_000,
   });
+
+/** The signed-in user's date display format (#392); ISO until /me loads. */
+export function useDateFmt(): (iso: string) => string {
+  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
+  const fmt = me.data?.dateFormat ?? 'ymd';
+  return (iso) => formatDate(iso, fmt);
+}
 
 export function useDigits(): (code: string) => number {
   const cur = useCurrencies();

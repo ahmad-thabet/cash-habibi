@@ -18,7 +18,7 @@ RUN pnpm --filter @cash-habibi/core build && pnpm --filter @cash-habibi/api buil
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile --prod --filter @cash-habibi/api...
 
 FROM node:26-alpine
-ENV NODE_ENV=production PORT=3000
+ENV NODE_ENV=production PORT=3000 ATTACHMENTS_DIR=/data/attachments BACKUP_DIR=/data/backups
 WORKDIR /app
 COPY --from=build /repo/node_modules ./node_modules
 COPY --from=build /repo/packages/core/package.json ./packages/core/package.json

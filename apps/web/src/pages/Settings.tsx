@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, apiErrorMessage, type User } from '../api';
+import { api, apiErrorMessage, fetchMe, type User } from '../api';
 import { denseInputClass, smallButtonClass } from './Field';
 import { LANGS, setLanguage, type Lang } from '../i18n';
 import {
@@ -22,7 +22,18 @@ import { WebhooksSettings } from './Webhooks';
 import { SsoSettings } from './Sso';
 import { UsersSettings } from './Users';
 import { RestoreSettings } from './Restore';
-import { useCategories, useCurrencies, useImportRules, type ImportRule } from './data';
+import {
+  useCategories,
+  useCurrencies,
+  useImportRules,
+  useTags,
+  type ImportRule,
+  type Named,
+  type RuleDryRunMatch,
+  type RuleDryRunResult,
+} from './data';
+import { ScreenLockSettings } from './ScreenLock';
+import { formatMinor } from '../money';
 
 interface Flags {
   fxFrankfurter: boolean;
@@ -411,9 +422,22 @@ function Channels() {
     ntfy: ['server', 'topic', 'token'],
     email: ['to'],
   };
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api<User>('GET', '/me') });
+  const amounts = useMutation({
+    mutationFn: (on: boolean) => api('PATCH', '/me', { notificationAmounts: on }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['me'] }),
+  });
   return (
     <Collapsible id="settings.reminders" title={t('reminders')}>
       <p className="text-sm text-faint">{t('remindersHelp')}</p>
+      <label className="flex items-center gap-2 text-sm text-sub">
+        <input
+          type="checkbox"
+          checked={me.data?.notificationAmounts ?? true}
+          onChange={(e) => amounts.mutate(e.target.checked)}
+        />
+        {t('notifAmounts')}
+      </label>
       <ul className="space-y-2">
         {(list.data ?? []).map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
@@ -490,6 +514,38 @@ function LanguagePicker() {
         </select>
       </label>
       <p className="mt-1 text-xs text-faint">{t('languageSavedNote')}</p>
+    </section>
+  );
+
+}
+
+/** Date display format (#392): ISO, day-first or month-first; saved on the profile. */
+function DateFormatPicker() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
+  const pick = useMutation({
+    mutationFn: (dateFormat: 'ymd' | 'dmy' | 'mdy') => api('PATCH', '/me', { dateFormat }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['me'] });
+    },
+  });
+  return (
+    <section className={card}>
+      <label className="block text-sm font-medium">
+        {t('dateFormat')}
+        <select
+          className={denseInputClass}
+          value={me.data?.dateFormat ?? 'ymd'}
+          disabled={pick.isPending}
+          onChange={(e) => pick.mutate(e.target.value as 'ymd' | 'dmy' | 'mdy')}
+        >
+          <option value="ymd">2026-12-31 ({t('dfYmd')})</option>
+          <option value="dmy">31/12/2026 ({t('dfDmy')})</option>
+          <option value="mdy">12/31/2026 ({t('dfMdy')})</option>
+        </select>
+      </label>
+      <p className="mt-1 text-xs text-faint">{t('dateFormatNote')}</p>
     </section>
   );
 }
@@ -709,6 +765,283 @@ type RuleTestState =
   | { status: 'error'; error: string; lastBody: Record<string, string> }
   | { status: 'done'; data: RuleTestResult };
 
+type SplitRow = { categoryId: string; percent: string };
+
+/** Create/edit form for one import rule (#388): match fields plus the action the rule performs. */
+function RuleForm({
+  editing,
+  pending,
+  onSubmit,
+  onTest,
+  testing,
+  onCancel,
+}: {
+  editing: ImportRule | null;
+  pending: boolean;
+  onSubmit: (body: Record<string, unknown>) => void;
+  onTest: (form: HTMLFormElement) => void;
+  testing: boolean;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const cats = useCategories();
+  const tags = useTags();
+  const payees = useQuery({ queryKey: ['payees'], queryFn: () => api<Named[]>('GET', '/payees') });
+  const activeCats = (cats.data ?? []).filter((c) => !c.isArchived);
+  const [action, setAction] = useState<ImportRule['action']>(editing?.action ?? 'category');
+  const [splitRows, setSplitRows] = useState<SplitRow[]>(
+    editing?.splitSpec?.map((sp) => ({ categoryId: sp.categoryId, percent: String(sp.percent) })) ?? [
+      { categoryId: '', percent: '50' },
+      { categoryId: '', percent: '50' },
+    ],
+  );
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setFormError(null);
+    const f = new FormData(e.currentTarget);
+    const base = {
+      name: String(f.get('name') ?? '').trim(),
+      priority: Number(f.get('priority') ?? 100),
+      matchField: String(f.get('matchField')),
+      matchType: String(f.get('matchType')),
+      pattern: String(f.get('pattern') ?? '').trim(),
+      enabled: f.get('enabled') === 'on',
+      action,
+      // clear the payloads of the other actions so switching actions leaves no stale data (#388)
+      categoryId: null,
+      tagId: null,
+      payeeId: null,
+      splitSpec: null,
+    };
+    if (action === 'category') {
+      onSubmit({ ...base, categoryId: String(f.get('categoryId') ?? '') });
+    } else if (action === 'tag') {
+      const tagId = String(f.get('tagId') ?? '');
+      if (!tagId) return setFormError(t('ruleTagRequired'));
+      onSubmit({ ...base, tagId });
+    } else if (action === 'payee') {
+      const payeeId = String(f.get('payeeId') ?? '');
+      if (!payeeId) return setFormError(t('rulePayeeRequired'));
+      onSubmit({ ...base, payeeId });
+    } else {
+      const spec = splitRows.map((row) => ({ categoryId: row.categoryId, percent: Number(row.percent) }));
+      const sum = spec.reduce((n, sp) => n + sp.percent, 0);
+      if (
+        spec.some(
+          (sp) => !sp.categoryId || !Number.isInteger(sp.percent) || sp.percent < 1 || sp.percent > 99,
+        ) ||
+        sum !== 100
+      )
+        return setFormError(t('ruleSplitSum', { sum }));
+      onSubmit({ ...base, splitSpec: spec });
+    }
+  };
+
+  return (
+    <form className="flex flex-wrap items-end gap-2" onSubmit={submit}>
+      <input
+        name="name"
+        required
+        maxLength={100}
+        defaultValue={editing?.name ?? ''}
+        placeholder={t('name')}
+        className={denseInputClass}
+        aria-label={t('name')}
+      />
+      <select
+        name="matchField"
+        defaultValue={editing?.matchField ?? 'description'}
+        className={denseInputClass}
+        aria-label={t('ruleMatchField')}
+      >
+        <option value="description">{t('ruleField_description')}</option>
+        <option value="payee">{t('ruleField_payee')}</option>
+      </select>
+      <select
+        name="matchType"
+        defaultValue={editing?.matchType ?? 'contains'}
+        className={denseInputClass}
+        aria-label={t('ruleMatchType')}
+      >
+        <option value="contains">{t('ruleType_contains')}</option>
+        <option value="starts_with">{t('ruleType_starts_with')}</option>
+        <option value="equals">{t('ruleType_equals')}</option>
+      </select>
+      <input
+        name="pattern"
+        required
+        maxLength={500}
+        defaultValue={editing?.pattern ?? ''}
+        placeholder={t('rulePattern')}
+        className={denseInputClass}
+        aria-label={t('rulePattern')}
+      />
+      <input
+        name="priority"
+        type="number"
+        min={0}
+        max={1000000}
+        defaultValue={editing?.priority ?? 100}
+        className={denseInputClass + ' w-24'}
+        aria-label={t('rulePriority')}
+      />
+      <select
+        name="action"
+        value={action}
+        onChange={(e) => {
+          setAction(e.target.value as ImportRule['action']);
+          setFormError(null);
+        }}
+        className={denseInputClass}
+        aria-label={t('ruleAction')}
+      >
+        <option value="category">{t('ruleAction_category')}</option>
+        <option value="tag">{t('ruleAction_tag')}</option>
+        <option value="payee">{t('ruleAction_payee')}</option>
+        <option value="split">{t('ruleAction_split')}</option>
+      </select>
+      {action === 'category' ? (
+        <select
+          name="categoryId"
+          required
+          defaultValue={editing?.categoryId ?? ''}
+          className={denseInputClass}
+          aria-label={t('category')}
+        >
+          <option value="" disabled>
+            {t('category')}
+          </option>
+          {activeCats.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      {action === 'tag' ? (
+        <select
+          name="tagId"
+          required
+          defaultValue={editing?.tagId ?? ''}
+          className={denseInputClass}
+          aria-label={t('tag')}
+        >
+          <option value="" disabled>
+            {t('tag')}
+          </option>
+          {(tags.data ?? []).map((tg) => (
+            <option key={tg.id} value={tg.id}>
+              {tg.name}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      {action === 'payee' ? (
+        <select
+          name="payeeId"
+          required
+          defaultValue={editing?.payeeId ?? ''}
+          className={denseInputClass}
+          aria-label={t('g_payee')}
+        >
+          <option value="" disabled>
+            {t('g_payee')}
+          </option>
+          {(payees.data ?? []).map((py) => (
+            <option key={py.id} value={py.id}>
+              {py.name}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      {action === 'split' ? (
+        <span className="flex flex-col gap-1">
+          {splitRows.map((row, i) => (
+            <span key={i} className="flex items-center gap-1">
+              <select
+                value={row.categoryId}
+                onChange={(e) =>
+                  setSplitRows(splitRows.map((r, j) => (j === i ? { ...r, categoryId: e.target.value } : r)))
+                }
+                className={denseInputClass}
+                aria-label={t('category')}
+              >
+                <option value="" disabled>
+                  {t('category')}
+                </option>
+                {activeCats.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                min={1}
+                max={99}
+                value={row.percent}
+                onChange={(e) =>
+                  setSplitRows(splitRows.map((r, j) => (j === i ? { ...r, percent: e.target.value } : r)))
+                }
+                className={denseInputClass + ' w-20'}
+                aria-label={t('ruleSplitPercent')}
+              />
+              <button
+                type="button"
+                className={smallButtonClass}
+                disabled={splitRows.length <= 2}
+                onClick={() => setSplitRows(splitRows.filter((_, j) => j !== i))}
+                aria-label={t('ruleSplitRemove')}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+          <span>
+            <button
+              type="button"
+              className={smallButtonClass}
+              disabled={splitRows.length >= 5}
+              onClick={() => setSplitRows([...splitRows, { categoryId: '', percent: '' }])}
+            >
+              {t('ruleSplitAdd')}
+            </button>
+          </span>
+        </span>
+      ) : null}
+      {formError ? (
+        <p role="alert" className="w-full text-xs text-red-400">
+          {formError}
+        </p>
+      ) : null}
+      <label className="flex items-center gap-1 text-xs text-sub">
+        <input name="enabled" type="checkbox" defaultChecked={editing?.enabled ?? true} />
+        {t('ruleEnabled')}
+      </label>
+      <button className={smallButtonClass} disabled={pending}>
+        {editing ? t('save') : t('add')}
+      </button>
+      {action === 'category' ? (
+        <button
+          type="button"
+          className={smallButtonClass}
+          disabled={testing}
+          onClick={(e) => onTest(e.currentTarget.form!)}
+        >
+          {t('ruleTest')}
+        </button>
+      ) : null}
+      {editing ? (
+        <button type="button" className={smallButtonClass} onClick={onCancel}>
+          {t('cancel')}
+        </button>
+      ) : null}
+    </form>
+  );
+}
+
 function ImportRulesSettings() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -717,8 +1050,59 @@ function ImportRulesSettings() {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<ImportRule | null>(null);
   const [test, setTest] = useState<RuleTestState>({ status: 'idle' });
-  const catName = (id: string) => (cats.data ?? []).find((c) => c.id === id)?.name ?? '?';
-  const activeCats = (cats.data ?? []).filter((c) => !c.isArchived);
+  const catName = (id: string | null | undefined) =>
+    (cats.data ?? []).find((c) => c.id === id)?.name ?? '?';
+  const tags = useTags();
+  const payees = useQuery({ queryKey: ['payees'], queryFn: () => api<Named[]>('GET', '/payees') });
+  const tagName = (id: string | null | undefined) =>
+    (tags.data ?? []).find((tg) => tg.id === id)?.name ?? '?';
+  const payeeName = (id: string | null | undefined) =>
+    (payees.data ?? []).find((py) => py.id === id)?.name ?? '?';
+  const currencies = useCurrencies();
+  const digitsOf = (code: string) =>
+    (currencies.data ?? []).find((c) => c.code === code)?.minorUnit ?? 2;
+  const ruleSummary = (r: ImportRule) => {
+    const common = {
+      field: t(`ruleField_${r.matchField}`),
+      type: t(`ruleType_${r.matchType}`),
+      pattern: r.pattern,
+      priority: r.priority,
+    };
+    if (r.action === 'tag') return t('ruleSummaryTag', { ...common, tag: tagName(r.tagId) });
+    if (r.action === 'payee') return t('ruleSummaryPayee', { ...common, payee: payeeName(r.payeeId) });
+    if (r.action === 'split')
+      return t('ruleSummarySplit', {
+        ...common,
+        splits: (r.splitSpec ?? []).map((sp) => `${catName(sp.categoryId)} ${sp.percent}%`).join(' + '),
+      });
+    return t('ruleSummary', { ...common, category: catName(r.categoryId) });
+  };
+  const afterText = (m: RuleDryRunMatch) => {
+    const a = m.after;
+    if (a.action === 'tag') return `+ ${a.tag ?? '?'}`;
+    if (a.action === 'payee') return a.payee ?? '?';
+    if (a.action === 'split')
+      return a.splits.map((sp) => `${sp.category} ${formatMinor(sp.amount, digitsOf(m.currency))}`).join(' + ');
+    return a.category ?? '?';
+  };
+  // #388: preview what the saved rules would do to the most recent transactions (read-only).
+  const [dry, setDry] = useState<
+    | { status: 'idle' }
+    | { status: 'loading' }
+    | { status: 'error'; error: string }
+    | { status: 'done'; data: RuleDryRunResult }
+  >({ status: 'idle' });
+  const runDry = async () => {
+    setDry({ status: 'loading' });
+    try {
+      setDry({
+        status: 'done',
+        data: await api<RuleDryRunResult>('POST', '/import-rules/dry-run', { limit: 20 }),
+      });
+    } catch (e) {
+      setDry({ status: 'error', error: msg(e) });
+    }
+  };
 
   const mut = useMutation({
     mutationFn: (v: { method: string; path: string; body?: unknown }) =>
@@ -765,18 +1149,7 @@ function ImportRulesSettings() {
     reorder.mutate(ids);
   };
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const body = {
-      name: String(f.get('name') ?? '').trim(),
-      priority: Number(f.get('priority') ?? 100),
-      matchField: String(f.get('matchField')),
-      matchType: String(f.get('matchType')),
-      pattern: String(f.get('pattern') ?? '').trim(),
-      categoryId: String(f.get('categoryId')),
-      enabled: f.get('enabled') === 'on',
-    };
+  const submitBody = (body: Record<string, unknown>) => {
     if (editing) mut.mutate({ method: 'PATCH', path: `/import-rules/${editing.id}`, body });
     else mut.mutate({ method: 'POST', path: '/import-rules', body });
   };
@@ -829,13 +1202,7 @@ function ImportRulesSettings() {
             <span>
               <span className="font-medium text-fg">{r.name}</span>
               <span className="ms-2 text-xs text-faint">
-                {t('ruleSummary', {
-                  field: t(`ruleField_${r.matchField}`),
-                  type: t(`ruleType_${r.matchType}`),
-                  pattern: r.pattern,
-                  priority: r.priority,
-                  category: catName(r.categoryId),
-                })}
+{ruleSummary(r)}
               </span>
               {r.shadowedBy ? (
                 <span className="block text-xs text-warn">
@@ -889,90 +1256,66 @@ function ImportRulesSettings() {
           </li>
         ))}
       </ul>
-      <form className="flex flex-wrap items-end gap-2" onSubmit={submit} key={editing?.id ?? 'new'}>
-        <input
-          name="name"
-          required
-          maxLength={100}
-          defaultValue={editing?.name ?? ''}
-          placeholder={t('name')}
-          className={denseInputClass}
-          aria-label={t('name')}
-        />
-        <select
-          name="matchField"
-          defaultValue={editing?.matchField ?? 'description'}
-          className={denseInputClass}
-          aria-label={t('ruleMatchField')}
-        >
-          <option value="description">{t('ruleField_description')}</option>
-          <option value="payee">{t('ruleField_payee')}</option>
-        </select>
-        <select
-          name="matchType"
-          defaultValue={editing?.matchType ?? 'contains'}
-          className={denseInputClass}
-          aria-label={t('ruleMatchType')}
-        >
-          <option value="contains">{t('ruleType_contains')}</option>
-          <option value="starts_with">{t('ruleType_starts_with')}</option>
-          <option value="equals">{t('ruleType_equals')}</option>
-        </select>
-        <input
-          name="pattern"
-          required
-          maxLength={500}
-          defaultValue={editing?.pattern ?? ''}
-          placeholder={t('rulePattern')}
-          className={denseInputClass}
-          aria-label={t('rulePattern')}
-        />
-        <input
-          name="priority"
-          type="number"
-          min={0}
-          max={1000000}
-          defaultValue={editing?.priority ?? 100}
-          className={denseInputClass + ' w-24'}
-          aria-label={t('rulePriority')}
-        />
-        <select
-          name="categoryId"
-          required
-          defaultValue={editing?.categoryId ?? ''}
-          className={denseInputClass}
-          aria-label={t('category')}
-        >
-          <option value="" disabled>
-            {t('category')}
-          </option>
-          {activeCats.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <label className="flex items-center gap-1 text-xs text-sub">
-          <input name="enabled" type="checkbox" defaultChecked={editing?.enabled ?? true} />
-          {t('ruleEnabled')}
-        </label>
-        <button className={smallButtonClass} disabled={mut.isPending}>
-          {editing ? t('save') : t('add')}
-        </button>
+      <RuleForm
+        key={editing?.id ?? 'new'}
+        editing={editing}
+        pending={mut.isPending}
+        onSubmit={submitBody}
+        onTest={testFromForm}
+        testing={test.status === 'loading'}
+        onCancel={() => setEditing(null)}
+      />
+      <div className="mt-2">
         <button
           type="button"
           className={smallButtonClass}
-          disabled={test.status === 'loading'}
-          onClick={(e) => testFromForm(e.currentTarget.form!)}
+          disabled={dry.status === 'loading'}
+          onClick={runDry}
         >
-          {t('ruleTest')}
+          {t('ruleDryRun')}
         </button>
-        {editing ? (
-          <button type="button" className={smallButtonClass} onClick={() => setEditing(null)}>
-            {t('cancel')}
-          </button>
-        ) : null}
-      </form>
+      </div>
+      {dry.status === 'error' ? (
+        <p role="alert" className="mt-2 text-sm text-red-400">
+          {dry.error}
+        </p>
+      ) : null}
+      {dry.status === 'done' && dry.data.matches.length === 0 ? (
+        <p className="mt-2 text-sm text-sub">{t('ruleDryRunEmpty', { scanned: dry.data.scanned })}</p>
+      ) : null}
+      {dry.status === 'done' && dry.data.matches.length > 0 ? (
+        <div className="mt-2">
+          <p className="text-sm text-sub">
+            {t('ruleDryRunSummary', { matched: dry.data.matches.length, scanned: dry.data.scanned })}
+          </p>
+          <div className="mt-1 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-start text-xs text-faint">
+                  <th scope="col" className="py-1 text-start font-medium">{t('date')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('g_payee')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('description')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('ruleBefore')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('ruleAfter')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('ruleColRule')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dry.data.matches.map((m) => (
+                  <tr key={m.id} className="border-t border-edge/30">
+                    <td className="py-1">{m.postedDate}</td>
+                    <td className="py-1">{m.payee ?? '—'}</td>
+                    <td className="py-1">{m.description ?? '—'}</td>
+                    <td className="py-1">{m.before.category ?? '—'}</td>
+                    <td className="py-1">{afterText(m)}</td>
+                    <td className="py-1">{m.after.ruleName}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
       {test.status === 'loading' ? (
         <p className="mt-2 text-sm text-sub" role="status">
           {t('loading')}…
@@ -994,11 +1337,13 @@ function ImportRulesSettings() {
           <p className="text-sm text-sub">
             {test.data.proposedCategory
               ? t('ruleTestSummary', {
+                  count: test.data.total,
                   total: test.data.total,
                   shown: test.data.matches.length,
                   category: test.data.proposedCategory.name,
                 })
               : t('ruleTestSummaryNoCat', {
+                  count: test.data.total,
                   total: test.data.total,
                   shown: test.data.matches.length,
                 })}
@@ -1007,10 +1352,10 @@ function ImportRulesSettings() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-start text-xs text-faint">
-                  <th className="py-1 text-start font-medium">{t('date')}</th>
-                  <th className="py-1 text-start font-medium">{t('g_payee')}</th>
-                  <th className="py-1 text-start font-medium">{t('description')}</th>
-                  <th className="py-1 text-start font-medium">{t('ruleCurrentCategory')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('date')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('g_payee')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('description')}</th>
+                  <th scope="col" className="py-1 text-start font-medium">{t('ruleCurrentCategory')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1105,6 +1450,7 @@ export function SettingsPage() {
           'general',
           <>
             <LanguagePicker />
+          <DateFormatPicker />
             <PageThemes />
             <CurrencySettings />
           </>,
@@ -1121,6 +1467,7 @@ export function SettingsPage() {
           'security',
           <>
             {me.data ? <TwoFactor user={me.data} /> : null}
+            <ScreenLockSettings />
             <SecuritySettings />
             {me.data ? <SsoSettings user={me.data} /> : null}
             <AccessTokensSettings />

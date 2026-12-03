@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
+import { usePrivacy } from './privacy';
 import { LANGS, setLanguage, type Lang } from '../i18n';
 import type { Theme } from '../theme';
 
@@ -21,6 +22,7 @@ export function ProfileMenu({
   onNavigate?: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const privacy = usePrivacy();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -95,6 +97,18 @@ export function ProfileMenu({
             }}
           >
             {theme === 'dark' ? t('themeLight') : t('themeDark')}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            aria-pressed={privacy.hidden}
+            className={item}
+            onClick={() => {
+              privacy.toggle();
+              close();
+            }}
+          >
+            {privacy.hidden ? t('privacyShow') : t('privacyHide')}
           </button>
           <Link
             to="/settings"

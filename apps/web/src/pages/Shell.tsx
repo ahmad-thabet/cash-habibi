@@ -9,7 +9,10 @@ import { labelStackTables } from '../stacktables';
 import { useCurrencies, type Dashboard } from './data';
 import { useSwUpdate } from '../swUpdate';
 import { ProfileMenu } from './ProfileMenu';
+import { Onboarding } from './Onboarding';
+import { QuickAdd } from './QuickAdd';
 import { ErrorState, ListSkeleton } from './State';
+import { ScreenLock } from './ScreenLock';
 
 type WithVT = Document & { startViewTransition?: (cb: () => void) => void };
 
@@ -256,7 +259,8 @@ export function Shell({ email }: { email: string }) {
             <path d={ICONS.settings} />
           </svg>
         </Link>
-        <ProfileMenu
+        <ScreenLock />
+      <ProfileMenu
           theme={theme}
           onToggleTheme={() => {
             const next: Theme = theme === 'dark' ? 'light' : 'dark';
@@ -307,6 +311,8 @@ export function Shell({ email }: { email: string }) {
         {t('skipToContent')}
       </a>
       {/* Phone bottom tab bar: main destinations plus More (opens the full menu) */}
+      <Onboarding />
+      <QuickAdd />
       <nav
         aria-label={t('mainNavigation')}
         className="fixed inset-x-0 bottom-0 z-30 flex border-t border-edge/40 bg-panel/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"

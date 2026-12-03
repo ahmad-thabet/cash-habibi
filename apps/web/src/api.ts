@@ -11,6 +11,11 @@ export interface User {
   weekStartsOn: number;
   totpEnabled?: boolean;
   role?: 'admin' | 'member';
+  notificationAmounts?: boolean;
+  /** #391: null until the first-run guide is finished or skipped. */
+  onboardedAt?: string | null;
+  /** #392: date display format, ISO by default. */
+  dateFormat?: 'ymd' | 'dmy' | 'mdy';
 }
 
 export class ApiError extends Error {

@@ -26,6 +26,9 @@ export function publicUser(u: UserRow) {
     weekStartsOn: u.weekStartsOn,
     totpEnabled: u.totpEnabledAt !== null,
     role: u.role as 'admin' | 'member',
+    notificationAmounts: u.notificationAmounts,
+    onboardedAt: u.onboardedAt,
+    dateFormat: u.dateFormat as 'ymd' | 'dmy' | 'mdy',
   };
 }
 

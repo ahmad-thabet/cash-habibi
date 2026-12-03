@@ -48,6 +48,7 @@ const accountOut = z.object({
   creditLimit: z.string().nullable(),
   includeInNetWorth: z.boolean(),
   isArchived: z.boolean(),
+  isDemo: z.boolean(),
   sortOrder: z.number(),
   notes: z.string().nullable(),
 });

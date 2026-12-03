@@ -186,14 +186,14 @@ export function SpendingTab() {
               <table className="stack-sm w-full text-sm font-mono tabular-nums">
                 <thead>
                   <tr className="text-start text-xs text-faint">
-                    <th>{t('category')}</th>
+                    <th scope="col">{t('category')}</th>
                     {matrix.data!.months.map((mo) => (
-                      <th key={mo} className="text-end">
+                      <th scope="col" key={mo} className="text-end">
                         {mo}
                       </th>
                     ))}
-                    <th className="text-end">{t('total')}</th>
-                    <th className="text-end">{t('colAvg')}</th>
+                    <th scope="col" className="text-end">{t('total')}</th>
+                    <th scope="col" className="text-end">{t('colAvg')}</th>
                   </tr>
                 </thead>
                 <tbody>

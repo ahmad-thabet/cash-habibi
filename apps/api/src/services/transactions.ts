@@ -337,6 +337,9 @@ export interface TxFilter {
   status?: string | undefined;
   kind?: string | undefined;
   q?: string | undefined;
+  /** Absolute amount bounds in minor units, inclusive. */
+  amountMin?: string | undefined;
+  amountMax?: string | undefined;
   includeDeleted?: boolean | undefined;
   limit: number;
   cursor?: string | undefined;
@@ -371,10 +374,14 @@ export async function listTransactions(db: Db, userId: string, f: TxFilter) {
   if (f.to) w.push(sql`${transactions.postedDate} <= ${f.to}`);
   if (f.status) w.push(eq(transactions.status, f.status));
   if (f.kind) w.push(eq(transactions.kind, f.kind));
-  if (f.q)
+  if (f.q) {
+    const like = '%' + f.q.replace(/[%_\\]/g, '\\$&') + '%';
     w.push(
-      sql`(${transactions.description} ilike ${'%' + f.q.replace(/[%_\\]/g, '\\$&') + '%'} or ${transactions.notes} ilike ${'%' + f.q.replace(/[%_\\]/g, '\\$&') + '%'})`,
+      sql`(${transactions.description} ilike ${like} or ${transactions.notes} ilike ${like} or exists (select 1 from payees p where p.id = ${transactions.payeeId} and p.name ilike ${like}) or exists (select 1 from transaction_tags tt join tags tg on tg.id = tt.tag_id where tt.transaction_id = ${transactions.id} and tg.name ilike ${like}))`,
     );
+  }
+  if (f.amountMin) w.push(sql`abs(${transactions.amount}) >= ${BigInt(f.amountMin)}`);
+  if (f.amountMax) w.push(sql`abs(${transactions.amount}) <= ${BigInt(f.amountMax)}`);
   if (f.cursor) {
     const c = decodeCursor(f.cursor);
     w.push(

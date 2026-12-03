@@ -70,6 +70,7 @@ export function BulkEditBar({
   const [addTag, setAddTag] = useState('');
   const [removeTag, setRemoveTag] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [undoMsg, setUndoMsg] = useState<string | null>(null);
@@ -96,7 +97,8 @@ export function BulkEditBar({
   ].filter(Boolean) as string[];
 
   const apply = useMutation({
-    mutationFn: () => api<Result>('POST', '/transactions/bulk-edit', { ids, ...changes }),
+    mutationFn: () =>
+      api<Result>('POST', '/transactions/bulk-edit', confirmingDelete ? { ids, delete: true } : { ids, ...changes }),
     onSuccess: async (r) => {
       setError(null);
       setConfirming(false);
@@ -217,14 +219,29 @@ export function BulkEditBar({
         </div>
       )}
       {ids.length > 0 && !confirming && (
-        <button
-          type="button"
-          className={buttonClass}
-          disabled={nothing}
-          onClick={() => setConfirming(true)}
-        >
-          {t('bulkReview')}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            className={buttonClass}
+            disabled={nothing}
+            onClick={() => {
+              setConfirmingDelete(false);
+              setConfirming(true);
+            }}
+          >
+            {t('bulkReview')}
+          </button>
+          <button
+            type="button"
+            className="rounded-lg border border-danger/60 px-3 py-1.5 text-sm text-danger transition hover:bg-danger/10"
+            onClick={() => {
+              setConfirmingDelete(true);
+              setConfirming(true);
+            }}
+          >
+            {t('bulkDelete', { count: ids.length })}
+          </button>
+        </div>
       )}
       {confirming && (
         <div
@@ -233,13 +250,19 @@ export function BulkEditBar({
           className="space-y-2 rounded-xl border border-edge/60 p-3"
         >
           <h2 id="bulk-confirm-title" className="font-semibold text-fg">
-            {t('bulkConfirmTitle', { count: ids.length })}
+            {confirmingDelete
+              ? t('bulkDeleteConfirmTitle', { count: ids.length })
+              : t('bulkConfirmTitle', { count: ids.length })}
           </h2>
-          <ul className="list-disc ps-5 text-sm text-sub">
-            {summary.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
+          {confirmingDelete ? (
+            <p className="text-sm text-sub">{t('bulkDeleteConfirmNote')}</p>
+          ) : (
+            <ul className="list-disc ps-5 text-sm text-sub">
+              {summary.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ul>
+          )}
           <p className="text-xs text-faint">{t('bulkConfirmNote')}</p>
           <div className="flex gap-3">
             <button
@@ -248,7 +271,7 @@ export function BulkEditBar({
               disabled={apply.isPending}
               onClick={() => apply.mutate()}
             >
-              {t('bulkApply', { count: ids.length })}
+              {confirmingDelete ? t('bulkDelete', { count: ids.length }) : t('bulkApply', { count: ids.length })}
             </button>
             <button
               type="button"

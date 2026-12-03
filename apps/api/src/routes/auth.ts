@@ -42,6 +42,9 @@ const userSchema = z.object({
   weekStartsOn: z.number().int(),
   totpEnabled: z.boolean(),
   role: z.enum(['admin', 'member']),
+  notificationAmounts: z.boolean(),
+  onboardedAt: z.string().nullable(),
+  dateFormat: z.enum(['ymd', 'dmy', 'mdy']),
 });
 
 const tz = z.string().refine(isValidTimeZone, 'Unknown IANA timezone');
@@ -344,6 +347,11 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
               .max(6)
               .refine((d) => new Set(d).size === d.length, 'Duplicate day'),
             weekStartsOn: z.number().int().min(0).max(6),
+            notificationAmounts: z.boolean(),
+            // #391: the first-run guide marks itself done; it can only be set, never unset.
+            onboarded: z.literal(true),
+            // #392: display format for dates.
+            dateFormat: z.enum(['ymd', 'dmy', 'mdy']),
           })
           .partial()
           .strict(),
@@ -360,7 +368,12 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
           .where(eq(currencies.code, patch.baseCurrency));
         if (c.length === 0) throw new HttpError(422, `Unknown currency: ${patch.baseCurrency}`);
       }
-      const set = { ...patch, updatedAt: new Date().toISOString() };
+      const { onboarded, ...rest } = patch;
+      const set = {
+        ...rest,
+        ...(onboarded ? { onboardedAt: new Date().toISOString() } : {}),
+        updatedAt: new Date().toISOString(),
+      };
       const [updated] = await db.update(users).set(set).where(eq(users.id, me.id)).returning();
       if (!updated) throw new HttpError(404, 'User not found');
       return publicUser(updated);

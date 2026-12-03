@@ -26,6 +26,7 @@ import { applyTheme, getTheme } from './theme';
 import './i18n';
 import './index.css';
 import { ToastProvider } from './toast';
+import { PrivacyProvider } from './pages/privacy';
 import { AccountsPage } from './pages/Accounts';
 import { DashboardPage } from './pages/Dashboard';
 import { ImportPage } from './pages/Import';
@@ -193,7 +194,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <RouterProvider router={router} />
+        <PrivacyProvider>
+          <RouterProvider router={router} />
+        </PrivacyProvider>
       </ToastProvider>
     </QueryClientProvider>
   </StrictMode>,

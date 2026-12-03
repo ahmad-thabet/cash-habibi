@@ -123,6 +123,9 @@ export async function createUser(server: {
     baseCurrency: 'USD',
     timezone: 'Asia/Amman',
   });
+  // #391: journeys test features, not the first-run guide - mark the user onboarded so the
+  // guide dialog never intercepts UI clicks. The guide itself is covered by 87-onboarding.spec.
+  await api.patch('/me', { onboarded: true });
   return { id: created.id, email, password: PASSWORD, api, request: ctx };
 }
 
@@ -165,6 +168,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         timezone: 'Asia/Amman',
         setupToken: SETUP_TOKEN,
       });
+      // #391: keep the first-run guide out of admin-driven journeys (see createUser).
+      await admin.patch('/me', { onboarded: true });
       await use({
         url,
         admin: {

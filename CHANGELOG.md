@@ -3,6 +3,17 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.19.0
+- Transactions: filter by date range, category, tag and amount range; search also matches payee and tag names; save the current filters under a name and reapply them in one tap; the address bar always shows the active filters so a filtered view can be shared or bookmarked; bulk delete with undo joins bulk edit (#387).
+- Privacy mode hides every amount in the app behind a mask from one tap in the profile menu, and an optional screen lock asks for a PIN after 15 minutes without input; both are per device. Reminder text can keep amounts out while webhooks keep the structured fields (#390).
+
+- Rules engine v2: rules can now set a payee, add a tag, or split a transaction by percent (not just set a category), rules apply to manual entry too, and a dry-run previews saved rules against recent transactions (#388)
+
+- First-run guide for new users: language, base currency, currencies and a first account in one dialog, with optional clearly labelled demo data that is removable in one action (#391)
+- Arabic and right-to-left polish: plural families for count strings (Arabic uses all six CLDR forms, so "3 معاملات" vs "11 معاملة" are both correct), a date format option (year-first, day-first or month-first) saved to your profile and applied in the transaction lists, and a full native-reader pass over the Arabic strings including a swapped owes-you / you-owe pair (#392).
+- Quick-add: type a line like "coffee 12 ils" anywhere (q key, Ctrl/Cmd+K, or the mobile floating button), see exactly how it was understood, then save (#389)
+- Screen reader pass: every data table's column headers are announced when moving through cells, the import preview table has a spoken caption, and the chart kit's "view as table" alternative marks its column headers; a manual VoiceOver and TalkBack test script now lives in docs/a11y.md (#393).
+
 ## v1.18.0
 - App updates no longer take over mid-session: when a new version is deployed a prompt offers to reload, and the offline experience is explicit - a banner while you are offline, and a write attempted offline is refused with a message instead of failing silently later (#402).
 - Settings now shows the background jobs (exchange-rate refresh, price refresh, payment reminders) with their last successful run and last failure, and how much space attachments use; a job failure also sends a notification through your configured channels. The /healthz probe answers with the app version (#401).

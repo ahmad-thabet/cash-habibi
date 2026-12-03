@@ -250,6 +250,42 @@ describe('reminders', () => {
       resetClock();
     }
   });
+  it('keeps amounts out of reminder text when the user turns them off (#390)', async () => {
+    const acc = await send('POST', `${API}/accounts`, {
+      name: 'R2',
+      type: 'checking',
+      currency: 'USD',
+      openingBalance: '0',
+      openingDate: '2026-01-01',
+    });
+    freezeClock('2026-03-10T09:00:00Z');
+    const due = todayIn('Asia/Amman');
+    await send('POST', `${API}/scheduled-payments`, {
+      name: 'PrivacyRent',
+      direction: 'expense',
+      amount: '424242',
+      currency: 'USD',
+      frequency: 'once',
+      startDate: due,
+      accountId: acc.id,
+      remindDaysBefore: 0,
+    });
+    const got: Message[] = [];
+    const old = senders.webhook;
+    senders.webhook = async (_c, m) => {
+      got.push(m);
+    };
+    try {
+      await send('PATCH', `${API}/me`, { notificationAmounts: false });
+      expect((await runReminders(env.database.db)).sent).toBe(1);
+      expect(got[0]!.body).not.toContain('424242');
+      expect(got[0]!.body).toContain('PrivacyRent');
+    } finally {
+      senders.webhook = old;
+      await send('PATCH', `${API}/me`, { notificationAmounts: true });
+      resetClock();
+    }
+  });
 });
 
 describe('providers and FX refresh', () => {

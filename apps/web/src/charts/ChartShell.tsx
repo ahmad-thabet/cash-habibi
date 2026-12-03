@@ -41,6 +41,7 @@ export function ChartShell(props: ChartShellProps) {
                 {props.tableHeaders.map((h, i) => (
                   <th
                     key={i}
+                    scope="col"
                     className="border-b border-edge px-2 py-1 text-start font-medium text-dim"
                   >
                     {h}

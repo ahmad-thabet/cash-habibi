@@ -65,14 +65,22 @@ export const users = pgTable(
     totpLastStep: bigint('totp_last_step', { mode: 'number' }),
     totpRecovery: jsonb('totp_recovery'),
     providerSettings: jsonb('provider_settings').default({}).notNull(),
+    // #390: off keeps amounts out of notification text (webhooks keep structured fields).
+    notificationAmounts: boolean('notification_amounts').default(true).notNull(),
     // #109: the migration makes the existing owner an admin; invitees are members.
     role: text().default('admin').notNull(),
     isActive: boolean('is_active').default(true).notNull(),
     // #110: created through SSO auto-provisioning, so it has no usable local password.
     ssoOnly: boolean('sso_only').default(false).notNull(),
+    // #391: set when the first-run guide was finished or skipped.
+    onboardedAt: timestamp('onboarded_at', { withTimezone: true, mode: 'string' }),
+    // #392: display format for dates: ymd (ISO), dmy or mdy.
+    dateFormat: text('date_format').default('ymd').notNull(),
   },
   (table) => [
     check('users_role_check', sql`role = ANY (ARRAY['admin'::text, 'member'::text])`),
+    // #392: keep in sync with 0032_date_format.sql
+    check('users_date_format_check', sql`"date_format" IN ('ymd','dmy','mdy')`),
     foreignKey({
       columns: [table.baseCurrency],
       foreignColumns: [currencies.code],
@@ -164,6 +172,8 @@ export const accounts = pgTable(
     // You can use { mode: "bigint" } if numbers are exceeding js number limitations
     creditLimit: bigint('credit_limit', { mode: 'bigint' }),
     includeInNetWorth: boolean('include_in_net_worth').default(true).notNull(),
+    // #391: demo accounts come from the one-tap demo data and go with its one-action removal.
+    isDemo: boolean('is_demo').default(false).notNull(),
     isArchived: boolean('is_archived').default(false).notNull(),
     sortOrder: integer('sort_order').default(0).notNull(),
     notes: text(),
@@ -322,7 +332,13 @@ export const importRules = pgTable(
     matchType: text('match_type').notNull(),
     /** Plain-text pattern, matched case-insensitively; never a regex. */
     pattern: text().notNull(),
-    categoryId: uuid('category_id').notNull(),
+    /** #388: what the rule does. 'category' is the v1 behaviour and the only action imports apply. */
+    action: text().default('category').notNull(),
+    categoryId: uuid('category_id'),
+    tagId: uuid('tag_id'),
+    payeeId: uuid('payee_id'),
+    /** Percent split: [{categoryId, percent}], percents are whole numbers summing to 100. */
+    splitSpec: jsonb('split_spec'),
   },
   (table) => [
     foreignKey({
@@ -334,6 +350,16 @@ export const importRules = pgTable(
       columns: [table.categoryId],
       foreignColumns: [categories.id],
       name: 'import_rules_category_id_fkey',
+    }),
+    foreignKey({
+      columns: [table.tagId],
+      foreignColumns: [tags.id],
+      name: 'import_rules_tag_id_fkey',
+    }),
+    foreignKey({
+      columns: [table.payeeId],
+      foreignColumns: [payees.id],
+      name: 'import_rules_payee_id_fkey',
     }),
     index('import_rules_user_enabled_priority').using(
       'btree',
@@ -1585,6 +1611,30 @@ export const backupRuns = pgTable(
 );
 
 /** #101: one bulk edit (category, tags, payee) with what it changed, so it can be undone. */
+export const savedFilters = pgTable(
+  'saved_filters',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    name: text().notNull(),
+    filters: jsonb().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'saved_filters_user_id_fkey',
+    }).onDelete('cascade'),
+    uniqueIndex('saved_filters_user_id_name_key').on(table.userId, table.name),
+  ],
+);
+
 export const bulkEditBatches = pgTable(
   'bulk_edit_batches',
   {

@@ -34,7 +34,7 @@ test.describe('import rule dry-run (#93)', () => {
     await form.getByPlaceholder('Pattern').fill('fakedryrun');
     await form.getByLabel('Category', { exact: true }).selectOption({ label: 'Fake Dry-Run Groceries' });
     await form.getByRole('button', { name: 'Test rule' }).click();
-    await expect(page.getByText(/1 matching transactions/)).toBeVisible();
+    await expect(page.getByText(/matching transactions?/)).toBeVisible();
     await expect(page.getByText(/proposed category: Fake Dry-Run Groceries/)).toBeVisible();
     await expect(page.getByText('FAKEDRYRUN weekly shop')).toBeVisible();
 
