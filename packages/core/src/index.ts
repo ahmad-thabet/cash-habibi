@@ -14,6 +14,7 @@ export * from './compare.js';
 export * from './report-presets.js';
 export * from './chart.js';
 export * from './forecast.js';
+export * from './outlook.js';
 export * from './recurring.js';
 export * from './goals.js';
 export * from './loans.js';

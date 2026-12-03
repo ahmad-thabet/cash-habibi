@@ -11,7 +11,7 @@ import { BudgetAlertsPanel } from '../BudgetAlerts';
 import { BudgetProgressBar } from './BudgetProgressBar';
 import { budgetProgress } from './budgetProgress';
 import { BudgetYearlySection } from '../BudgetYearly';
-import { ForecastSection } from '../Forecast';
+import { ForecastSection, OutlookSection } from '../Forecast';
 import { ReportBanner } from './ReportBanner';
 import { useReportSearch } from './search';
 
@@ -253,6 +253,7 @@ export function BudgetsTab() {
         )}
         <BudgetYearlySection />
         <ForecastSection />
+        <OutlookSection />
         <form onSubmit={addBudget} className="mt-2 flex flex-wrap items-end gap-2 text-sm">
           <label>
             {t('category')}
