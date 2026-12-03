@@ -35,6 +35,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @cash-habibi/core build
+      - run: pnpm --filter @cash-habibi/api-client build
+      - run: pnpm --filter @cash-habibi/api-client test
+      # The generated API types must match the checked-in OpenAPI snapshot exactly.
+      - name: API client types are up to date
+        run: pnpm --filter @cash-habibi/api-client check:generated
       - run: pnpm --filter @cash-habibi/mobile lint
       - run: pnpm --filter @cash-habibi/mobile typecheck
       - run: pnpm --filter @cash-habibi/mobile test

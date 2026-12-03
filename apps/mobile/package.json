@@ -11,6 +11,7 @@
     "bundle:check": "expo export --platform android --platform ios --output-dir dist-bundle"
   },
   "dependencies": {
+    "@cash-habibi/api-client": "workspace:^",
     "@cash-habibi/core": "workspace:^",
     "@react-native-async-storage/async-storage": "^2.2.0",
     "expo": "~58.1.1",
