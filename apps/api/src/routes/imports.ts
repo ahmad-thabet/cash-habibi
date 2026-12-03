@@ -238,6 +238,7 @@ export const importRoutes: FastifyPluginAsync<{ database: Database; config: Conf
             rowsTotal: res.rowsTotal,
             willImport: res.rowsImported,
             duplicates: res.rowsDuplicate,
+            warnings: res.rowsWarning,
             errors: res.rowsError,
             creates: res.creates,
           },
