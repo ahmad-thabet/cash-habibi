@@ -1585,6 +1585,27 @@ export const backupRuns = pgTable(
 );
 
 /** #101: one bulk edit (category, tags, payee) with what it changed, so it can be undone. */
+export const savedFilters = pgTable(
+  'saved_filters',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    name: text().notNull(),
+    filters: jsonb().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'saved_filters_user_id_fkey',
+    }).onDelete('cascade'),
+    uniqueIndex('saved_filters_user_id_name_key').on(table.userId, table.name),
+  ],
+);
+
 export const bulkEditBatches = pgTable(
   'bulk_edit_batches',
   {

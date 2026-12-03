@@ -6,6 +6,15 @@ import { api, apiErrorMessage, upload } from '../api';
 import { today } from '../dates';
 import { parseMajor, effectiveRate } from '../money';
 import { BulkEditBar, BulkEditHistory } from './BulkEdit';
+import {
+  applyTxFilterParams,
+  emptyTxFilters,
+  SavedFiltersRow,
+  TxFiltersPanel,
+  txFiltersFromSearch,
+  txFiltersToSearch,
+  type TxFilterState,
+} from './TxFilters';
 import { buttonClass, Field, inputClass, panelClass } from './Field';
 import { MoneyInput } from './MoneyInput';
 import { ReceiptScan } from './ReceiptScan';
@@ -109,7 +118,7 @@ export function TransactionsPage() {
   const [formTab, setFormTab] = useState('basic');
   const digits = useDigits();
   const qc = useQueryClient();
-  const initialQ = useSearch({ strict: false }) as { q?: string };
+  const initialSearch = useSearch({ strict: false }) as Record<string, unknown>;
   const [compact, setCompact] = useState(
     () => localStorage.getItem('ledger.density') === 'compact',
   );
@@ -118,8 +127,15 @@ export function TransactionsPage() {
     setCompact(next);
     localStorage.setItem('ledger.density', next ? 'compact' : 'comfortable');
   };
-  const [accountId, setAccountId] = useState('');
-  const [q, setQ] = useState(initialQ.q ?? '');
+  const [filters, setFilters] = useState<TxFilterState>(() => ({
+    ...emptyTxFilters,
+    ...txFiltersFromSearch(initialSearch),
+  }));
+  // Filters round-trip through the URL (#387): the address bar always shows the current set.
+  useEffect(() => {
+    const url = txFiltersToSearch(filters);
+    window.history.replaceState(null, '', window.location.pathname + url);
+  }, [filters]);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState({ amount: '', date: today(), dir: 'out' });
   const [addAccId, setAddAccId] = useState('');
@@ -134,15 +150,18 @@ export function TransactionsPage() {
   const [lastIdx, setLastIdx] = useState<number | null>(null);
   // The toolbar's global search lands here through the ?q= param.
   useEffect(() => {
-    if (typeof initialQ.q === 'string') setQ(initialQ.q);
-  }, [initialQ.q]);
+    if (typeof initialSearch.q === 'string')
+      setFilters((f) => ({ ...f, q: initialSearch.q as string }));
+  }, [initialSearch.q]);
+  // Amount bounds use the filtered account's currency digits, or two when all accounts are shown.
+  const filterAcc = (accounts.data ?? []).find((a) => a.id === filters.accountId);
+  const amountDigits = filterAcc ? digits(filterAcc.currency) : 2;
   const list = useInfiniteQuery({
-    queryKey: ['transactions', accountId, q],
+    queryKey: ['transactions', filters],
     initialPageParam: '',
     queryFn: ({ pageParam }) => {
       const p = new URLSearchParams({ limit: '50' });
-      if (accountId) p.set('accountId', accountId);
-      if (q) p.set('q', q);
+      applyTxFilterParams(p, filters, amountDigits);
       if (pageParam) p.set('cursor', pageParam);
       return api<Page>('GET', `/transactions?${p}`);
     },
@@ -231,8 +250,7 @@ export function TransactionsPage() {
     let cursor = '';
     while (ids.length < 500) {
       const p = new URLSearchParams({ limit: '200' });
-      if (accountId) p.set('accountId', accountId);
-      if (q) p.set('q', q);
+      applyTxFilterParams(p, filters, amountDigits);
       if (cursor) p.set('cursor', cursor);
       const page = await api<Page>('GET', `/transactions?${p}`);
       ids.push(...page.items.map((i) => i.id));
@@ -290,8 +308,8 @@ export function TransactionsPage() {
             <div className="flex flex-wrap gap-3">
               <select
                 aria-label={t('filterByAccount')}
-                value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
+                value={filters.accountId}
+                onChange={(e) => setFilters({ ...filters, accountId: e.target.value })}
                 className={inputClass + ' !mt-0 max-w-xs'}
               >
                 <option value="">{t('allAccounts')}</option>
@@ -312,52 +330,13 @@ export function TransactionsPage() {
               <input
                 aria-label={t('search')}
                 placeholder={t('search')}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
+                value={filters.q}
+                onChange={(e) => setFilters({ ...filters, q: e.target.value })}
                 className={inputClass + ' !mt-0 max-w-xs'}
               />
+              <TxFiltersPanel value={filters} onChange={setFilters} />
             </div>
-            {(accountId || q) && (
-              <div
-                className="flex flex-wrap items-center gap-2"
-                role="group"
-                aria-label={t('activeFilters', { count: (accountId ? 1 : 0) + (q ? 1 : 0) })}
-              >
-                <span className="text-xs text-faint">
-                  {t('activeFilters', { count: (accountId ? 1 : 0) + (q ? 1 : 0) })}
-                </span>
-                {accountId && (
-                  <button
-                    type="button"
-                    onClick={() => setAccountId('')}
-                    className="rounded-full border border-edge/60 px-3 py-1 text-xs text-sub transition hover:border-edge hover:text-fg"
-                  >
-                    {accName.get(accountId) ?? t('account')} <span aria-hidden="true">×</span>
-                    <span className="sr-only">{t('removeFilter')}</span>
-                  </button>
-                )}
-                {q && (
-                  <button
-                    type="button"
-                    onClick={() => setQ('')}
-                    className="rounded-full border border-edge/60 px-3 py-1 text-xs text-sub transition hover:border-edge hover:text-fg"
-                  >
-                    “{q}” <span aria-hidden="true">×</span>
-                    <span className="sr-only">{t('removeFilter')}</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAccountId('');
-                    setQ('');
-                  }}
-                  className="text-xs text-faint underline underline-offset-2 hover:text-fg"
-                >
-                  {t('clearAllFilters')}
-                </button>
-              </div>
-            )}
+            <SavedFiltersRow current={filters} onApply={setFilters} />
             {items.length > 0 && (
               <label className="flex items-center gap-2 text-sm text-sub">
                 <input
