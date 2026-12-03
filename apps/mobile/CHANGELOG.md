@@ -16,3 +16,4 @@ One line per user-facing change. Tags and GitHub Releases are `mobile-vX.Y.Z`; w
 - Quick add: expense, income and cross-currency transfer with a keypad entering integer minor units, locale-aware amount parsing, field validation, an offline message, and double-submit protection (#440).
 - Reports: current-month budget progress bars and a monthly summary (income, expense, net, savings rate, top categories) from the same endpoints as the web (#441).
 - Settings and About: language picker, server info, signed-in devices with revoke, sign-out, and an About screen with the build version, licence, and links to Releases and signing verification (#442).
+- Install guide with illustrative screenshots, an accessibility baseline (screen-reader labels, 200% font scale), and a dependency licence audit in CI (#443).

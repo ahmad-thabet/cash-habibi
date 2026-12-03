@@ -43,6 +43,8 @@ jobs:
       - run: pnpm --filter @cash-habibi/mobile lint
       - run: pnpm --filter @cash-habibi/mobile typecheck
       - run: pnpm --filter @cash-habibi/mobile test
+      - name: Dependency licence audit
+        run: pnpm licenses:check
       # Metro bundling both platforms proves the pnpm monorepo resolution end to end without
       # needing an Android SDK or a macOS runner.
       - name: Metro bundle smoke (pnpm monorepo resolution)
