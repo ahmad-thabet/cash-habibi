@@ -1,9 +1,14 @@
-import { useState } from 'react';
-import { I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { I18nManager, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from 'react-i18next';
 
+import { checkCompatibility } from '../src/lib/compatibility';
 import { checkServer } from '../src/lib/health';
-import { normalizeServerUrl } from '../src/lib/server-url';
+import { createSecureStore } from '../src/lib/secure-store-device';
+import { checkServerPolicy } from '../src/lib/server-policy';
+import { ServerStore } from '../src/lib/servers';
+import type { SavedServer } from '../src/lib/servers';
 import i18n, { isRtl, LANGS, storeLanguage } from '../src/i18n';
 import type { Lang } from '../src/i18n';
 import { colors, fontSizes, spacing } from '../src/theme/tokens';
@@ -11,38 +16,77 @@ import { Button } from '../src/ui/Button';
 import { Screen } from '../src/ui/Screen';
 import { TextField } from '../src/ui/TextField';
 
-// Walking skeleton (#431) with the i18n/RTL base (#433): validates a server URL against
-// /healthz. Strings come from the catalogs; the language picker persists the choice and asks
-// for a restart when the layout direction flips (RN applies direction at native boot).
+// Server connection (#431, #433) with the #436 connection policy: HTTPS everywhere, plain
+// HTTP only on local networks and only when the user opts in below. A healthy server also
+// has to pass the /meta compatibility check before it is saved to the secure store.
 type CheckState =
   | { kind: 'idle' }
   | { kind: 'checking' }
   | { kind: 'connected'; version: string }
   | { kind: 'error'; message: string };
 
+const LOCAL_HTTP_KEY = 'server.allowLocalHttp';
+const servers = new ServerStore(createSecureStore());
+
 export default function SignInScreen() {
   const { t } = useTranslation();
   const [url, setUrl] = useState('');
   const [state, setState] = useState<CheckState>({ kind: 'idle' });
   const [restartHint, setRestartHint] = useState(false);
+  const [allowLocalHttp, setAllowLocalHttp] = useState(false);
+  const [saved, setSaved] = useState<SavedServer[]>([]);
+
+  useEffect(() => {
+    void AsyncStorage.getItem(LOCAL_HTTP_KEY).then((v) => setAllowLocalHttp(v === '1'));
+    void servers.list().then(setSaved);
+  }, []);
+
+  const onToggleLocalHttp = async (on: boolean) => {
+    setAllowLocalHttp(on);
+    await AsyncStorage.setItem(LOCAL_HTTP_KEY, on ? '1' : '0');
+  };
 
   const onCheck = async () => {
-    const normalized = normalizeServerUrl(url);
-    if (!normalized) {
-      setState({ kind: 'error', message: t('auth.errors.invalidUrl') });
+    const policy = checkServerPolicy(url, allowLocalHttp);
+    if (!policy.ok) {
+      const key =
+        policy.reason === 'invalid'
+          ? 'auth.errors.invalidUrl'
+          : policy.reason === 'public-http'
+            ? 'server.errors.publicHttp'
+            : 'server.errors.localHttpOff';
+      setState({ kind: 'error', message: t(key) });
       return;
     }
     setState({ kind: 'checking' });
-    const result = await checkServer(normalized);
-    if (result.ok) {
-      setState({ kind: 'connected', version: result.version });
-    } else if (result.reason === 'unreachable') {
-      setState({ kind: 'error', message: t('auth.errors.unreachable') });
-    } else if (result.reason === 'not-cash-habibi') {
-      setState({ kind: 'error', message: t('auth.errors.notCashHabibi') });
-    } else {
-      setState({ kind: 'error', message: t('auth.errors.serverError') });
+    const health = await checkServer(policy.url);
+    if (!health.ok) {
+      const key =
+        health.reason === 'unreachable'
+          ? 'auth.errors.unreachable'
+          : health.reason === 'not-cash-habibi'
+            ? 'auth.errors.notCashHabibi'
+            : 'auth.errors.serverError';
+      setState({ kind: 'error', message: t(key) });
+      return;
     }
+    const compat = await checkCompatibility(policy.url);
+    if (!compat.ok) {
+      setState({
+        kind: 'error',
+        message:
+          compat.reason === 'api-version'
+            ? t('server.incompatible', { apiVersion: compat.apiVersion })
+            : t(
+                compat.reason === 'unreachable'
+                  ? 'auth.errors.unreachable'
+                  : 'auth.errors.notCashHabibi',
+              ),
+      });
+      return;
+    }
+    setSaved(await servers.save(policy.url));
+    setState({ kind: 'connected', version: health.version });
   };
 
   const onLanguage = async (lang: Lang) => {
@@ -76,6 +120,23 @@ export default function SignInScreen() {
       <View style={styles.form}>
         <Text style={styles.title}>Cash-habibi</Text>
         <Text style={styles.subtitle}>{t('auth.connectToServer')}</Text>
+        {saved.length > 0 && (
+          <View style={styles.savedBlock}>
+            <Text style={styles.savedLabel}>{t('server.saved')}</Text>
+            <View style={styles.savedRow}>
+              {saved.map((s) => (
+                <Pressable
+                  key={s.url}
+                  onPress={() => setUrl(s.url)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.savedChip, pressed && styles.pressed]}
+                >
+                  <Text style={styles.savedChipText}>{s.url.replace(/^https?:\/\//, '')}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
         <TextField
           label={t('auth.serverUrl')}
           value={url}
@@ -92,6 +153,15 @@ export default function SignInScreen() {
           <Text style={styles.connected}>{t('auth.connected', { version: state.version })}</Text>
         )}
         {state.kind === 'error' && <Text style={styles.error}>{state.message}</Text>}
+        <View style={styles.toggleRow}>
+          <Switch
+            value={allowLocalHttp}
+            onValueChange={(v) => void onToggleLocalHttp(v)}
+            accessibilityLabel={t('server.localToggle')}
+          />
+          <Text style={styles.toggleLabel}>{t('server.localToggle')}</Text>
+        </View>
+        {allowLocalHttp && <Text style={styles.hint}>{t('server.insecureWarning')}</Text>}
         {restartHint && <Text style={styles.hint}>{t('settings.restartToApply')}</Text>}
       </View>
     </Screen>
@@ -113,7 +183,20 @@ const styles = StyleSheet.create({
   form: { flex: 1, justifyContent: 'center', gap: spacing(4) },
   title: { color: colors.fg, fontSize: fontSizes.title, fontWeight: '700' },
   subtitle: { color: colors.dim, fontSize: fontSizes.body, marginBottom: spacing(2) },
+  savedBlock: { gap: spacing(2) },
+  savedLabel: { color: colors.dim, fontSize: fontSizes.caption },
+  savedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2) },
+  savedChip: {
+    borderColor: colors.edge,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: spacing(3),
+    paddingVertical: spacing(1),
+  },
+  savedChipText: { color: colors.fg, fontSize: fontSizes.caption },
   connected: { color: colors.ok, fontSize: fontSizes.small },
   error: { color: colors.crit, fontSize: fontSizes.small },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(2) },
+  toggleLabel: { color: colors.fg, fontSize: fontSizes.body, flexShrink: 1 },
   hint: { color: colors.warn, fontSize: fontSizes.caption },
 });

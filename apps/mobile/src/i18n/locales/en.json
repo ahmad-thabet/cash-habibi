@@ -17,6 +17,16 @@
     "language": "Language",
     "restartToApply": "Restart the app to apply the new layout direction."
   },
+  "server": {
+    "insecureWarning": "Plain HTTP is allowed on your local network only. Anyone on that network can read the traffic.",
+    "localToggle": "Allow HTTP on local networks",
+    "incompatible": "This server runs API version {{apiVersion}}, which this app cannot use. Update the server or the app.",
+    "saved": "Saved servers",
+    "errors": {
+      "publicHttp": "Plain HTTP is only allowed on your local network. Use https:// for a public server.",
+      "localHttpOff": "This is a local-network address over plain HTTP. Turn on \"Allow HTTP on local networks\" to use it."
+    }
+  },
   "a11y": {
     "amount": "Amount {{value}} {{currency}}",
     "switchLanguage": "Switch language"
