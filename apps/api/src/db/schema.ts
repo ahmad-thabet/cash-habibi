@@ -324,7 +324,13 @@ export const importRules = pgTable(
     matchType: text('match_type').notNull(),
     /** Plain-text pattern, matched case-insensitively; never a regex. */
     pattern: text().notNull(),
-    categoryId: uuid('category_id').notNull(),
+    /** #388: what the rule does. 'category' is the v1 behaviour and the only action imports apply. */
+    action: text().default('category').notNull(),
+    categoryId: uuid('category_id'),
+    tagId: uuid('tag_id'),
+    payeeId: uuid('payee_id'),
+    /** Percent split: [{categoryId, percent}], percents are whole numbers summing to 100. */
+    splitSpec: jsonb('split_spec'),
   },
   (table) => [
     foreignKey({
@@ -336,6 +342,16 @@ export const importRules = pgTable(
       columns: [table.categoryId],
       foreignColumns: [categories.id],
       name: 'import_rules_category_id_fkey',
+    }),
+    foreignKey({
+      columns: [table.tagId],
+      foreignColumns: [tags.id],
+      name: 'import_rules_tag_id_fkey',
+    }),
+    foreignKey({
+      columns: [table.payeeId],
+      foreignColumns: [payees.id],
+      name: 'import_rules_payee_id_fkey',
     }),
     index('import_rules_user_enabled_priority').using(
       'btree',

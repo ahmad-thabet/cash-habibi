@@ -1,4 +1,7 @@
 import { emitWebhook } from '../services/webhooks.js';
+import { eq } from 'drizzle-orm';
+import { payees } from '../db/schema.js';
+import { applyRuleToDraft, loadCategoryMap, loadEnabledRules } from '../services/importRules.js';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -11,6 +14,7 @@ import {
   sessionSecurity,
   uuidStr,
 } from '../common.js';
+import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import { BULK_EDIT_CAP, bulkEdit, listBulkEdits, undoBulkEdit } from '../services/bulkEdit.js';
 import { requireUser } from '../plugins/session.js';
@@ -68,9 +72,9 @@ const transferOut = z.object({
 const toSplits = (s?: { categoryId: string; amount: string; note?: string | null | undefined }[]) =>
   s?.map((x) => ({ categoryId: x.categoryId, amount: BigInt(x.amount), note: x.note }));
 
-export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = async (
+export const transactionRoutes: FastifyPluginAsync<{ database: Database; config: Config }> = async (
   app,
-  { database },
+  { database, config },
 ) => {
   const db = database.db;
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -131,10 +135,43 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database }> = asy
     async (req, reply) => {
       const me = requireUser(req);
       const b = req.body;
+      // #388: a matching rule fills fields the form left empty; it never overwrites what the user set.
+      let rulePatch = null;
+      if (config.IMPORT_RULES_ENABLED && b.kind !== 'adjustment') {
+        const [rules, catMap] = await Promise.all([
+          loadEnabledRules(db, me.id),
+          loadCategoryMap(db, me.id),
+        ]);
+        if (rules.length > 0) {
+          const payeeRow = b.payeeId
+            ? await db
+                .select({ name: payees.name })
+                .from(payees)
+                .where(eq(payees.id, b.payeeId))
+            : [];
+          const payeeName = payeeRow[0]?.name;
+          rulePatch = applyRuleToDraft(
+            {
+              description: b.description ?? null,
+              payeeName,
+              amount: BigInt(b.amount),
+              categoryId: b.categoryId,
+              payeeId: b.payeeId,
+              tagIds: b.tagIds,
+              splits: toSplits(b.splits),
+            },
+            rules,
+            catMap,
+          );
+        }
+      }
       const row = await createTransaction(db, me.id, {
         ...b,
+        categoryId: rulePatch?.categoryId ?? b.categoryId,
+        payeeId: rulePatch?.payeeId ?? b.payeeId,
+        tagIds: rulePatch?.tagIds ?? b.tagIds,
         amount: BigInt(b.amount),
-        splits: toSplits(b.splits),
+        splits: rulePatch?.splits ?? toSplits(b.splits),
       });
       const matched = await autoMatchTransaction(db, me.id, row);
       emitWebhook(db, me.id, 'transaction.created', {

@@ -3,7 +3,7 @@ import type { Db } from '../db/client.js';
 import { categories, importRules } from '../db/schema.js';
 
 export type ImportRule = typeof importRules.$inferSelect;
-type Category = typeof categories.$inferSelect;
+export type Category = typeof categories.$inferSelect;
 
 /** Enabled rules in application order: lowest priority first, oldest first as the deterministic tiebreak. */
 export async function loadEnabledRules(db: Db, userId: string): Promise<ImportRule[]> {
@@ -110,11 +110,12 @@ export function applyRules<T extends ApplicableRow>(
   const out = rows.map((r) => {
     let rule: RuleApplication = { ruleStatus: 'unmatched', categoryId: null, ruleId: null };
     if (r.status === 'ok') {
-      const hit = rules.find((rule) => ruleMatches(rule, r));
+      // #388: imports apply category rules only; tag, payee and split actions are for manual entry.
+      const hit = rules.find((rule) => rule.action === 'category' && ruleMatches(rule, r));
       if (!hit) {
         unmatched++;
       } else {
-        const cat = catById.get(hit.categoryId);
+        const cat = hit.categoryId ? catById.get(hit.categoryId) : undefined;
         const dir = BigInt(r.amount!) < 0n ? 'expense' : 'income';
         if (!cat || cat.isArchived) {
           rule = {
@@ -140,8 +141,11 @@ export function applyRules<T extends ApplicableRow>(
     }
     if (r.status === 'ok' && rule.ruleId) {
       const others = rules
-        .filter((o) => o.id !== rule.ruleId && ruleMatches(o, r))
-        .filter((o) => o.categoryId !== rules.find((w) => w.id === rule.ruleId)!.categoryId)
+        .filter((o) => o.action === 'category' && o.id !== rule.ruleId && ruleMatches(o, r))
+        .filter(
+          (o): o is ImportRule & { categoryId: string } =>
+            o.categoryId !== null && o.categoryId !== rules.find((w) => w.id === rule.ruleId)!.categoryId,
+        )
         .map((o) => ({ ruleId: o.id, categoryId: o.categoryId }));
       if (others.length > 0) {
         rule = { ...rule, otherMatches: others };
@@ -156,4 +160,91 @@ export function applyRules<T extends ApplicableRow>(
 export async function loadCategoryMap(db: Db, userId: string): Promise<Map<string, Category>> {
   const rows = await db.select().from(categories).where(eq(categories.userId, userId));
   return new Map(rows.map((c) => [c.id, c]));
+}
+
+/** A transaction as the manual-entry form sends it (#388). */
+export interface ManualDraft {
+  description: string | null;
+  /** Resolved payee name for payee-field matching; undefined when the draft has no payee. */
+  payeeName?: string | undefined;
+  /** Signed minor units. */
+  amount: bigint;
+  categoryId?: string | null | undefined;
+  payeeId?: string | null | undefined;
+  tagIds?: string[] | undefined;
+  splits?: { categoryId: string; amount: bigint }[] | undefined;
+}
+
+export interface RulePatch {
+  ruleId: string;
+  ruleName: string;
+  categoryId?: string;
+  payeeId?: string;
+  tagIds?: string[];
+  splits?: { categoryId: string; amount: bigint }[];
+}
+
+/** Splits a signed total by whole percents; the first entry takes the rounding remainder. */
+export function splitByPercent(
+  total: bigint,
+  spec: { categoryId: string; percent: number }[],
+): { categoryId: string; amount: bigint }[] {
+  let used = 0n;
+  const out = spec.map((s, i) => {
+    const part = i === 0 ? 0n : (total * BigInt(s.percent)) / 100n;
+    used += part;
+    return { categoryId: s.categoryId, amount: part };
+  });
+  out[0]!.amount = total - used;
+  return out;
+}
+
+/**
+ * Applies the first matching enabled rule to a manual-entry draft (#388). Returns null when no rule
+ * matches or the rule would touch a field the user set explicitly: a set category or splits block
+ * category and split actions, a set payee blocks a payee rename, and an already-present tag is a no-op.
+ */
+export function applyRuleToDraft(
+  draft: ManualDraft,
+  rules: ImportRule[],
+  catById: Map<string, Category>,
+): RulePatch | null {
+  const hit = rules.find((r) =>
+    ruleMatches(r, { description: draft.description, payee: draft.payeeName ?? null }),
+  );
+  if (!hit) return null;
+  const dir = draft.amount < 0n ? 'expense' : 'income';
+  const catOk = (id: string) => {
+    const c = catById.get(id);
+    return c && !c.isArchived && c.kind === dir;
+  };
+  switch (hit.action) {
+    case 'category': {
+      if (draft.categoryId || (draft.splits && draft.splits.length > 0)) return null;
+      if (!hit.categoryId || !catOk(hit.categoryId)) return null;
+      return { ruleId: hit.id, ruleName: hit.name, categoryId: hit.categoryId };
+    }
+    case 'tag': {
+      if (!hit.tagId) return null;
+      if ((draft.tagIds ?? []).includes(hit.tagId)) return null;
+      return { ruleId: hit.id, ruleName: hit.name, tagIds: [...(draft.tagIds ?? []), hit.tagId] };
+    }
+    case 'payee': {
+      if (draft.payeeId) return null;
+      if (!hit.payeeId) return null;
+      return { ruleId: hit.id, ruleName: hit.name, payeeId: hit.payeeId };
+    }
+    case 'split': {
+      if (draft.categoryId || (draft.splits && draft.splits.length > 0)) return null;
+      const spec = (hit.splitSpec ?? []) as { categoryId: string; percent: number }[];
+      if (spec.length < 2 || spec.some((s) => !catOk(s.categoryId))) return null;
+      return {
+        ruleId: hit.id,
+        ruleName: hit.name,
+        splits: splitByPercent(draft.amount, spec),
+      };
+    }
+    default:
+      return null;
+  }
 }
