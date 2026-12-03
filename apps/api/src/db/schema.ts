@@ -65,6 +65,8 @@ export const users = pgTable(
     totpLastStep: bigint('totp_last_step', { mode: 'number' }),
     totpRecovery: jsonb('totp_recovery'),
     providerSettings: jsonb('provider_settings').default({}).notNull(),
+    // #390: off keeps amounts out of notification text (webhooks keep structured fields).
+    notificationAmounts: boolean('notification_amounts').default(true).notNull(),
     // #109: the migration makes the existing owner an admin; invitees are members.
     role: text().default('admin').notNull(),
     isActive: boolean('is_active').default(true).notNull(),

@@ -23,6 +23,7 @@ import { SsoSettings } from './Sso';
 import { UsersSettings } from './Users';
 import { RestoreSettings } from './Restore';
 import { useCategories, useCurrencies, useImportRules, type ImportRule } from './data';
+import { ScreenLockSettings } from './ScreenLock';
 
 interface Flags {
   fxFrankfurter: boolean;
@@ -411,9 +412,22 @@ function Channels() {
     ntfy: ['server', 'topic', 'token'],
     email: ['to'],
   };
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api<User>('GET', '/me') });
+  const amounts = useMutation({
+    mutationFn: (on: boolean) => api('PATCH', '/me', { notificationAmounts: on }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['me'] }),
+  });
   return (
     <Collapsible id="settings.reminders" title={t('reminders')}>
       <p className="text-sm text-faint">{t('remindersHelp')}</p>
+      <label className="flex items-center gap-2 text-sm text-sub">
+        <input
+          type="checkbox"
+          checked={me.data?.notificationAmounts ?? true}
+          onChange={(e) => amounts.mutate(e.target.checked)}
+        />
+        {t('notifAmounts')}
+      </label>
       <ul className="space-y-2">
         {(list.data ?? []).map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
@@ -1121,6 +1135,7 @@ export function SettingsPage() {
           'security',
           <>
             {me.data ? <TwoFactor user={me.data} /> : null}
+            <ScreenLockSettings />
             <SecuritySettings />
             {me.data ? <SsoSettings user={me.data} /> : null}
             <AccessTokensSettings />

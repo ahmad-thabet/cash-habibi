@@ -42,6 +42,7 @@ const userSchema = z.object({
   weekStartsOn: z.number().int(),
   totpEnabled: z.boolean(),
   role: z.enum(['admin', 'member']),
+  notificationAmounts: z.boolean(),
 });
 
 const tz = z.string().refine(isValidTimeZone, 'Unknown IANA timezone');
@@ -344,6 +345,7 @@ export const authRoutes: FastifyPluginAsync<{ config: Config; database: Database
               .max(6)
               .refine((d) => new Set(d).size === d.length, 'Duplicate day'),
             weekStartsOn: z.number().int().min(0).max(6),
+            notificationAmounts: z.boolean(),
           })
           .partial()
           .strict(),

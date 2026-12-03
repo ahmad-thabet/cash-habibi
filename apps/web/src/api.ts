@@ -11,6 +11,7 @@ export interface User {
   weekStartsOn: number;
   totpEnabled?: boolean;
   role?: 'admin' | 'member';
+  notificationAmounts?: boolean;
 }
 
 export class ApiError extends Error {
