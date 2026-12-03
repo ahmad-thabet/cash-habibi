@@ -53,6 +53,8 @@ import { dashboardLayoutRoutes } from './routes/dashboardLayout.js';
 import { loanRoutes } from './routes/loans.js';
 import { accessTokenRoutes } from './routes/accessTokens.js';
 import { healthRoutes } from './routes/health.js';
+import { metaRoutes } from './routes/meta.js';
+import { nativeAuthRoutes } from './routes/nativeAuth.js';
 import { AuthError } from './services/auth.js';
 import { testClockRoutes } from './routes/testClock.js';
 
@@ -110,7 +112,11 @@ export async function buildApp({
       });
     } else if (err instanceof HttpError || err instanceof AuthError) {
       status = err.status;
-      body = problem(status, err.message);
+      body = problem(
+        status,
+        err.message,
+        (err as HttpError).extra ?? {},
+      );
     } else if (status === 429) {
       body = problem(429, 'Too many requests, slow down');
     } else if (status >= 400 && status < 500) {
@@ -166,7 +172,9 @@ export async function buildApp({
   await app.register(sessionPlugin, { database, config });
   await app.register(healthRoutes, { database, config });
   if (config.TEST_CLOCK_CONTROL) await app.register(testClockRoutes);
+  await app.register(metaRoutes, { prefix: '/api/v1', config });
   await app.register(authRoutes, { prefix: '/api/v1', config, database });
+  await app.register(nativeAuthRoutes, { prefix: '/api/v1', config, database });
   await app.register(ssoRoutes, { prefix: '/api/v1', config, database });
   await app.register(dashboardLayoutRoutes, { prefix: '/api/v1', database });
   await app.register(webhookRoutes, { prefix: '/api/v1', database });
