@@ -14,6 +14,10 @@ export function normalizeDigits(s: string): string {
       out += ','; // Arabic thousands separator
     else if (c === 0x060c)
       out += ','; // Arabic comma
+    // Bidi controls ride along in copy-pasted bank exports (e.g. an RTL site wrapping a
+    // date); they are invisible and break every pattern match, so drop them.
+    else if (c === 0x200e || c === 0x200f || (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069))
+      continue;
     else out += ch;
   }
   return out;
