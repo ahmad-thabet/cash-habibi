@@ -118,6 +118,43 @@ export const sessions = pgTable(
   ],
 );
 
+// #434: refresh-token sessions for native (mobile) clients. A session belongs to a
+// rotation family: a presented refresh token that matches a session's previous (already
+// rotated) hash means the old token was used twice, so the whole family is revoked.
+export const nativeSessions = pgTable(
+  'native_sessions',
+  {
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    id: uuid().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    familyId: uuid('family_id').notNull(),
+    deviceName: text('device_name'),
+    refreshHash: text('refresh_hash').notNull(),
+    previousRefreshHash: text('previous_refresh_hash'),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'string' }),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'native_sessions_user_id_fkey',
+    }).onDelete('cascade'),
+    unique('native_sessions_refresh_hash_key').on(table.refreshHash),
+    index('native_sessions_user_idx').on(table.userId),
+    index('native_sessions_family_idx').on(table.familyId),
+    index('native_sessions_previous_refresh_hash_idx').on(table.previousRefreshHash),
+  ],
+);
+
 export const payees = pgTable(
   'payees',
   {
