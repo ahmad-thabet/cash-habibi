@@ -793,6 +793,8 @@ const ar = {
   bulkDelete: 'حذف {{count}}',
   bulkDeleteConfirmTitle: 'حذف {{count}} معاملة؟',
   bulkDeleteConfirmNote: 'تُزال من القوائم والأرصدة. يمكنك التراجع لاحقاً.',
+  privacyHide: 'إخفاء المبالغ',
+  privacyShow: 'إظهار المبالغ',
   bulkSelectRow: 'تحديد {{name}}',
   bulkSelectAllLoaded: 'تحديد كل المعاملات المحملة',
   navGoals: 'الأهداف',

@@ -808,6 +808,8 @@ const en = {
   bulkDelete: 'Delete {{count}}',
   bulkDeleteConfirmTitle: 'Delete {{count}} transactions?',
   bulkDeleteConfirmNote: 'They leave the lists and balances. You can undo this afterwards.',
+  privacyHide: 'Hide amounts',
+  privacyShow: 'Show amounts',
   bulkSelectRow: 'Select {{name}}',
   bulkSelectAllLoaded: 'Select all loaded transactions',
   navGoals: 'Goals',

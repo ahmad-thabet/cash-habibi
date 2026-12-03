@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isPrivacyMask, PRIVACY_MASK } from '../money';
 import { axisTickCount, linearScale, niceTicks, truncateLabel } from '@cash-habibi/core';
 import { ChartShell } from './ChartShell';
 import { bidi, chartSummaryText, useRtl } from './summary';
@@ -208,7 +209,7 @@ export function VerticalChart(props: VerticalChartProps) {
               className="fill-dim"
               fontSize={11}
             >
-              {(props.formatTick ?? ((x: number) => fmtTick.format(x)))(tv)}
+              {isPrivacyMask() ? PRIVACY_MASK : (props.formatTick ?? ((x: number) => fmtTick.format(x)))(tv)}
             </text>
           </g>
         ))}
