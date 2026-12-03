@@ -3,12 +3,18 @@
 Every release ([Releases](https://github.com/ahmad-thabet/cash-habibi/releases), tags
 `mobile-vX.Y.Z`) attaches an Android APK and an unsigned iOS IPA plus `SHA256SUMS.txt`.
 
+![Release assets: APK, unsigned IPA and checksums](./screenshots/github-release-assets.png)
+
+The images in this guide are illustrative mockups, not captures of a real device.
+
 ## Android
 
 1. Download `cash-habibi-<version>.apk` onto the phone.
 2. Open it; Android asks to allow "install unknown apps" for the browser or file manager.
    Play Protect may warn because the app is not from a store; that is expected for a
    sideloaded app.
+
+   ![Android install-unknown-apps prompt](./screenshots/android-install-prompt.png)
 3. Optional but recommended: verify the download first -
    `sha256sum cash-habibi-<version>.apk` against `SHA256SUMS.txt`, and
    `apksigner verify --print-certs` against the fingerprint in [SIGNING.md](./SIGNING.md).
@@ -50,6 +56,8 @@ one year). That is a project-level spending decision and not currently taken; no
 the app requires it.
 
 ## First run
+
+![First run: enter the server URL](./screenshots/first-run-server.png)
 
 Enter the URL of your Cash-habibi server (for example `demo.example.com` or, on a home
 network, `http://192.168.1.10:8080` with the local-network toggle) and tap **Check

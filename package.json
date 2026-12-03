@@ -17,7 +17,8 @@
     "licenses:generate": "node scripts/gen-licenses.mjs",
     "seed:demo": "pnpm --filter @cash-habibi/api seed:demo",
     "samples:gen": "node scripts/gen-sample-statements.mjs",
-    "samples:check": "node scripts/gen-sample-statements.mjs --check"
+    "samples:check": "node scripts/gen-sample-statements.mjs --check",
+    "licenses:check": "node scripts/check-licenses.mjs"
   },
   "pnpm": {
     "overrides": {
