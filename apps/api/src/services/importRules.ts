@@ -3,7 +3,7 @@ import type { Db } from '../db/client.js';
 import { categories, importRules } from '../db/schema.js';
 
 export type ImportRule = typeof importRules.$inferSelect;
-type Category = typeof categories.$inferSelect;
+export type Category = typeof categories.$inferSelect;
 
 /** Enabled rules in application order: lowest priority first, oldest first as the deterministic tiebreak. */
 export async function loadEnabledRules(db: Db, userId: string): Promise<ImportRule[]> {

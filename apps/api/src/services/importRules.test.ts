@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Category } from '../db/schema.js';
-import type { ImportRule } from './importRules.js';
+import type { Category, ImportRule } from './importRules.js';
 import { applyRuleToDraft, splitByPercent } from './importRules.js';
 
 const cat = (id: string, kind = 'expense') =>
