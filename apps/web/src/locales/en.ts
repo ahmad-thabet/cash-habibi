@@ -769,6 +769,18 @@ const en = {
   outlookAssumption_band_one_sigma:
     'The band is one standard deviation of the daily unscheduled change.',
   outlookAssumption_not_a_guarantee: 'A planning range, not a guarantee.',
+  fxExposureTitle: 'FX exposure',
+  fxExposureScope:
+    "Balances by currency at today's rate. Enter a what-if percent to revalue every non-base currency at that rate change.",
+  fxExposureCurrency: 'Currency',
+  fxExposureNative: 'Balance',
+  fxExposureInBase: 'In {{currency}}',
+  fxExposureShare: 'Share',
+  fxExposureWhatIf: 'What-if rate change %',
+  fxExposureShocked: 'After {{pct}}%',
+  fxExposureDelta: 'Change',
+  fxExposureMissing: 'Left out, no exchange rate: {{list}}',
+  fxExposureEmpty: 'No balances to show',
   yearlyTitle: 'Yearly view',
   yearlyPrev: 'Previous year',
   yearlyNext: 'Next year',

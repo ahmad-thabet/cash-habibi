@@ -14692,6 +14692,38 @@
         }
       }
     },
+    "/api/v1/reports/fx-exposure": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": -99,
+              "maximum": 1000
+            },
+            "in": "query",
+            "name": "pct",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/reports/budgets/yearly": {
       "get": {
         "tags": [
