@@ -23,6 +23,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: false,
     bundleIdentifier: APPLICATION_ID,
     buildNumber: String(VERSION_CODE),
+    infoPlist: {
+      // #436: ATS stays on, relaxed only for local-network cleartext. Public HTTP stays
+      // blocked at the OS level; the app-level policy (src/lib/server-policy.ts) gates the rest.
+      NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
+    },
   },
   android: {
     package: APPLICATION_ID,
@@ -35,7 +40,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
     },
   },
-  plugins: ['expo-router'],
+  plugins: [
+    'expo-router',
+    [
+      'expo-build-properties',
+      {
+        android: {
+          // #436: Android's network-security-config cannot express "private IP ranges only",
+          // so cleartext is enabled here and the public-HTTP block lives in the app-level
+          // policy (src/lib/server-policy.ts). Decision recorded on milestone mobile-v0.1.0.
+          usesCleartextTraffic: true,
+        },
+      },
+    ],
+  ],
   experiments: {
     typedRoutes: true,
   },
