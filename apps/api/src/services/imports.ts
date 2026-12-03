@@ -347,7 +347,7 @@ export async function markDuplicates(
 
 const summarize = (rows: PreviewRow[]) => ({
   rowsTotal: rows.length,
-  rowsImported: rows.filter((r) => r.status === 'ok' || r.status === 'warning').length,
+  rowsImported: rows.filter((r) => r.status === 'ok').length,
   rowsDuplicate: rows.filter((r) => r.status === 'duplicate').length,
   rowsWarning: rows.filter((r) => r.status === 'warning').length,
   rowsError: rows.filter((r) => r.status === 'error').length,
