@@ -70,12 +70,18 @@ export async function api<T>(
 }
 
 export const fetchMe = (): Promise<User | null> =>
-  api<User>('GET', '/me').catch((e: unknown) => {
-    if (e instanceof ApiError && e.status === 401) return null;
-    throw e;
-  });
+  api<User>('GET', '/me')
+    .then((u) => {
+      setUserTimezone(u.timezone);
+      return u;
+    })
+    .catch((e: unknown) => {
+      if (e instanceof ApiError && e.status === 401) return null;
+      throw e;
+    });
 
 /** Multipart upload (import preview). The browser sets the multipart boundary; CSRF is sent as a header. */
+import { setUserTimezone } from './dates';
 export async function upload<T>(path: string, form: FormData): Promise<T> {
   const res = await fetch(`/api/v1${path}`, {
     method: 'POST',
