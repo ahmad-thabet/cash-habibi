@@ -96,6 +96,21 @@
     "toAmountRequired": "أدخل المبلغ المستلم.",
     "dateInvalid": "أدخل التاريخ بصيغة YYYY-MM-DD."
   },
+  "reports": {
+    "title": "التقارير",
+    "summary": "هذا الشهر",
+    "income": "الدخل",
+    "expense": "المصروف",
+    "net": "الصافي",
+    "savingsRate": "معدل الادخار",
+    "topCategories": "أعلى الفئات"
+  },
+  "budgets": {
+    "title": "الميزانيات",
+    "used": "تم استخدام {{percent}}%",
+    "incomplete": "بعض الميزانيات تفتقر إلى أسعار الصرف.",
+    "noBudgets": "لا توجد ميزانيات لهذا الشهر."
+  },
   "offline": {
     "banner": "أنت غير متصل. تُعرض البيانات المحفوظة.",
     "lastUpdated": "آخر تحديث {{time}}"
