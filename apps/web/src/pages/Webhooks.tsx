@@ -45,11 +45,11 @@ function Log({ id }: { id: string }) {
     <table className="w-full text-xs">
       <thead>
         <tr className="text-start text-faint">
-          <th>{t('hookWhen')}</th>
-          <th>{t('hookEvent')}</th>
-          <th>{t('hookResult')}</th>
-          <th>{t('hookAttempts')}</th>
-          <th>{t('hookDuration')}</th>
+          <th scope="col">{t('hookWhen')}</th>
+          <th scope="col">{t('hookEvent')}</th>
+          <th scope="col">{t('hookResult')}</th>
+          <th scope="col">{t('hookAttempts')}</th>
+          <th scope="col">{t('hookDuration')}</th>
         </tr>
       </thead>
       <tbody>

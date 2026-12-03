@@ -385,6 +385,7 @@ const en = {
   uploadStatement: '1. Upload a statement',
   fileCsvOfx: 'File (CSV or OFX)',
   preview: 'Preview',
+  importPreviewCaption: 'Rows to import with their status',
   createProfileFirst: 'Create a profile below first.',
   review: '2. Review',
   previewSummary:

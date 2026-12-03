@@ -446,16 +446,17 @@ export function ImportPage() {
           ) : null}
           <div className="table-wrap">
             <table className="stack-sm w-full text-sm">
+              <caption className="sr-only">{t('importPreviewCaption')}</caption>
               <thead>
                 <tr className="text-start text-xs text-faint">
-                  <th>{t('line')}</th>
-                  <th>{t('date')}</th>
-                  {isTemplate && <th>{t('account')}</th>}
-                  <th>{t('description')}</th>
-                  {isTemplate && <th>{t('category')}</th>}
-                  {hasRules && <th>{t('category')}</th>}
-                  <th className="text-end">{t('amount')}</th>
-                  <th>{t('status')}</th>
+                  <th scope="col">{t('line')}</th>
+                  <th scope="col">{t('date')}</th>
+                  {isTemplate && <th scope="col">{t('account')}</th>}
+                  <th scope="col">{t('description')}</th>
+                  {isTemplate && <th scope="col">{t('category')}</th>}
+                  {hasRules && <th scope="col">{t('category')}</th>}
+                  <th scope="col" className="text-end">{t('amount')}</th>
+                  <th scope="col">{t('status')}</th>
                 </tr>
               </thead>
               <tbody>
