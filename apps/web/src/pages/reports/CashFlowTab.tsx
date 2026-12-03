@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { reportQueryString } from '@cash-habibi/core';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage } from '../../api';
-import { formatMinor } from '../../money';
+import { formatMinor, formatMinorTick } from '../../money';
 import { GroupedBarChart } from '../../charts/VerticalChart';
 import { useDigits } from '../data';
 import { denseInputClass } from '../Field';
@@ -45,7 +45,7 @@ interface Flow {
  * the income-savings response, which already covers the old cash-flow table (#103).
  */
 export function CashFlowTab() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const digits = useDigits();
   const { from, to, currency } = useReportSearch();
   const [period, setPeriod] = useState<'month' | 'quarter' | 'year'>('month');
@@ -126,6 +126,7 @@ export function CashFlowTab() {
                 { name: t('expense'), values: d!.periods.map((p) => Number(p.expense)) },
               ]}
               formatValue={(v) => m(String(Math.round(v)))}
+              formatTick={(v) => formatMinorTick(v, digits(d!.currency), i18n.language)}
             />
             <div className="table-wrap mt-2">
               <table className="stack-sm w-full text-sm font-mono tabular-nums">
