@@ -101,8 +101,9 @@ describe('import_rules migration (0009)', () => {
   });
 
   it('rolls back by dropping only the new table, and re-applies cleanly', async () => {
-    // Newest migration first: 0033 down to 0010 sit on top of 0009, so their down files run first.
+    // Newest migration first: 0034 down to 0010 sit on top of 0009, so their down files run first.
     for (const name of [
+      '0034_loan_convention',
       '0033_saved_filters_updated_at',
       '0032_date_format',
       '0031_onboarding',
