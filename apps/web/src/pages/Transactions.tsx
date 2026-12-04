@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, apiErrorMessage, upload } from '../api';
 import { today } from '../dates';
-import { parseMajor, effectiveRate } from '../money';
+import { convertWithRate, formatMinor, parseMajor, effectiveRate } from '../money';
 import { BulkEditBar, BulkEditHistory } from './BulkEdit';
 import {
   applyTxFilterParams,
@@ -22,7 +22,15 @@ import { HistoryManageTabs } from './Tabs';
 import { AmountCell } from './AmountCell';
 import { TxSummary } from './TxSummary';
 import { EmptyState, ErrorState, ListSkeleton } from './State';
-import { useAccounts, useCategories, useDigits, useDateFmt, useTags, type Tx } from './data';
+import {
+  useAccounts,
+  useCategories,
+  useDigits,
+  useDateFmt,
+  usePickerCurrencies,
+  useTags,
+  type Tx,
+} from './data';
 import { TabList } from './TabList';
 import { BillForm, type BillPrefill } from './BillForm';
 
@@ -140,6 +148,11 @@ export function TransactionsPage() {
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState({ amount: '', date: today(), dir: 'out' });
   const [addAccId, setAddAccId] = useState('');
+  // #486: an add can be denominated in a foreign currency; the rate for the posted day converts it.
+  const emptyForeign = { currency: '', amount: '', rate: '', rateTouched: false };
+  const [foreign, setForeign] = useState(emptyForeign);
+  const [addDate, setAddDate] = useState(today());
+  const pickerCurrencies = usePickerCurrencies();
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [openAtt, setOpenAtt] = useState<string | null>(null);
   const [splitting, setSplitting] = useState<BillPrefill | null>(null);
@@ -209,26 +222,71 @@ export function TransactionsPage() {
   const txAccounts = (accounts.data ?? []).filter(
     (a) => a.valuationMode === 'transactions' && !a.isArchived,
   );
+  const addAcc = txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0];
+  const dayRate = useQuery({
+    queryKey: ['fx-rate', foreign.currency, addAcc?.currency, addDate],
+    enabled: !!foreign.currency && !!addAcc && foreign.currency !== addAcc.currency,
+    retry: false,
+    queryFn: () =>
+      api<{ rate: string }>(
+        'GET',
+        `/fx/rate?from=${foreign.currency}&to=${addAcc!.currency}&date=${addDate}`,
+      ),
+  });
+  // The fetched day rate shows until the user types their own; their edit always wins.
+  const shownRate = foreign.rateTouched ? foreign.rate : (dayRate.data?.rate ?? '');
+  const foreignDigits = foreign.currency ? digits(foreign.currency) : 2;
+  const converted =
+    foreign.currency && addAcc
+      ? convertWithRate(
+          parseMajor(foreign.amount, foreignDigits) ?? '',
+          foreignDigits,
+          digits(addAcc.currency),
+          shownRate,
+        )
+      : null;
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const acc = txAccounts.find((a) => a.id === f.get('accountId'));
     if (!acc) return setError(t('chooseAccount'));
-    const amt = parseMajor(String(f.get('amount')), digits(acc.currency));
-    if (amt === null || amt === '0')
-      return setError(t('amountInvalid', { digits: digits(acc.currency) }));
     const kind = f.get('direction');
+    const signed = (m: string) => (kind === 'in' ? m.replace('-', '') : '-' + m.replace('-', ''));
+    let amount: string;
+    let foreignAmount: string | undefined;
+    if (foreign.currency) {
+      const fa = parseMajor(foreign.amount, digits(foreign.currency));
+      if (fa === null || fa === '0')
+        return setError(t('amountInvalid', { digits: digits(foreign.currency) }));
+      const conv = convertWithRate(
+        fa,
+        digits(foreign.currency),
+        digits(acc.currency),
+        String(f.get('fxRate') ?? ''),
+      );
+      if (conv === null || conv === '0') return setError(t('rateInvalid'));
+      amount = signed(conv);
+      foreignAmount = signed(fa);
+    } else {
+      const amt = parseMajor(String(f.get('amount')), digits(acc.currency));
+      if (amt === null || amt === '0')
+        return setError(t('amountInvalid', { digits: digits(acc.currency) }));
+      amount = signed(amt);
+    }
     const tagIds = f.getAll('tagIds').map(String).filter(Boolean);
     create.mutate({
       accountId: acc.id,
-      amount: kind === 'in' ? amt.replace('-', '') : '-' + amt.replace('-', ''),
+      amount,
+      ...(foreignAmount ? { foreignAmount, foreignCurrency: foreign.currency } : {}),
       postedDate: f.get('postedDate'),
       description: f.get('description') || null,
       categoryId: f.get('categoryId') || null,
       notes: String(f.get('notes') ?? '').trim() || null,
       ...(tagIds.length > 0 ? { tagIds } : {}),
-    });
+      },
+      { onSuccess: () => setForeign(emptyForeign) },
+    );
   };
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const toggle = (idx: number, on: boolean, range: boolean) => {
@@ -526,24 +584,94 @@ export function TransactionsPage() {
                         <option value="in">{t('income')}</option>
                       </select>
                     </label>
-                    <MoneyInput
-                      label={t('amount')}
-                      name="amount"
-                      required
-                      currency={
-                        (txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency
-                      }
-                      digits={digits(
-                        (txAccounts.find((a) => a.id === addAccId) ?? txAccounts[0])?.currency ??
-                          'USD',
-                      )}
-                    />
+                    <label className="block text-sm font-medium text-sub">
+                      {t('foreignCurrency')}
+                      <select
+                        name="foreignCurrency"
+                        className={inputClass}
+                        value={foreign.currency}
+                        onChange={(e) => setForeign({ ...emptyForeign, currency: e.target.value })}
+                      >
+                        <option value="">{t('foreignCurrencyNone')}</option>
+                        {(pickerCurrencies.data ?? [])
+                          .filter((c) => c.code !== addAcc?.currency)
+                          .map((c) => (
+                            <option key={c.code} value={c.code}>
+                              {c.code}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    {foreign.currency ? (
+                      <>
+                        <label className="block text-sm font-medium text-sub">
+                          {t('foreignAmount')}
+                          <input
+                            name="foreignAmount"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            dir="ltr"
+                            required
+                            value={foreign.amount}
+                            onChange={(e) =>
+                              setForeign((f) => ({ ...f, amount: e.target.value }))
+                            }
+                            className={`${inputClass} font-mono tabular-nums`}
+                          />
+                        </label>
+                        <label className="block text-sm font-medium text-sub">
+                          {t('fxRateForDay', {
+                            from: foreign.currency,
+                            to: addAcc?.currency,
+                          })}
+                          <input
+                            key={`${foreign.currency}|${addDate}|${dayRate.data?.rate ?? ''}`}
+                            name="fxRate"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            dir="ltr"
+                            required
+                            defaultValue={dayRate.data?.rate ?? ''}
+                            onInput={(e) =>
+                              setForeign((f) => ({
+                                ...f,
+                                rate: (e.target as HTMLInputElement).value,
+                                rateTouched: true,
+                              }))
+                            }
+                            className={`${inputClass} font-mono tabular-nums`}
+                          />
+                        </label>
+                        {dayRate.isError ? (
+                          <p className="text-xs text-dim">{t('fxRateMissingDay')}</p>
+                        ) : null}
+                        {converted && converted !== '0' && addAcc ? (
+                          <p className="text-sm text-dim" data-testid="converted-preview">
+                            {t('convertedPreview', {
+                              amount: `${formatMinor(converted, digits(addAcc.currency))} ${addAcc.currency}`,
+                            })}
+                          </p>
+                        ) : null}
+                      </>
+                    ) : (
+                      <MoneyInput
+                        label={t('amount')}
+                        name="amount"
+                        required
+                        currency={addAcc?.currency}
+                        digits={digits(addAcc?.currency ?? 'USD')}
+                      />
+                    )}
                     <Field
                       label={t('date')}
                       name="postedDate"
                       type="date"
                       required
                       defaultValue={today()}
+                      onChange={(e: { target: { value: string } }) => {
+                        setAddDate(e.target.value);
+                        setForeign((f) => ({ ...f, rate: '', rateTouched: false }));
+                      }}
                     />
                     <Field label={t('description')} name="description" maxLength={500} />
                     <label className="block text-sm font-medium text-sub">
