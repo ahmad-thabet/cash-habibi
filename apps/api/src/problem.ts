@@ -35,6 +35,8 @@ export class HttpError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Extra problem-detail members (RFC 9457 extension), e.g. a machine-readable code. */
+    readonly extra?: Partial<Problem> & Record<string, unknown>,
   ) {
     super(message);
   }

@@ -1,0 +1,152 @@
+{
+  "auth": {
+    "connectToServer": "الاتصال بخادمك",
+    "serverUrl": "عنوان الخادم",
+    "serverUrlPlaceholder": "demo.example.com",
+    "checkServer": "فحص الخادم",
+    "checking": "جارٍ الفحص…",
+    "connected": "تم الاتصال، الخادم {{version}}",
+    "errors": {
+      "invalidUrl": "أدخل عنوان خادم صالحًا، مثل demo.example.com",
+      "unreachable": "تعذر الوصول إلى الخادم. تحقق من العنوان واتصالك.",
+      "notCashHabibi": "هذا الخادم لا يبدو خادم Cash-habibi.",
+      "serverError": "أجاب الخادم بخطأ. حاول مرة أخرى لاحقًا.",
+      "wrongCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+      "wrongCode": "الرمز غير صحيح. حاول مرة أخرى.",
+      "tooManyAttempts": "محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى."
+    },
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "signIn": "تسجيل الدخول",
+    "signingIn": "جارٍ تسجيل الدخول…",
+    "signOut": "تسجيل الخروج",
+    "twoFactor": {
+      "title": "المصادقة الثنائية",
+      "code": "رمز المصادقة أو رمز الاسترداد",
+      "submit": "تحقق",
+      "recoveryHint": "يمكنك أيضًا استخدام أحد رموز الاسترداد."
+    }
+  },
+  "accounts": {
+    "title": "الحسابات",
+    "total": "المجموع",
+    "totalUnavailable": "المجموع غير متاح",
+    "empty": "لا توجد حسابات بعد.",
+    "noBalance": "لا يوجد رصيد بعد",
+    "missingRates": "سعر الصرف مفقود لـ {{list}}"
+  },
+  "transactions": {
+    "title": "المعاملات",
+    "searchPlaceholder": "ابحث في المعاملات",
+    "empty": "لا توجد معاملات.",
+    "untitled": "معاملة",
+    "direction": {
+      "income": "دخل",
+      "expense": "مصروف",
+      "transfer": "تحويل"
+    },
+    "status": {
+      "pending": "قيد الانتظار",
+      "cleared": "مسواة",
+      "reconciled": "مطابقة"
+    },
+    "detail": {
+      "date": "التاريخ",
+      "account": "الحساب",
+      "payee": "المستفيد",
+      "category": "الفئة",
+      "status": "الحالة",
+      "notes": "ملاحظات",
+      "splits": "التقسيمات",
+      "attachments": "المرفقات",
+      "none": "لا شيء"
+    },
+    "a11y": {
+      "row": "{{direction}} {{amount}} {{currency}}، {{account}}"
+    }
+  },
+  "filters": {
+    "all": "الكل",
+    "thisMonth": "هذا الشهر",
+    "last30Days": "آخر 30 يومًا"
+  },
+  "add": {
+    "title": "إضافة",
+    "expense": "مصروف",
+    "income": "دخل",
+    "transfer": "تحويل",
+    "account": "الحساب",
+    "toAccount": "إلى حساب",
+    "toAmount": "المبلغ المستلم",
+    "category": "الفئة",
+    "noCategory": "بدون فئة",
+    "date": "التاريخ",
+    "note": "ملاحظة (اختياري)",
+    "notePlaceholder": "أضف ملاحظة",
+    "save": "حفظ",
+    "offline": "الإضافة تحتاج إلى اتصال. حاول مرة أخرى عند عودة الاتصال.",
+    "failed": "تعذر الحفظ. قال الخادم: {{message}}"
+  },
+  "validation": {
+    "amountRequired": "أدخل مبلغًا.",
+    "amountInvalid": "هذا المبلغ غير صالح لهذه العملة.",
+    "accountRequired": "اختر حسابًا.",
+    "toAccountRequired": "اختر حساب الوجهة.",
+    "sameAccount": "يجب أن يختلف المصدر عن الوجهة.",
+    "toAmountRequired": "أدخل المبلغ المستلم.",
+    "dateInvalid": "أدخل التاريخ بصيغة YYYY-MM-DD."
+  },
+  "reports": {
+    "title": "التقارير",
+    "summary": "هذا الشهر",
+    "income": "الدخل",
+    "expense": "المصروف",
+    "net": "الصافي",
+    "savingsRate": "معدل الادخار",
+    "topCategories": "أعلى الفئات"
+  },
+  "budgets": {
+    "title": "الميزانيات",
+    "used": "تم استخدام {{percent}}%",
+    "incomplete": "بعض الميزانيات تفتقر إلى أسعار الصرف.",
+    "noBudgets": "لا توجد ميزانيات لهذا الشهر."
+  },
+  "offline": {
+    "banner": "أنت غير متصل. تُعرض البيانات المحفوظة.",
+    "lastUpdated": "آخر تحديث {{time}}"
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "language": "اللغة",
+    "restartToApply": "أعد تشغيل التطبيق لتطبيق اتجاه الواجهة الجديد.",
+    "server": "الخادم",
+    "sessions": "الأجهزة المسجلة",
+    "thisDevice": "هذا الجهاز",
+    "revoke": "إلغاء",
+    "revokeFailed": "تعذر الإلغاء. حاول مرة أخرى.",
+    "lastUsed": "آخر استخدام {{time}}",
+    "about": "حول"
+  },
+  "about": {
+    "title": "حول",
+    "version": "الإصدار {{version}}",
+    "licence": "الرخصة",
+    "licenceBody": "برنامج حر تحت رخصة GNU AGPL v3.",
+    "releases": "الإصدارات والتنزيلات",
+    "signing": "التوقيع والتحقق من APK"
+  },
+  "server": {
+    "insecureWarning": "يُسمح ببروتوكول HTTP العادي على شبكتك المحلية فقط. يمكن لأي شخص على تلك الشبكة قراءة حركة البيانات.",
+    "localToggle": "السماح بـ HTTP على الشبكات المحلية",
+    "incompatible": "يعمل هذا الخادم بإصدار API ‏{{apiVersion}}، وهو إصدار لا يمكن لهذا التطبيق استخدامه. حدّث الخادم أو التطبيق.",
+    "saved": "الخوادم المحفوظة",
+    "errors": {
+      "publicHttp": "يُسمح ببروتوكول HTTP العادي على شبكتك المحلية فقط. استخدم ‎https://‎ للخادم العام.",
+      "localHttpOff": "هذا عنوان شبكة محلية عبر HTTP العادي. فعّل \"السماح بـ HTTP على الشبكات المحلية\" لاستخدامه."
+    }
+  },
+  "a11y": {
+    "amount": "المبلغ {{value}} {{currency}}",
+    "switchLanguage": "تبديل اللغة"
+  }
+}

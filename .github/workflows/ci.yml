@@ -9,6 +9,8 @@ on:
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
+      - 'apps/mobile/**'
+      - '.github/workflows/mobile-*.yml'
   workflow_call:
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -37,6 +39,9 @@ jobs:
       - run: node scripts/no-float-money.mjs
       - run: node scripts/check-migrations.mjs
       - run: pnpm db:check
+      # #435: an API change that updates the OpenAPI snapshot must regenerate the client types.
+      - name: API client types are up to date
+        run: pnpm --filter @cash-habibi/api-client check:generated
       # Unit tests for core and web, which includes the English/Arabic key and placeholder parity check.
       - run: pnpm --filter @cash-habibi/core test:ci
       # A6/#385: the date/recurrence core must pass in any zone; UTC above, edges here.

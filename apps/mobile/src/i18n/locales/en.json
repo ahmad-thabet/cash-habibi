@@ -1,0 +1,152 @@
+{
+  "auth": {
+    "connectToServer": "Connect to your server",
+    "serverUrl": "Server address",
+    "serverUrlPlaceholder": "demo.example.com",
+    "checkServer": "Check server",
+    "checking": "Checking…",
+    "connected": "Connected, server {{version}}",
+    "errors": {
+      "invalidUrl": "Enter a valid server address, for example demo.example.com",
+      "unreachable": "Server unreachable. Check the address and your connection.",
+      "notCashHabibi": "That server does not look like Cash-habibi.",
+      "serverError": "The server answered with an error. Try again later.",
+      "wrongCredentials": "Wrong email or password.",
+      "wrongCode": "That code is not right. Try again.",
+      "tooManyAttempts": "Too many attempts. Wait a moment and try again."
+    },
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "signOut": "Sign out",
+    "twoFactor": {
+      "title": "Two-factor authentication",
+      "code": "Authenticator or recovery code",
+      "submit": "Verify",
+      "recoveryHint": "You can also use one of your recovery codes."
+    }
+  },
+  "accounts": {
+    "title": "Accounts",
+    "total": "Total",
+    "totalUnavailable": "Total unavailable",
+    "empty": "No accounts yet.",
+    "noBalance": "No balance yet",
+    "missingRates": "Missing exchange rate for {{list}}"
+  },
+  "transactions": {
+    "title": "Transactions",
+    "searchPlaceholder": "Search transactions",
+    "empty": "No transactions found.",
+    "untitled": "Transaction",
+    "direction": {
+      "income": "Income",
+      "expense": "Expense",
+      "transfer": "Transfer"
+    },
+    "status": {
+      "pending": "Pending",
+      "cleared": "Cleared",
+      "reconciled": "Reconciled"
+    },
+    "detail": {
+      "date": "Date",
+      "account": "Account",
+      "payee": "Payee",
+      "category": "Category",
+      "status": "Status",
+      "notes": "Notes",
+      "splits": "Splits",
+      "attachments": "Attachments",
+      "none": "None"
+    },
+    "a11y": {
+      "row": "{{direction}} {{amount}} {{currency}}, {{account}}"
+    }
+  },
+  "filters": {
+    "all": "All",
+    "thisMonth": "This month",
+    "last30Days": "Last 30 days"
+  },
+  "add": {
+    "title": "Add",
+    "expense": "Expense",
+    "income": "Income",
+    "transfer": "Transfer",
+    "account": "Account",
+    "toAccount": "To account",
+    "toAmount": "Amount received",
+    "category": "Category",
+    "noCategory": "No category",
+    "date": "Date",
+    "note": "Note (optional)",
+    "notePlaceholder": "Add a note",
+    "save": "Save",
+    "offline": "Adding needs a connection. Try again when you are back online.",
+    "failed": "Could not save. The server said: {{message}}"
+  },
+  "validation": {
+    "amountRequired": "Enter an amount.",
+    "amountInvalid": "That amount is not valid for this currency.",
+    "accountRequired": "Pick an account.",
+    "toAccountRequired": "Pick the destination account.",
+    "sameAccount": "Source and destination must differ.",
+    "toAmountRequired": "Enter the amount received.",
+    "dateInvalid": "Enter the date as YYYY-MM-DD."
+  },
+  "reports": {
+    "title": "Reports",
+    "summary": "This month",
+    "income": "Income",
+    "expense": "Expense",
+    "net": "Net",
+    "savingsRate": "Savings rate",
+    "topCategories": "Top categories"
+  },
+  "budgets": {
+    "title": "Budgets",
+    "used": "{{percent}}% used",
+    "incomplete": "Some budgets are missing exchange rates.",
+    "noBudgets": "No budgets for this month."
+  },
+  "offline": {
+    "banner": "You are offline. Showing saved data.",
+    "lastUpdated": "Updated {{time}}"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "restartToApply": "Restart the app to apply the new layout direction.",
+    "server": "Server",
+    "sessions": "Signed-in devices",
+    "thisDevice": "This device",
+    "revoke": "Revoke",
+    "revokeFailed": "Could not revoke. Try again.",
+    "lastUsed": "Last used {{time}}",
+    "about": "About"
+  },
+  "about": {
+    "title": "About",
+    "version": "Version {{version}}",
+    "licence": "Licence",
+    "licenceBody": "Free software under the GNU AGPL v3.",
+    "releases": "Releases and downloads",
+    "signing": "Signing and APK verification"
+  },
+  "server": {
+    "insecureWarning": "Plain HTTP is allowed on your local network only. Anyone on that network can read the traffic.",
+    "localToggle": "Allow HTTP on local networks",
+    "incompatible": "This server runs API version {{apiVersion}}, which this app cannot use. Update the server or the app.",
+    "saved": "Saved servers",
+    "errors": {
+      "publicHttp": "Plain HTTP is only allowed on your local network. Use https:// for a public server.",
+      "localHttpOff": "This is a local-network address over plain HTTP. Turn on \"Allow HTTP on local networks\" to use it."
+    }
+  },
+  "a11y": {
+    "amount": "Amount {{value}} {{currency}}",
+    "switchLanguage": "Switch language"
+  }
+}

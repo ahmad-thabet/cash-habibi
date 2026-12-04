@@ -14,6 +14,10 @@ import {
   sha256Hex,
   type UserRow,
 } from '../services/auth.js';
+import {
+  findNativeSessionUser,
+  verifyNativeAccessToken,
+} from '../services/nativeAuth.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -21,6 +25,8 @@ declare module 'fastify' {
     sessionToken?: string;
     /** Set when the request was authenticated with a personal access token (#111). */
     tokenAuth?: { id: string; scope: TokenScope };
+    /** Set when the request was authenticated with a native (mobile) access token (#434). */
+    nativeSessionId?: string;
   }
 }
 
@@ -84,7 +90,20 @@ export const sessionPlugin = fp<{ database: Database; config: Config }>(
         req.tokenAuth = { id: found.tokenId, scope: found.scope };
         return; // no cookie, so there is no ambient credential for CSRF to protect
       }
-      if (!SAFE.has(req.method)) {
+      // #434: a non-PAT bearer token is a native (mobile) access token.
+      if (!token && bearer) {
+        const claims = verifyNativeAccessToken(config.ENCRYPTION_KEY, bearer);
+        const user = claims && (await findNativeSessionUser(database.db, claims.sessionId));
+        if (!claims || !user)
+          throw new HttpError(401, 'The access token is invalid, expired or revoked');
+        req.user = user;
+        req.nativeSessionId = claims.sessionId;
+        return; // no cookie, so there is no ambient credential for CSRF to protect
+      }
+      // Native auth endpoints authenticate with a refresh token in the body, never a cookie,
+      // so CSRF does not apply to them (there is no ambient credential to ride on).
+      const nativeAuthPath = /^\/api\/v1\/auth\/native\//.test(req.url.split('?')[0] ?? '');
+      if (!SAFE.has(req.method) && !nativeAuthPath) {
         const secret = csrfSecret(req);
         const header = req.headers['x-csrf-token'];
         if (!secret || typeof header !== 'string' || !safeEqual(header, csrfFor(secret))) {

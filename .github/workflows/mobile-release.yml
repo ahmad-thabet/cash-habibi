@@ -1,0 +1,220 @@
+name: Mobile Release
+
+# Triggers when the mobile version changes on main. The version in apps/mobile/package.json is
+# the source of truth: when tag mobile-v<version> does not exist, the Android and iOS artifacts
+# are built and the tag and GitHub Release are created in one step, because tags pushed with the
+# default GITHUB_TOKEN do not start other workflows. workflow_dispatch builds the same artifacts
+# as a dry run without tagging or releasing. Pushes to release/mobile-* branches also build both
+# artifacts (never a release) so the pipeline is proven before the milestone merges.
+on:
+  push:
+    branches: [main, 'release/mobile-*']
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/mobile-release.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mobile-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CI: 'true'
+
+jobs:
+  guard:
+    name: 'Guard: version, tag, changelog'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      should_build: ${{ steps.v.outputs.should_build }}
+      should_release: ${{ steps.v.outputs.should_release }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./apps/mobile/package.json').version")
+          tag="mobile-v${version}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          if ! grep -qE "^## ${tag}([^0-9]|$)" apps/mobile/CHANGELOG.md; then
+            echo "apps/mobile/CHANGELOG.md has no section for ${tag}" >&2
+            exit 1
+          fi
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "Dry run: building artifacts without releasing."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          elif [ "$REF" != "refs/heads/main" ]; then
+            echo "Milestone-branch build: artifacts only, no release."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          elif gh api "repos/${{ github.repository }}/git/ref/tags/${tag}" --silent 2>/dev/null; then
+            echo "Tag ${tag} already exists; nothing to build or release."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  android:
+    name: 'Android APK'
+    needs: guard
+    if: needs.guard.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      # No setup-android step: ubuntu-latest ships a full Android SDK with licences accepted.
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/package.json', 'pnpm-lock.yaml') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      # Workspace packages ship only dist/ (see package.json exports); Metro cannot bundle without it.
+      - run: pnpm --filter @cash-habibi/core build
+      - run: pnpm --filter @cash-habibi/api-client build
+      # Secrets cannot appear in `if:` conditions, so probe once and reuse the output.
+      - id: signing
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Generate the android/ project
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform android --no-install
+      - name: Decode the release keystore
+        if: steps.signing.outputs.enabled == 'true'
+        working-directory: apps/mobile
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p .keystore
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > .keystore/release.p12
+          echo "ANDROID_KEYSTORE_FILE=$PWD/.keystore/release.p12" >> "$GITHUB_ENV"
+      - name: Apply release signing
+        if: steps.signing.outputs.enabled == 'true'
+        working-directory: apps/mobile
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: node scripts/apply-release-signing.mjs
+      - name: Build APK
+        working-directory: apps/mobile/android
+        env:
+          SIGNED: ${{ steps.signing.outputs.enabled }}
+        run: |
+          set -euo pipefail
+          if [ "$SIGNED" = "true" ]; then
+            ./gradlew assembleRelease --no-daemon
+          else
+            echo "No signing secrets configured; building a debug-signed APK (test builds only, see docs/mobile/SIGNING.md)."
+            ./gradlew assembleDebug --no-daemon
+          fi
+      - name: Collect artifacts and checksums
+        working-directory: apps/mobile
+        env:
+          VERSION: ${{ needs.guard.outputs.version }}
+          SIGNED: ${{ steps.signing.outputs.enabled }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist-release
+          if [ "$SIGNED" = "true" ]; then
+            apk=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          else
+            apk=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          fi
+          cp "$apk" "dist-release/cash-habibi-${VERSION}.apk"
+          (cd dist-release && sha256sum "cash-habibi-${VERSION}.apk" > SHA256SUMS-android.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-android-${{ needs.guard.outputs.version }}
+          path: apps/mobile/dist-release
+          retention-days: 30
+
+  ios:
+    name: 'iOS unsigned IPA'
+    needs: guard
+    if: needs.guard.outputs.should_build == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Workspace packages ship only dist/ (see package.json exports); Metro cannot bundle without it.
+      - run: pnpm --filter @cash-habibi/core build
+      - run: pnpm --filter @cash-habibi/api-client build
+      - name: Build the unsigned IPA
+        run: bash apps/mobile/scripts/build-ios-unsigned.sh
+      - name: Checksums
+        working-directory: apps/mobile
+        env:
+          VERSION: ${{ needs.guard.outputs.version }}
+        run: (cd dist-release && shasum -a 256 "cash-habibi-${VERSION}-unsigned.ipa" > SHA256SUMS-ios.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-ios-${{ needs.guard.outputs.version }}
+          path: apps/mobile/dist-release
+          retention-days: 30
+
+  publish:
+    name: 'Tag + GitHub Release'
+    needs: [guard, android, ios]
+    if: needs.guard.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: mobile-*-${{ needs.guard.outputs.version }}
+          path: dist
+          merge-multiple: true
+      - name: Create the tag and release in one step
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.guard.outputs.version }}
+          TAG: ${{ needs.guard.outputs.tag }}
+        run: |
+          set -euo pipefail
+          awk "/^## ${TAG}([^0-9]|\$)/{f=1;next} /^## /{f=0} f" apps/mobile/CHANGELOG.md | sed '/^\s*$/d' > /tmp/notes.md
+          prerelease=""
+          case "$VERSION" in 0.*) prerelease="--prerelease" ;; esac
+          cat dist/SHA256SUMS-android.txt dist/SHA256SUMS-ios.txt > dist/SHA256SUMS.txt
+          ls -la dist
+          # gh release create makes the tag and the release in one call.
+          gh release create "$TAG" --title "$TAG" --notes-file /tmp/notes.md $prerelease --latest=false \
+            dist/cash-habibi-"${VERSION}".apk dist/cash-habibi-"${VERSION}"-unsigned.ipa dist/SHA256SUMS.txt
