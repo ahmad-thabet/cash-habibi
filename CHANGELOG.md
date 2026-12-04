@@ -3,6 +3,10 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.21.1
+
+- Fixed release automation so mobile-milestone merges no longer tag a web release (#478).
+
 ## v1.20.0
 - Recurring payment detection now flags a recent price rise ("went up from X to Y") when the latest charge is at least 5% above the usual amount, so a subscription quietly getting more expensive is visible before you schedule it (#396).
 - Loan terms now make the interest convention an explicit setting: monthly (rate / 12, the default, matching most bank quotes) or daily (simple interest on the actual calendar days between payments). Schedules, what-ifs, rate-change plans and the debt payoff planner all follow the setting (#397).

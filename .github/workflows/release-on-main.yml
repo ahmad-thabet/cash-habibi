@@ -35,6 +35,14 @@ jobs:
           rest=${base#*.}
           minor=${rest%%.*}
           patch=${rest#*.}
+          # A mobile milestone lands as a merge of a release/mobile-* branch; its server-side
+          # commits still ship as mobile-vX.Y.Z via mobile-release.yml, never a web tag (#478).
+          head_subject=$(git log -1 --pretty=%s)
+          if printf '%s' "$head_subject" | grep -q 'release/mobile-'; then
+            echo "Mobile milestone merge ($head_subject); mobile releases ship as mobile-vX.Y.Z. No web tag."
+            echo "tag=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           subjects=$(git log "${last}..HEAD" --pretty=%s)
           # Mobile-scoped commits ship as mobile-vX.Y.Z via mobile-release.yml. A merge with only
           # mobile commits (the mobile milestone release) never gets a web tag.
