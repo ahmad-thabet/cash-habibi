@@ -60,3 +60,26 @@ export function effectiveRate(
   const s = scaled.toString().padStart(11, '0');
   return `${s.slice(0, -10)}.${s.slice(-10)}`;
 }
+
+/**
+ * Converts a minor-unit amount with an FX rate decimal (as GET /fx/rate returns it): the result is
+ * amount x rate in the target currency's minor units, rounded half away from zero. Returns null
+ * when the rate is not a positive decimal.
+ */
+export function convertWithRate(
+  minor: string,
+  fromDigits: number,
+  toDigits: number,
+  rate: string,
+): string | null {
+  const m = /^(-?)(\d+)$/.exec(minor.trim());
+  const r = /^(\d+)(?:\.(\d+))?$/.exec(rate.trim());
+  if (!m || !r) return null;
+  const SCALE = 10n ** 10n;
+  const rateScaled = BigInt(r[1]!) * SCALE + BigInt(((r[2] ?? '') + '0000000000').slice(0, 10));
+  if (rateScaled === 0n) return null;
+  const num = BigInt(m[2]!) * rateScaled * 10n ** BigInt(toDigits);
+  const den = 10n ** BigInt(fromDigits) * SCALE;
+  const rounded = (2n * num + den) / (2n * den);
+  return (m[1] === '-' ? '-' : '') + rounded.toString();
+}

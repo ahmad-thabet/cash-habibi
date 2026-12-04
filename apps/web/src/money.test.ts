@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { effectiveRate, formatMinor, parseMajor } from './money';
+import { convertWithRate, effectiveRate, formatMinor, parseMajor } from './money';
 
 describe('money helpers', () => {
   it('formats minor units without floats', () => {
@@ -24,5 +24,21 @@ describe('money helpers', () => {
     expect(effectiveRate('3', 0, '1', 0)).toBe('0.3333333333');
     // same digits: plain ratio
     expect(effectiveRate('700', 2, '100', 2)).toBe('0.1428571429');
+  });
+});
+
+describe('convertWithRate', () => {
+  it('converts minor units with a decimal rate, rounding half away from zero', () => {
+    expect(convertWithRate('10000', 2, 2, '3.65')).toBe('36500');
+    expect(convertWithRate('-10000', 2, 3, '3.6')).toBe('-360000');
+    expect(convertWithRate('1', 0, 2, '0.005')).toBe('1');
+    expect(convertWithRate('1234567', 3, 2, '0.2716')).toBe('33531');
+  });
+
+  it('rejects a missing, zero or malformed rate', () => {
+    expect(convertWithRate('100', 2, 2, '')).toBeNull();
+    expect(convertWithRate('100', 2, 2, '0')).toBeNull();
+    expect(convertWithRate('100', 2, 2, 'abc')).toBeNull();
+    expect(convertWithRate('100', 2, 2, '-1.5')).toBeNull();
   });
 });

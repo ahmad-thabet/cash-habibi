@@ -4,6 +4,7 @@ import type { Db } from '../db/client.js';
 import {
   accounts,
   categories,
+  currencies,
   payees,
   tags,
   transactionSplits,
@@ -26,6 +27,8 @@ export interface TxInput {
   accountId: string;
   amount: bigint;
   postedDate: string;
+  foreignAmount?: bigint | null | undefined;
+  foreignCurrency?: string | null | undefined;
   kind?: 'standard' | 'adjustment' | undefined;
   status?: 'pending' | 'cleared' | 'reconciled' | undefined;
   payeeId?: string | null | undefined;
@@ -185,11 +188,37 @@ async function writeChildren(
   }
 }
 
+/** A foreign amount rides alongside the account-currency amount: both or neither, a known
+ * currency that differs from the account's, and the same sign as the amount. */
+async function validateForeign(
+  db: Conn,
+  accountCurrency: string,
+  amount: bigint,
+  foreignAmount?: bigint | null,
+  foreignCurrency?: string | null,
+): Promise<{ foreignAmount: bigint | null; foreignCurrency: string | null }> {
+  if (foreignAmount == null && foreignCurrency == null)
+    return { foreignAmount: null, foreignCurrency: null };
+  if (foreignAmount == null || foreignCurrency == null)
+    throw new HttpError(422, 'Foreign amount and foreign currency must be set together');
+  if (foreignCurrency === accountCurrency)
+    throw new HttpError(422, 'Foreign currency must differ from the account currency');
+  if (foreignAmount === 0n || foreignAmount < 0n !== amount < 0n)
+    throw new HttpError(422, 'Foreign amount must have the same sign as the amount');
+  const [c] = await db
+    .select({ code: currencies.code })
+    .from(currencies)
+    .where(eq(currencies.code, foreignCurrency));
+  if (!c) throw new HttpError(422, 'Unknown foreign currency');
+  return { foreignAmount, foreignCurrency };
+}
+
 export async function createTransaction(db: Db, userId: string, i: TxInput): Promise<TxRow> {
   if (i.amount === 0n) throw new HttpError(422, 'Amount cannot be zero');
   return db.transaction(async (tx) => {
     const acc = await checkAccount(tx, userId, i.accountId, i.postedDate);
     await validateRefs(tx, userId, i);
+    const foreign = await validateForeign(tx, acc.currency, i.amount, i.foreignAmount, i.foreignCurrency);
     const [row] = await tx
       .insert(transactions)
       .values({
@@ -199,6 +228,8 @@ export async function createTransaction(db: Db, userId: string, i: TxInput): Pro
         currency: acc.currency,
         amount: i.amount,
         postedDate: i.postedDate,
+        foreignAmount: foreign.foreignAmount,
+        foreignCurrency: foreign.foreignCurrency,
         kind: i.kind ?? 'standard',
         status: i.status ?? 'cleared',
         payeeId: i.payeeId ?? null,
@@ -238,6 +269,8 @@ export async function patchTransaction(
     if (cur.deletedAt) throw new HttpError(409, 'Transaction is deleted');
     if (cur.kind === 'investment')
       throw new HttpError(409, 'Investment cash legs are managed through /investment-events');
+    if (cur.kind === 'transfer' && (p.foreignAmount !== undefined || p.foreignCurrency !== undefined))
+      throw new HttpError(422, 'Transfer legs take their conversion from the transfer, not foreign fields');
     if (p.accountId && p.accountId !== cur.accountId)
       throw new HttpError(422, 'Account cannot be changed; delete and recreate instead');
     if (cur.transferId) {
@@ -275,6 +308,8 @@ export async function patchTransaction(
       postedDate: p.postedDate ?? cur.postedDate,
       payeeId: p.payeeId === undefined ? cur.payeeId : p.payeeId,
       categoryId: p.categoryId === undefined ? cur.categoryId : p.categoryId,
+      foreignAmount: p.foreignAmount === undefined ? cur.foreignAmount : p.foreignAmount,
+      foreignCurrency: p.foreignCurrency === undefined ? cur.foreignCurrency : p.foreignCurrency,
       splits:
         p.splits ??
         existingSplits.map((s) => ({ categoryId: s.categoryId, amount: s.amount, note: s.note })),
@@ -285,6 +320,7 @@ export async function patchTransaction(
     if (p.categoryId && p.splits === undefined && existingSplits.length) next.splits = [];
     await checkAccount(tx, userId, cur.accountId, next.postedDate);
     await validateRefs(tx, userId, { ...next, tagIds: p.tagIds });
+    const foreign = await validateForeign(tx, cur.currency, next.amount, next.foreignAmount, next.foreignCurrency);
     await tx
       .update(transactions)
       .set({
@@ -292,6 +328,8 @@ export async function patchTransaction(
         postedDate: next.postedDate,
         payeeId: next.payeeId,
         categoryId: next.categoryId,
+        foreignAmount: foreign.foreignAmount,
+        foreignCurrency: foreign.foreignCurrency,
         ...(p.status !== undefined ? { status: p.status } : {}),
         ...(p.description !== undefined ? { description: p.description } : {}),
         ...(p.notes !== undefined ? { notes: p.notes } : {}),
