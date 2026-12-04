@@ -45,7 +45,7 @@ export function RangeControls() {
   const codes = options.some((c) => c.code === cur) ? options : [...options, { code: cur } as (typeof options)[number]];
   return (
     <>
-      <label className="min-w-0 flex-1 text-sm sm:flex-none">
+      <label className="min-w-0 flex-1 basis-36 text-sm sm:basis-auto sm:flex-none">
         {t('reportRange')}
         <select
           aria-label={t('reportRange')}
@@ -68,7 +68,7 @@ export function RangeControls() {
       </label>
       {(preset === null || editing) && (
         <>
-          <label className="min-w-0 flex-1 text-sm sm:flex-none">
+          <label className="min-w-0 flex-1 basis-36 text-sm sm:basis-auto sm:flex-none">
             {t('from')}
             <input
               type="date"
@@ -77,7 +77,7 @@ export function RangeControls() {
               className={denseInputClass}
             />
           </label>
-          <label className="min-w-0 flex-1 text-sm sm:flex-none">
+          <label className="min-w-0 flex-1 basis-36 text-sm sm:basis-auto sm:flex-none">
             {t('to')}
             <input
               type="date"
@@ -88,7 +88,7 @@ export function RangeControls() {
           </label>
         </>
       )}
-      <label className="min-w-0 flex-1 text-sm sm:flex-none">
+      <label className="min-w-0 flex-1 basis-36 text-sm sm:basis-auto sm:flex-none">
         {t('currency')}
         <select
           aria-label={t('currency')}
