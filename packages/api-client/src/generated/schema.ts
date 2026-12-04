@@ -4806,6 +4806,8 @@ export interface paths {
                         accountId: string;
                         amount: string;
                         postedDate: string;
+                        foreignAmount?: string | null;
+                        foreignCurrency?: string | null;
                         /**
                          * @default standard
                          * @enum {string}
@@ -4969,6 +4971,8 @@ export interface paths {
                     "application/json": {
                         amount?: string;
                         postedDate?: string;
+                        foreignAmount?: string | null;
+                        foreignCurrency?: string | null;
                         /** @enum {string} */
                         status?: "pending" | "cleared" | "reconciled";
                         /** Format: uuid */
