@@ -3,6 +3,11 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.22.0
+
+- Reports on a phone: the range, date and currency controls now wrap two per row on small screens instead of squeezing into one truncated line, and every reports tab is covered by a mobile fit check (#487).
+- Transactions can be recorded in a different currency than the account: the add form takes a foreign amount, prefills the exchange rate for the transaction day from the rate table, and lets you edit it in place; the converted account amount posts with the original foreign amount and currency stored (#488, #489).
+
 ## v1.21.1
 
 - Fixed release automation so mobile-milestone merges no longer tag a web release (#478).
