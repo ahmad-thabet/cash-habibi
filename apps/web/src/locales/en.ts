@@ -169,7 +169,6 @@ const en = {
   chooseAccount: 'Choose an account',
   amountInvalid: 'Amount must be a non-zero number with at most {{digits}} decimals',
   foreignCurrency: 'Foreign currency (optional)',
-  foreignCurrencyNone: 'Same as the account currency',
   foreignAmount: 'Amount in the foreign currency',
   fxRateForDay: 'Exchange rate for this day ({{from}} to {{to}})',
   fxRateMissingDay: 'No stored rate for this day; enter it yourself.',

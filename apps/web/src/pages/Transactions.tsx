@@ -592,7 +592,7 @@ export function TransactionsPage() {
                         value={foreign.currency}
                         onChange={(e) => setForeign({ ...emptyForeign, currency: e.target.value })}
                       >
-                        <option value="">{t('foreignCurrencyNone')}</option>
+                        <option value="">{t('none')}</option>
                         {(pickerCurrencies.data ?? [])
                           .filter((c) => c.code !== addAcc?.currency)
                           .map((c) => (

@@ -166,7 +166,6 @@ const ar = {
   chooseAccount: 'اختر حسابًا',
   amountInvalid: 'يجب أن يكون المبلغ رقمًا غير صفري بحد أقصى {{digits}} خانات عشرية',
   foreignCurrency: 'عملة أجنبية (اختياري)',
-  foreignCurrencyNone: 'نفس عملة الحساب',
   foreignAmount: 'المبلغ بالعملة الأجنبية',
   fxRateForDay: 'سعر الصرف لهذا اليوم ({{from}} إلى {{to}})',
   fxRateMissingDay: 'لا يوجد سعر محفوظ لهذا اليوم؛ أدخله بنفسك.',
