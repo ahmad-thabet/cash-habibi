@@ -67,7 +67,7 @@ jobs:
             echo "# Nightly $(date -u +%F)"
             node scripts/ci-summary.mjs
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: nightly-results
