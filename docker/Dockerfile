@@ -32,7 +32,7 @@ COPY --from=build /repo/apps/web/dist ./apps/web/dist
 COPY --from=build /repo/CHANGELOG.md ./CHANGELOG.md
 ENV WEB_DIST=/app/apps/web/dist
 # pg_dump for in-app backups (ADR 0021); matches the postgres:16 database image.
-RUN apk add --no-cache postgresql16-client
+RUN apk add --no-cache postgresql18-client
 RUN addgroup -S ledger && adduser -S ledger -G ledger && mkdir -p /data/attachments /data/backups && chown ledger:ledger /data/attachments /data/backups
 USER ledger
 WORKDIR /app/apps/api
