@@ -159,7 +159,7 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             .turbo
@@ -169,7 +169,7 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: pw
         with:
           path: ~/.cache/ms-playwright
@@ -262,7 +262,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: pw
         with:
           path: ~/.cache/ms-playwright
