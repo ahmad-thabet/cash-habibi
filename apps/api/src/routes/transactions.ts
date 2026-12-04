@@ -120,6 +120,8 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database; config:
           accountId: uuidStr,
           amount: minorStr,
           postedDate: dateStr,
+          foreignAmount: minorStr.nullable().optional(),
+          foreignCurrency: z.string().length(3).nullable().optional(),
           kind: z.enum(['standard', 'adjustment']).default('standard'),
           status: status.default('cleared'),
           payeeId: uuidStr.nullable().optional(),
@@ -171,6 +173,7 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database; config:
         payeeId: rulePatch?.payeeId ?? b.payeeId,
         tagIds: rulePatch?.tagIds ?? b.tagIds,
         amount: BigInt(b.amount),
+        foreignAmount: b.foreignAmount == null ? b.foreignAmount : BigInt(b.foreignAmount),
         splits: rulePatch?.splits ?? toSplits(b.splits),
       });
       const matched = await autoMatchTransaction(db, me.id, row);
@@ -214,6 +217,8 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database; config:
           .object({
             amount: minorStr,
             postedDate: dateStr,
+            foreignAmount: minorStr.nullable(),
+            foreignCurrency: z.string().length(3).nullable(),
             status,
             payeeId: uuidStr.nullable(),
             categoryId: uuidStr.nullable(),
@@ -229,10 +234,13 @@ export const transactionRoutes: FastifyPluginAsync<{ database: Database; config:
     },
     async (req) => {
       const b = req.body;
-      const { amount, splits, ...rest } = b;
+      const { amount, splits, foreignAmount, ...rest } = b;
       const row = await patchTransaction(db, requireUser(req).id, req.params.id, {
         ...rest,
         ...(amount !== undefined ? { amount: BigInt(amount) } : {}),
+        ...(foreignAmount !== undefined
+          ? { foreignAmount: foreignAmount === null ? null : BigInt(foreignAmount) }
+          : {}),
         ...(splits ? { splits: toSplits(splits)! } : {}),
       });
       return (await txDto(db, [row]))[0]!;
