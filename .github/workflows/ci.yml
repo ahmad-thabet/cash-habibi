@@ -54,7 +54,7 @@ jobs:
       - run: pnpm --filter @cash-habibi/web test:ci
       - if: always()
         run: node scripts/ci-summary.mjs >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-tier1
@@ -128,7 +128,7 @@ jobs:
           fi
       - if: always()
         run: node scripts/ci-summary.mjs >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-api
@@ -182,7 +182,7 @@ jobs:
       - run: pnpm --filter @cash-habibi/e2e exec playwright test --grep-invert @quarantine tests/00-happy-path.spec.ts tests/68-same-origin.spec.ts tests/70-axe.spec.ts
       - if: always()
         run: node scripts/ci-summary.mjs >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-smoke
@@ -227,7 +227,7 @@ jobs:
       # The smoke set: sign-in, accounts, transactions, import and the signed-out pages. Each worker has its own
       # server and database, so the set can be sharded.
       - run: pnpm --filter @cash-habibi/e2e exec playwright test --grep @smoke --grep-invert @quarantine --shard ${{ matrix.shard }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-journeys-${{ strategy.job-index }}
@@ -275,7 +275,7 @@ jobs:
       - run: pnpm --filter @cash-habibi/e2e exec playwright test --grep-invert @quarantine
       - if: always()
         run: node scripts/ci-summary.mjs >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-e2e
