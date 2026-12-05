@@ -45,7 +45,7 @@ describe('encryption at rest', () => {
     expect(p.mapping.dateColumn).toBe('SecretColumnName');
     const ch = await send('POST', `${API}/notification-channels`, {
       type: 'webhook',
-      config: { url: 'https://hooks.example.test/abc-very-private', secret: 'topsecret' },
+      config: { url: 'https://192.0.2.10/abc-very-private', secret: 'topsecret' },
     });
     expect(ch).toMatchObject({ type: 'webhook', hasSecret: true });
     expect(JSON.stringify(ch)).not.toContain('topsecret');
@@ -54,7 +54,7 @@ describe('encryption at rest', () => {
     );
     for (const row of raw.rows) {
       expect(row.m).not.toContain('SecretColumnName');
-      expect(row.m).not.toContain('hooks.example.test');
+      expect(row.m).not.toContain('192.0.2.10');
       expect(row.m).not.toContain('topsecret');
     }
     // and it still reads back through the app

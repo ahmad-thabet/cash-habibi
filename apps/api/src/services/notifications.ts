@@ -1,4 +1,4 @@
-import { emitWebhook } from './webhooks.js';
+import { assertSafeUrl, emitWebhook } from './webhooks.js';
 import { and, asc, eq, inArray, lte, gte } from 'drizzle-orm';
 import { createTransport } from 'nodemailer';
 import { addDays } from '@cash-habibi/core';
@@ -38,6 +38,7 @@ export const senders: {
         ...(c.secret ? { authorization: `Bearer ${c.secret}` } : {}),
       },
       body: JSON.stringify(m),
+      redirect: 'manual',
       signal: AbortSignal.timeout(10_000),
     });
     if (!r.ok) throw new Error(`Webhook answered ${r.status}`);
@@ -47,6 +48,7 @@ export const senders: {
       method: 'POST',
       headers: { title: m.title, ...(c.token ? { authorization: `Bearer ${c.token}` } : {}) },
       body: m.body,
+      redirect: 'manual',
       signal: AbortSignal.timeout(10_000),
     });
     if (!r.ok) throw new Error(`ntfy answered ${r.status}`);
@@ -70,6 +72,18 @@ export const channelConfigSchemas = {
 export function assertConfig(type: ChannelType, config: Record<string, unknown>): void {
   if (!channelConfigSchemas[type](config))
     throw new HttpError(422, `Invalid ${type} channel settings`);
+}
+
+/**
+ * The URL a channel points at gets the same guard as outgoing webhooks (#112): no credentials,
+ * never link-local or cloud-metadata addresses, and private ranges only when the owner allows them.
+ */
+export async function assertChannelUrl(
+  type: ChannelType,
+  config: Record<string, unknown>,
+): Promise<void> {
+  if (type === 'webhook') await assertSafeUrl(String(config.url));
+  if (type === 'ntfy') await assertSafeUrl(String(config.server));
 }
 
 export type ChannelRow = typeof notificationChannels.$inferSelect;
@@ -128,69 +142,72 @@ export async function runReminders(db: Db, now: Date = clock.now()): Promise<{ s
     // #401: one failing user never blocks the rest, and the outcome lands in job_state
     // for the settings page; a fresh failure pings that user's channels once.
     try {
-    const [u] = await db
-      .select({ timezone: users.timezone, notificationAmounts: users.notificationAmounts })
-      .from(users)
-      .where(eq(users.id, userId));
-    if (!u) continue;
-    const today = todayIn(u.timezone, now);
-    const rows = await db
-      .select({ o: paymentOccurrences, p: scheduledPayments })
-      .from(paymentOccurrences)
-      .innerJoin(scheduledPayments, eq(scheduledPayments.id, paymentOccurrences.scheduledPaymentId))
-      .where(
-        and(
-          eq(paymentOccurrences.userId, userId),
-          eq(paymentOccurrences.status, 'pending'),
-          eq(scheduledPayments.isActive, true),
-          gte(paymentOccurrences.dueDate, today),
-          lte(paymentOccurrences.dueDate, addDays(today, 60)),
-        ),
-      );
-    for (const { o, p } of rows) {
-      const kind =
-        o.dueDate === today
-          ? 'due'
-          : p.remindDaysBefore > 0 && today >= addDays(o.dueDate, -p.remindDaysBefore)
-            ? 'before'
-            : null;
-      if (!kind) continue;
-      const done = await db
-        .select()
-        .from(reminderLog)
-        .where(and(eq(reminderLog.occurrenceId, o.id), inArray(reminderLog.kind, [kind])));
-      if (done.length) continue;
-      const amount = o.expectedAmount.toString();
-      // #390: the user can keep amounts out of notification text; the webhook payload keeps them.
-      const msg = {
-        title: kind === 'due' ? `Due today: ${p.name}` : `Upcoming: ${p.name}`,
-        body: u.notificationAmounts
-          ? `${p.name} (${amount} minor units of ${o.currency}) is due ${o.dueDate}.`
-          : `${p.name} is due ${o.dueDate}.`,
-      };
-      let ok = false;
-      if (kind === 'due')
-        emitWebhook(db, userId, 'scheduled.due', {
-          occurrenceId: o.id,
-          name: p.name,
-          dueDate: o.dueDate,
-          amount: amount,
-          currency: o.currency,
-        });
-      for (const c of chans) {
-        try {
-          await sendTo(c, msg);
-          ok = true;
-        } catch {
-          /* try the next channel; retried next run if none worked */
+      const [u] = await db
+        .select({ timezone: users.timezone, notificationAmounts: users.notificationAmounts })
+        .from(users)
+        .where(eq(users.id, userId));
+      if (!u) continue;
+      const today = todayIn(u.timezone, now);
+      const rows = await db
+        .select({ o: paymentOccurrences, p: scheduledPayments })
+        .from(paymentOccurrences)
+        .innerJoin(
+          scheduledPayments,
+          eq(scheduledPayments.id, paymentOccurrences.scheduledPaymentId),
+        )
+        .where(
+          and(
+            eq(paymentOccurrences.userId, userId),
+            eq(paymentOccurrences.status, 'pending'),
+            eq(scheduledPayments.isActive, true),
+            gte(paymentOccurrences.dueDate, today),
+            lte(paymentOccurrences.dueDate, addDays(today, 60)),
+          ),
+        );
+      for (const { o, p } of rows) {
+        const kind =
+          o.dueDate === today
+            ? 'due'
+            : p.remindDaysBefore > 0 && today >= addDays(o.dueDate, -p.remindDaysBefore)
+              ? 'before'
+              : null;
+        if (!kind) continue;
+        const done = await db
+          .select()
+          .from(reminderLog)
+          .where(and(eq(reminderLog.occurrenceId, o.id), inArray(reminderLog.kind, [kind])));
+        if (done.length) continue;
+        const amount = o.expectedAmount.toString();
+        // #390: the user can keep amounts out of notification text; the webhook payload keeps them.
+        const msg = {
+          title: kind === 'due' ? `Due today: ${p.name}` : `Upcoming: ${p.name}`,
+          body: u.notificationAmounts
+            ? `${p.name} (${amount} minor units of ${o.currency}) is due ${o.dueDate}.`
+            : `${p.name} is due ${o.dueDate}.`,
+        };
+        let ok = false;
+        if (kind === 'due')
+          emitWebhook(db, userId, 'scheduled.due', {
+            occurrenceId: o.id,
+            name: p.name,
+            dueDate: o.dueDate,
+            amount: amount,
+            currency: o.currency,
+          });
+        for (const c of chans) {
+          try {
+            await sendTo(c, msg);
+            ok = true;
+          } catch {
+            /* try the next channel; retried next run if none worked */
+          }
+        }
+        if (ok) {
+          await db.insert(reminderLog).values({ occurrenceId: o.id, kind }).onConflictDoNothing();
+          sent++;
         }
       }
-      if (ok) {
-        await db.insert(reminderLog).values({ occurrenceId: o.id, kind }).onConflictDoNothing();
-        sent++;
-      }
-    }
-    await recordJobSuccess(db, 'reminders', userId, now);
+      await recordJobSuccess(db, 'reminders', userId, now);
     } catch (e) {
       const msg = (e as Error).message;
       if (await recordJobFailure(db, 'reminders', userId, now, msg)) {
