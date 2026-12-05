@@ -3,6 +3,10 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.22.2
+
+- Security: pin minimatch to the patched release, clearing the production dependency advisories (#494).
+
 ## v1.22.1
 
 - Security: notification channel URLs (webhook and ntfy) are now validated like outgoing webhooks - no credentials in the URL, link-local and cloud-metadata addresses blocked, private ranges blocked when enabled - and delivery no longer follows redirects (#493).
