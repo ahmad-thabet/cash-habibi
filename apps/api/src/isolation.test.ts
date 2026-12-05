@@ -250,7 +250,7 @@ beforeAll(async () => {
   F.channel = (
     await post('/notification-channels', {
       type: 'webhook',
-      config: { url: 'https://hooks.example.test/a-private' },
+      config: { url: 'https://192.0.2.10/a-private' },
     })
   ).id;
   F.token = (await post('/access-tokens', { name: 'A token', scope: 'write' })).id;

@@ -42,7 +42,7 @@ beforeAll(async () => {
   ).secret;
   await send('POST', `${API}/notification-channels`, {
     type: 'webhook',
-    config: { url: `https://hooks.example.test/${S.hook}`, secret: S.secret },
+    config: { url: `https://192.0.2.10/${S.hook}`, secret: S.secret },
   });
   await send('POST', `${API}/import-profiles`, {
     name: 'Enc profile',
