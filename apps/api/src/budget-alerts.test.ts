@@ -54,7 +54,7 @@ describe('budget alerts', () => {
     });
     await send('POST', `${API}/notification-channels`, {
       type: 'webhook',
-      config: { url: 'https://hooks.example.test/alerts' },
+      config: { url: 'https://192.0.2.10/alerts' },
     });
     const spend = (a: { id: string }, amount: string) =>
       send('POST', `${API}/transactions`, {

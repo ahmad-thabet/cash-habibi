@@ -9,6 +9,7 @@ import { notificationChannels } from '../db/schema.js';
 import { requireUser } from '../plugins/session.js';
 import { userCrypto } from '../services/crypto.js';
 import {
+  assertChannelUrl,
   assertConfig,
   channelConfig,
   channelDto,
@@ -54,6 +55,7 @@ export const notificationRoutes: FastifyPluginAsync<{ database: Database }> = as
     async (req, reply) => {
       const me = requireUser(req);
       assertConfig(req.body.type, req.body.config);
+      await assertChannelUrl(req.body.type, req.body.config);
       const [row] = await db
         .insert(notificationChannels)
         .values({
@@ -87,6 +89,7 @@ export const notificationRoutes: FastifyPluginAsync<{ database: Database }> = as
         ? { ...channelConfig(c), ...req.body.config }
         : channelConfig(c);
       assertConfig(c.type as 'webhook' | 'ntfy' | 'email', merged);
+      await assertChannelUrl(c.type as 'webhook' | 'ntfy' | 'email', merged);
       const [row] = await db
         .update(notificationChannels)
         .set({
