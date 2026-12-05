@@ -3,6 +3,10 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.22.1
+
+- Security: notification channel URLs (webhook and ntfy) are now validated like outgoing webhooks - no credentials in the URL, link-local and cloud-metadata addresses blocked, private ranges blocked when enabled - and delivery no longer follows redirects (#493).
+
 ## v1.22.0
 
 - Reports on a phone: the range, date and currency controls now wrap two per row on small screens instead of squeezing into one truncated line, and every reports tab is covered by a mobile fit check (#487).
