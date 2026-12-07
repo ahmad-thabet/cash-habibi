@@ -3,6 +3,10 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.23.0
+
+- README shows the CI badge again now that the repo is public, and the add-form Advanced-tab e2e check is back in the blocking suite: its midnight date-boundary flake was fixed in #405 and #406, and the quarantine is retired (#403, #416).
+
 ## v1.22.2
 
 - Security: pin minimatch to the patched release, clearing the production dependency advisories (#494).

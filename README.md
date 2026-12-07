@@ -4,7 +4,7 @@
 
 **Your money, your server.** A self-hosted, multi-currency personal finance tracker.
 
-<!-- CI badge hidden while the repo is private (GitHub serves an error image); restore when public. -->
+[![CI](https://github.com/ahmad-thabet/cash-habibi/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmad-thabet/cash-habibi/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ahmad-thabet/cash-habibi)](https://github.com/ahmad-thabet/cash-habibi/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
