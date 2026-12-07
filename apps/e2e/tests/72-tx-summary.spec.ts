@@ -19,7 +19,7 @@ test('add-transaction summary shows the amount and warns when the rate is missin
   await expect(summary.getByRole('alert')).toContainText('No exchange rate');
 });
 
-test('add form: the Advanced tab saves tags and notes (#280) @quarantine owner=ahmad expires=2027-03-01', async ({ page }) => {
+test('add form: the Advanced tab saves tags and notes (#280)', async ({ page }) => {
   await login(page);
   await addAccount(page, 'Tabs JOD', 'checking', 'JOD', '100', today(-1));
   const tag = (await apiWrite(page, 'POST', '/tags', { name: 'tabs-tag' })) as { id: string };
