@@ -155,7 +155,7 @@ jobs:
           fi
           cp "$apk" "dist-release/cash-habibi-${VERSION}.apk"
           (cd dist-release && sha256sum "cash-habibi-${VERSION}.apk" > SHA256SUMS-android.txt)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mobile-android-${{ needs.guard.outputs.version }}
           path: apps/mobile/dist-release
@@ -185,7 +185,7 @@ jobs:
         env:
           VERSION: ${{ needs.guard.outputs.version }}
         run: (cd dist-release && shasum -a 256 "cash-habibi-${VERSION}-unsigned.ipa" > SHA256SUMS-ios.txt)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mobile-ios-${{ needs.guard.outputs.version }}
           path: apps/mobile/dist-release
