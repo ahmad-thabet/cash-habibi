@@ -6,11 +6,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
+import { assertTestDbUrlAllowed } from '../../../scripts/e2e-db-guard.mjs';
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const adminUrl =
   process.env.E2E_DATABASE_URL ??
   process.env.TEST_DATABASE_URL ??
   'postgres://ledger:ledger@127.0.0.1:5432/postgres';
+// #499: throwaway databases default to disposable local Postgres; hosted dev needs an explicit opt-in.
+assertTestDbUrlAllowed(adminUrl);
 // #139: each Playwright worker starts its own server (own port, own database) with PORT set.
 const port = process.env.PORT ?? '3100';
 const name = `e2e_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;

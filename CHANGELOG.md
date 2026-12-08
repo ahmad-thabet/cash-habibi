@@ -3,6 +3,10 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.22.4
+
+- Local test runs now default to disposable local Postgres, and using the hosted dev database for them requires an explicit opt-in (`E2E_HOSTED_DB=1` plus an exact host scope check) - after leaked throwaway databases filled the dev project's storage allowance (#499).
+
 ## v1.22.3
 
 - README shows the CI badge again now that the repo is public, and the add-form Advanced-tab e2e check is back in the blocking suite: its midnight date-boundary flake was fixed in #405 and #406, and the quarantine is retired (#403, #416).
