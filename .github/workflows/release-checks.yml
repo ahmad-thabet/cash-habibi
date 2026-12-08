@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - run: node --test scripts/openapi-diff.test.mjs scripts/release-lint.test.mjs
+      - run: node --test scripts/openapi-diff.test.mjs scripts/release-lint.test.mjs scripts/e2e-db-guard.test.mjs
       - name: Conventional commits, version and CHANGELOG
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
