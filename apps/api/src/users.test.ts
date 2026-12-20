@@ -97,6 +97,37 @@ describe('multi-user (#109)', () => {
     );
     expect(await call(member, 'GET', `${API}/accounts`)).toEqual([]);
     await call(member, 'GET', `${API}/accounts/${acc.id}`, undefined, 404);
+    const tx = await call(
+      admin,
+      'POST',
+      `${API}/transactions`,
+      {
+        accountId: acc.id,
+        postedDate: '2026-01-02',
+        amount: '-100',
+      },
+      201,
+    );
+    expect((await call(member, 'GET', `${API}/transactions`)).items).toEqual([]);
+    await call(member, 'GET', `${API}/transactions/${tx.id}`, undefined, 404);
+    await call(
+      member,
+      'PATCH',
+      `${API}/transactions/${tx.id}`,
+      { description: 'Other member edit' },
+      404,
+    );
+    expect((await call(admin, 'GET', `${API}/transactions/${tx.id}`)).amount).toBe('-100');
+    await call(
+      member,
+      'POST',
+      `${API}/backups/restore`,
+      {
+        fileName: 'ledger-20260101T000000Z.ledgerbak',
+        confirm: 'RESTORE',
+      },
+      403,
+    );
     // Existing email cannot be invited again.
     await call(admin, 'POST', `${API}/users/invites`, { email: 'member@example.test' }, 409);
   });

@@ -3,6 +3,14 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.23.0
+
+- Spending reports explain when they use an earlier exchange rate, with its date and whether it was entered manually (#513).
+- Added regression checks for synthetic statement imports, including repeated OFX IDs and reverting one exact batch (#510).
+- Verified a synthetic backup restores into a separate disposable database, preserves balances and reports, supports both users signing in, and allows writes and import reversal after restore (#511).
+- Expanded normal session-expiry and member-access checks (#512).
+- No database migration. To roll back, redeploy the previous v1.22.5 build.
+
 ## v1.22.5
 
 - Reports date ranges now count calendar days, even across daylight-saving changes (#507).

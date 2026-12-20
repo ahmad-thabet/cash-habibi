@@ -25,7 +25,9 @@ describe('Arabic-Indic digits', () => {
     expect(normalizeDigits('٣١‏/١٢‏/٢٠٢٥')).toBe('31/12/2025');
     expect(parseDateWithFormat('٣١‏/١٢‏/٢٠٢٥', 'DD/MM/YYYY')).toBe('2025-12-31');
     expect(normalizeDigits('⁦١٬٢٣٤٫٥٠⁩')).toBe('1,234.50');
-    expect(parseAmountMinor('⁦١٬٢٣٤٫٥٠⁩', 2, { decimalSeparator: '.', thousandsSeparator: ',' })).toBe(123450n);
+    expect(
+      parseAmountMinor('⁦١٬٢٣٤٫٥٠⁩', 2, { decimalSeparator: '.', thousandsSeparator: ',' }),
+    ).toBe(123450n);
   });
 });
 
@@ -59,6 +61,8 @@ describe('parseAmountMinor', () => {
 
 describe('dates', () => {
   it('parses explicit formats and rejects impossible dates', () => {
+    expect(parseDateWithFormat('03/04/2027', 'DD/MM/YYYY')).toBe('2027-04-03');
+    expect(parseDateWithFormat('03/04/2027', 'MM/DD/YYYY')).toBe('2027-03-04');
     expect(parseDateWithFormat('25/12/2026', 'DD/MM/YYYY')).toBe('2026-12-25');
     expect(parseDateWithFormat('12/25/2026', 'MM/DD/YYYY')).toBe('2026-12-25');
     expect(parseDateWithFormat('٢٥/١٢/٢٠٢٦', 'DD/MM/YYYY')).toBe('2026-12-25');

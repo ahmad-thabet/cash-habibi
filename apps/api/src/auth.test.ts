@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { freezeClock, resetClock } from './clock.js';
 import { client, createTestEnv, type TestEnv } from './test/helpers.js';
 
 let env: TestEnv;
@@ -220,6 +221,25 @@ describe('auth flow', () => {
       headers: { cookie: `ledger_sid=${stolen}` },
     });
     expect(res.statusCode).toBe(401);
+  });
+
+  it('rejects an expired session on normal account, transaction and budget reads', async () => {
+    const c = client(env.app);
+    freezeClock('2000-01-01T00:00:00.000Z');
+    try {
+      const login = await c.req('POST', '/api/v1/auth/login', {
+        email: setupBody.email,
+        password: setupBody.password,
+      });
+      expect(login.statusCode, login.body).toBe(200);
+    } finally {
+      resetClock();
+    }
+    for (const path of ['/accounts', '/transactions', '/budgets']) {
+      expect((await c.req('GET', `/api/v1${path}`, undefined, { csrf: false })).statusCode).toBe(
+        401,
+      );
+    }
   });
 
   it('login: wrong password and unknown email both give 401, right password works', async () => {

@@ -25,7 +25,7 @@ test.describe('reports mobile fit (#484)', () => {
       ['KWD', '9876543210987', '0.3065'],
       ['JPY', '987654321098', '150'],
     ] as const) {
-      await user.api.post('/accounts', {
+      const account = await user.api.post('/accounts', {
         name: `M484 ${currency}`,
         type: 'checking',
         currency,
@@ -33,6 +33,12 @@ test.describe('reports mobile fit (#484)', () => {
         openingDate: '2026-11-01',
       });
       await admin.api.put('/fx/rates', { currency, date: '2026-11-01', perUsd });
+      await user.api.post('/transactions', {
+        accountId: account.id,
+        postedDate: '2026-12-05',
+        amount: '-12345',
+        description: `M484 ${currency} fixture`,
+      });
     }
     const food = await user.api.post('/categories', { name: arabicCategory, kind: 'expense' });
     const salary = await user.api.post('/categories', { name: 'M484 salary', kind: 'income' });
@@ -95,6 +101,13 @@ test.describe('reports mobile fit (#484)', () => {
       await app.goto(`/reports/${tab}?${range}`);
       await expect(app.locator('html')).toHaveAttribute('dir', 'rtl');
       await app.waitForLoadState('networkidle');
+      if (tab === 'spending') {
+        const notes = app.getByRole('complementary', {
+          name: 'تستخدم بعض مجاميع الإنفاق أسعار صرف من تواريخ سابقة:',
+        });
+        await expect(notes).toContainText('KWD · 2026-11-01');
+        await expect(notes).toContainText('سعر صرف يدوي');
+      }
       if (tab === 'net-worth') {
         const chart = app.locator('svg[role="img"]').first();
         const ticks = chart.locator('text[dominant-baseline="central"]');

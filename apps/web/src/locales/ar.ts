@@ -481,7 +481,8 @@ const ar = {
   cancel: 'إلغاء',
   save: 'حفظ',
   obTitle: 'أهلًا! إعداد في ٣٠ ثانية',
-  obIntro: 'اختر لغتك وعملاتك، أنشئ حسابك الأول، ويمكنك إضافة بيانات تجريبية موسومة بوضوح تزيلها لاحقًا بإجراء واحد.',
+  obIntro:
+    'اختر لغتك وعملاتك، أنشئ حسابك الأول، ويمكنك إضافة بيانات تجريبية موسومة بوضوح تزيلها لاحقًا بإجراء واحد.',
   obLanguage: 'اللغة',
   obBaseCurrency: 'العملة الأساسية',
   obCurrencies: 'العملات التي تستخدمها',
@@ -646,6 +647,8 @@ const ar = {
   total: 'الإجمالي',
   cashFlowNote: 'التحويلات والحركات النقدية للاستثمار والتسويات غير محتسبة.',
   spendingBy: 'الإنفاق حسب',
+  reportEarlierRateNote: 'تستخدم بعض مجاميع الإنفاق أسعار صرف من تواريخ سابقة:',
+  reportRateManual: 'سعر صرف يدوي',
   other: 'أخرى',
   g_category: 'الفئة',
   g_month: 'الشهر',
@@ -769,7 +772,8 @@ const ar = {
   outlookDays_few: '{{count}} أيام',
   outlookDays_many: '{{count}} يومًا',
   outlookDays_other: '{{count}} يوم',
-  outlookScope: 'المدفوعات المجدولة بالإضافة إلى الإنفاق المعتاد غير المجدول، مع نطاق يتسع كلما نظرت إلى أبعد.',
+  outlookScope:
+    'المدفوعات المجدولة بالإضافة إلى الإنفاق المعتاد غير المجدول، مع نطاق يتسع كلما نظرت إلى أبعد.',
   outlookEmpty: 'لا توجد حسابات للتوقع',
   outlookFlagged: 'قد ينخفض الرصيد تحت الصفر',
   outlookChartLabel: 'نظرة على رصيد {{name}}',
@@ -781,12 +785,15 @@ const ar = {
   outlookMissingRates: 'غير مشمول في الإجمالي، لا يوجد سعر صرف: {{list}}',
   outlookAssumptionsTitle: 'كيف يُحسب هذا',
   outlookAssumption_scheduled_exact: 'تُعامل المدفوعات المجدولة كمبالغ دقيقة في تواريخها.',
-  outlookAssumption_baseline_trailing_window: 'يُقدَّر الإنفاق غير المجدول المعتاد من نشاط آخر {{days}} يومًا.',
-  outlookAssumption_budgets_replace_category_average: 'الفئة ذات الميزانية الشهرية تستخدم الميزانية موزعة على اليوم بدلًا من متوسطها السابق.',
+  outlookAssumption_baseline_trailing_window:
+    'يُقدَّر الإنفاق غير المجدول المعتاد من نشاط آخر {{days}} يومًا.',
+  outlookAssumption_budgets_replace_category_average:
+    'الفئة ذات الميزانية الشهرية تستخدم الميزانية موزعة على اليوم بدلًا من متوسطها السابق.',
   outlookAssumption_band_one_sigma: 'النطاق هو انحراف معياري واحد للتغير اليومي غير المجدول.',
   outlookAssumption_not_a_guarantee: 'نطاق للتخطيط، وليس ضمانًا.',
   fxExposureTitle: 'التعرض للعملات',
-  fxExposureScope: 'الأرصدة حسب العملة بسعر اليوم. أدخل نسبة افتراضية لإعادة تقييم كل عملة غير أساسية عند ذلك التغير.',
+  fxExposureScope:
+    'الأرصدة حسب العملة بسعر اليوم. أدخل نسبة افتراضية لإعادة تقييم كل عملة غير أساسية عند ذلك التغير.',
   fxExposureCurrency: 'العملة',
   fxExposureNative: 'الرصيد',
   fxExposureInBase: 'بعملة {{currency}}',
@@ -816,7 +823,8 @@ const ar = {
   rolloverUnspent: 'ترحيل غير المنفق',
   addBudget: 'إضافة ميزانية',
   reconciliation: 'المطابقة',
-  reconNote: 'قارن حسابًا بكشف البنك: أدخل الرصيد الذي يعرضه البنك وتاريخه ليعرض دفتر الحسابات الفرق. هذا منفصل عن تبويبات التقارير ولا يغيّر أي رقم.',
+  reconNote:
+    'قارن حسابًا بكشف البنك: أدخل الرصيد الذي يعرضه البنك وتاريخه ليعرض دفتر الحسابات الفرق. هذا منفصل عن تبويبات التقارير ولا يغيّر أي رقم.',
   bankSays: '{{date}}: البنك يقول {{asserted}}، الفرق ',
   noAssertion: 'لا يوجد إقرار بعد',
   asOf: 'حتى تاريخ',
@@ -928,7 +936,8 @@ const ar = {
   privacyHide: 'إخفاء المبالغ',
   privacyShow: 'إظهار المبالغ',
   screenLock: 'قفل الشاشة',
-  screenLockNote: 'يقفل هذه الشاشة بعد 15 دقيقة دون إدخال. يخفي التطبيق عن الأعين على هذا الجهاز فقط؛ ليس حماية للحساب.',
+  screenLockNote:
+    'يقفل هذه الشاشة بعد 15 دقيقة دون إدخال. يخفي التطبيق عن الأعين على هذا الجهاز فقط؛ ليس حماية للحساب.',
   lockPinNew: 'الرمز (4-12 رقماً)',
   lockPinConfirm: 'تأكيد الرمز',
   lockPinInvalid: 'استخدم من 4 إلى 12 رقماً',
@@ -1277,7 +1286,8 @@ const ar = {
   tagsLabel: 'الوسوم',
   importStatRows: 'الصفوف',
   stmtClosingMatch: 'رصيد إغلاق كشف الحساب {{amount}} يطابق رصيد الحساب بعد هذا الاستيراد.',
-  stmtClosingMismatch: 'رصيد إغلاق كشف الحساب {{amount}} لا يطابق الرصيد بعد هذا الاستيراد ({{expected}}).',
+  stmtClosingMismatch:
+    'رصيد إغلاق كشف الحساب {{amount}} لا يطابق الرصيد بعد هذا الاستيراد ({{expected}}).',
   importStatNew: 'جديد',
   importStatDup: 'مكرر',
   importStatWarn: 'يُحتمل أنها مكررة',
