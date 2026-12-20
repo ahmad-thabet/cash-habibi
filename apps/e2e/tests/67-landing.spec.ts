@@ -3,14 +3,18 @@ import { expect, test } from '@playwright/test';
 test.describe('landing page (#128)', () => {
   test('signed-out visitors see the landing page, make no cross-origin requests, and can reach sign-in', async ({
     page,
+    baseURL,
   }) => {
+    const origin = new URL(baseURL!).origin;
     const foreign: string[] = [];
     page.on('request', (r) => {
       const u = new URL(r.url());
-      if (u.origin !== 'http://127.0.0.1:3100' && u.protocol.startsWith('http')) foreign.push(r.url());
+      if (u.origin !== origin && u.protocol.startsWith('http')) foreign.push(r.url());
     });
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Your money, your server' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Your money, your server' }),
+    ).toBeVisible();
     await expect(page.getByText('There is no sign-up here')).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
     await page.getByRole('button', { name: 'العربية' }).click();

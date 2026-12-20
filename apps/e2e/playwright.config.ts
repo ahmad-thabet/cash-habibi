@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { freeLoopbackPort } from './scripts/free-port';
 
 // #139: the journeys (tests/journeys) start their own server per worker, so they can be sharded and run on more
 // browsers. The older specs share one server and database and run on Chromium only.
@@ -26,6 +27,11 @@ const wanted = (process.env.E2E_PROJECTS ?? 'chromium')
   .split(',')
   .map((x) => x.trim()) as (keyof typeof all)[];
 const journeysOnly = process.env.E2E_JOURNEYS_ONLY === '1';
+const sharedPort = journeysOnly
+  ? undefined
+  : (process.env.E2E_SHARED_PORT ?? String(await freeLoopbackPort()));
+if (sharedPort) process.env.E2E_SHARED_PORT = sharedPort;
+const sharedUrl = sharedPort ? `http://127.0.0.1:${sharedPort}` : undefined;
 
 export default defineConfig({
   testDir: './tests',
@@ -44,7 +50,7 @@ export default defineConfig({
       ]
     : 'list',
   use: {
-    baseURL: 'http://127.0.0.1:3100',
+    ...(sharedUrl ? { baseURL: sharedUrl } : {}),
     trace: 'retain-on-failure',
     video: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -60,7 +66,9 @@ export default defineConfig({
     : {
         webServer: {
           command: 'node scripts/start-server.mjs',
-          url: 'http://127.0.0.1:3100/healthz',
+          url: `${sharedUrl}/healthz`,
+          env: { PORT: sharedPort! },
+          gracefulShutdown: { signal: 'SIGTERM', timeout: 15_000 },
           timeout: 120_000,
           reuseExistingServer: false,
         },
