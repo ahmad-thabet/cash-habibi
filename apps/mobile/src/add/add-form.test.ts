@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { guardSubmit, validateAddForm, type AddFormState, type FormAccount } from './add-form';
+import { validateAddForm, type AddFormState, type FormAccount } from './add-form';
 import { keypadAppend } from './keypad';
 
 const accounts: FormAccount[] = [
@@ -130,24 +130,5 @@ describe('validateAddForm', () => {
     const v = validateAddForm(form({ kind: 'transfer', toAccountId: 'a-jod' }), accounts);
     expect(v.ok).toBe(false);
     if (!v.ok) expect(v.errors).toContainEqual({ field: 'toAccount', reason: 'same-account' });
-  });
-});
-
-describe('guardSubmit', () => {
-  it('ignores calls while a submit is in flight', async () => {
-    let calls = 0;
-    let resolveFirst: () => void = () => {};
-    const fn = vi.fn(() => {
-      calls += 1;
-      return calls === 1 ? new Promise<void>((r) => (resolveFirst = r)) : Promise.resolve();
-    });
-    const submit = guardSubmit(fn);
-    const first = submit();
-    const second = submit();
-    resolveFirst();
-    await Promise.all([first, second]);
-    expect(fn).toHaveBeenCalledTimes(1);
-    await submit(); // free again after the first settled
-    expect(fn).toHaveBeenCalledTimes(2);
   });
 });

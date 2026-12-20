@@ -132,20 +132,3 @@ export function validateAddForm(f: AddFormState, accounts: readonly FormAccount[
     },
   };
 }
-
-/**
- * Double-tap protection: the returned function ignores calls while one submit is in
- * flight, so a slow network can never create the transaction twice.
- */
-export function guardSubmit(fn: () => Promise<void>): () => Promise<void> {
-  let inFlight = false;
-  return async () => {
-    if (inFlight) return;
-    inFlight = true;
-    try {
-      await fn();
-    } finally {
-      inFlight = false;
-    }
-  };
-}

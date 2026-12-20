@@ -84,7 +84,9 @@
     "note": "Note (optional)",
     "notePlaceholder": "Add a note",
     "save": "Save",
-    "offline": "Adding needs a connection. Try again when you are back online.",
+    "saveUnconfirmed": "Couldn't confirm the save. Reconnect and check your transactions before entering it again.",
+    "reviewTransactions": "Check transactions",
+    "discardDraft": "Discard draft",
     "failed": "Could not save. The server said: {{message}}"
   },
   "validation": {

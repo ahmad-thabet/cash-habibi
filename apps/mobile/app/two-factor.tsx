@@ -30,7 +30,7 @@ export default function TwoFactorScreen() {
     setError(null);
     const r = await session.submitTwoFactor(code.trim());
     setBusy(false);
-    if (r.ok) router.replace('/home');
+    if (r.ok) router.dismissTo(session.quickAdd ? '/add' : '/home');
     else
       setError(
         t(r.error === 'wrong-code' ? 'auth.errors.wrongCode' : 'auth.errors.serverError'),
