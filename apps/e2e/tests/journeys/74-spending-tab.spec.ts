@@ -50,16 +50,20 @@ test.describe('spending tab (#345)', () => {
 
   test('matrix becomes cards at 360px and the tab renders in RTL', async ({ user, app }) => {
     await seed(user);
-    await app.goto('/reports/spending?from=2026-01-01&to=2026-03-31');
+    const spending = '/reports/spending?from=2026-01-01&to=2026-03-31&currency=USD';
     await app.setViewportSize({ width: 360, height: 800 });
-    // Poll: the layout settles after the resize and the data load.
+    await app.goto(spending);
+    await expect(app.getByRole('img', { name: /Spending by/ }).first()).toBeVisible();
     await expect
-      .poll(() => app.evaluate(() => document.documentElement.scrollWidth))
+      .poll(() => app.locator('html').evaluate((html) => html.scrollWidth))
       .toBeLessThanOrEqual(360);
 
     await user.api.patch('/me', { locale: 'ar' });
-    await app.goto('/reports/spending?from=2026-01-01&to=2026-03-31');
+    await app.goto(spending);
     await expect(app.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(app.getByRole('img', { name: /الإنفاق حسب/ }).first()).toBeVisible();
+    await expect
+      .poll(() => app.locator('html').evaluate((html) => html.scrollWidth))
+      .toBeLessThanOrEqual(360);
   });
 });
