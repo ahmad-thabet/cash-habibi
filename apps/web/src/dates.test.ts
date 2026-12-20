@@ -15,6 +15,18 @@ describe('today follows the user time zone', () => {
     setUserTimezone('UTC');
     expect(today()).toBe('2026-12-02');
   });
+  it.each([
+    ['Europe/Berlin', '2027-03-29T00:30:00+02:00', '2027-03-29', '2027-03-28'],
+    ['Europe/Berlin', '2027-10-31T23:45:00+01:00', '2027-10-31', '2027-10-30'],
+    ['America/Los_Angeles', '2026-12-31T23:30:00-08:00', '2026-12-31', '2026-12-30'],
+    ['Asia/Riyadh', '2027-01-01T00:30:00+03:00', '2027-01-01', '2026-12-31'],
+  ])('steps back a calendar date in %s at %s', (tz, instant, current, previous) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(instant));
+    setUserTimezone(tz);
+    expect(today()).toBe(current);
+    expect(daysAgo(1)).toBe(previous);
+  });
   it('ignores an unknown zone', () => {
     setUserTimezone('Not/AZone');
     expect(today()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
