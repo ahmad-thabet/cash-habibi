@@ -42,18 +42,28 @@ type Conn = Db;
 export async function loadRates(db: Conn): Promise<RateTable> {
   const rows = await db.select().from(fxRates);
   return new RateTable(
-    rows.map((x) => ({ currency: x.currency, date: x.rateDate, perUsd: parseRate(x.perUsd) })),
+    rows.map((x) => ({
+      currency: x.currency,
+      date: x.rateDate,
+      perUsd: parseRate(x.perUsd),
+      source: x.source,
+    })),
   );
 }
 
 /** Converts minor units at a date's rate and records which currencies had no rate, never guessing 1.0. */
-export function converter(table: RateTable, target: string) {
+export function converter(
+  table: RateTable,
+  target: string,
+  onRate?: (row: RateRow, valueDate: string) => void,
+) {
   const missing = new Set<string>();
   const used: RateRow[] = [];
   const conv = (amount: bigint, cur: string, date: string): bigint | null => {
     try {
       const c = convert(money(amount, cur), target, date, table, defaultCurrencies);
       used.push(...c.rates);
+      if (onRate) for (const row of c.rates) onRate(row, date);
       return c.result.amount;
     } catch (e) {
       if (e instanceof FxRateNotFoundError) {
@@ -673,7 +683,15 @@ export async function spending(
   await checkCurrency(db, currency);
   const cats = await db.select().from(categories).where(eq(categories.userId, userId));
   const kind = new Map(cats.map((c) => [c.id, c.kind]));
-  const { conv, missing } = converter(await loadRates(db), currency);
+  const earlier = new Map<string, { currency: string; date: string; manual: boolean }>();
+  const { conv, missing } = converter(await loadRates(db), currency, (row, day) => {
+    if (row.date >= day || row.source === 'peg') return;
+    earlier.set(`${row.currency}:${row.date}`, {
+      currency: row.currency,
+      date: row.date,
+      manual: row.source === 'manual',
+    });
+  });
   const lines = await spendingLines(db, userId, from, to);
   const tagRows = groupBy === 'tag' && lines.length ? await db.select().from(transactionTags) : [];
   const tagsOf = new Map<string, string[]>();
@@ -755,6 +773,9 @@ export async function spending(
     total: total.toString(),
     incomplete,
     missingRates: [...missing].sort(),
+    earlierRates: [...earlier.values()].sort(
+      (a, b) => a.currency.localeCompare(b.currency) || b.date.localeCompare(a.date),
+    ),
     items,
   };
 }

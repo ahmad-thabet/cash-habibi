@@ -140,6 +140,10 @@ describe('spending', () => {
     );
     expect(s.total).toBe('3300'); // 6600 USD x 0.5, each transaction rounded once: 500+1000-250+600+900+150, plus the 400 EUR as is
     expect(s.incomplete).toBe(false);
+    expect(s.earlierRates).toEqual([{ currency: 'EUR', date: '2026-01-01', manual: true }]);
+    const exact = await get('/reports/spending?from=2026-02-05&to=2026-02-05&currency=USD');
+    expect(exact.total).toBe('2000');
+    expect(exact.earlierRates).toEqual([]);
   });
 });
 

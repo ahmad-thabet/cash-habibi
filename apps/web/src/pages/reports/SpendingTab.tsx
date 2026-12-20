@@ -14,6 +14,7 @@ interface Spend {
   total: string;
   incomplete: boolean;
   missingRates: string[];
+  earlierRates?: { currency: string; date: string; manual: boolean }[];
   items: {
     key: string | null;
     name: string;
@@ -123,6 +124,27 @@ export function SpendingTab() {
   return (
     <>
       <ReportBanner missingRates={warn} />
+      {spend.data?.earlierRates?.length ? (
+        <aside
+          className="mb-3 rounded-lg border border-edge/40 p-2 text-sm"
+          aria-label={t('reportEarlierRateNote')}
+        >
+          <p className="text-sub">{t('reportEarlierRateNote')}</p>
+          <ul className="mt-1 flex flex-wrap gap-1">
+            {spend.data.earlierRates.map(({ currency, date, manual }) => (
+              <li
+                key={`${currency}:${date}`}
+                className="rounded border border-edge/40 px-1.5 py-0.5"
+              >
+                <bdi>
+                  {currency} · {date}
+                </bdi>
+                {manual ? ` · ${t('reportRateManual')}` : ''}
+              </li>
+            ))}
+          </ul>
+        </aside>
+      ) : null}
       <section>
         <div className="mb-1 flex items-center gap-2">
           <h2 className="font-semibold text-fg">{t('spendingBy')}</h2>
@@ -173,7 +195,10 @@ export function SpendingTab() {
       <section>
         <div className="mb-1 flex items-center gap-2">
           <h2 className="font-semibold text-fg">{t('repMatrix')}</h2>
-          <a className="ms-auto text-sm underline" href={`/api/v1/reports/spending-matrix.csv?${range}`}>
+          <a
+            className="ms-auto text-sm underline"
+            href={`/api/v1/reports/spending-matrix.csv?${range}`}
+          >
             {t('matrixCsv')}
           </a>
         </div>
@@ -181,111 +206,115 @@ export function SpendingTab() {
           <p className="text-faint">{t('noSpending')}</p>
         ) : (
           <>
-          <div className="overflow-x-auto max-sm:hidden">
-            <div className="table-wrap">
-              <table className="stack-sm w-full text-sm font-mono tabular-nums">
-                <thead>
-                  <tr className="text-start text-xs text-faint">
-                    <th scope="col">{t('category')}</th>
-                    {matrix.data!.months.map((mo) => (
-                      <th scope="col" key={mo} className="text-end">
-                        {mo}
+            <div className="overflow-x-auto max-sm:hidden">
+              <div className="table-wrap">
+                <table className="stack-sm w-full text-sm font-mono tabular-nums">
+                  <thead>
+                    <tr className="text-start text-xs text-faint">
+                      <th scope="col">{t('category')}</th>
+                      {matrix.data!.months.map((mo) => (
+                        <th scope="col" key={mo} className="text-end">
+                          {mo}
+                        </th>
+                      ))}
+                      <th scope="col" className="text-end">
+                        {t('total')}
                       </th>
-                    ))}
-                    <th scope="col" className="text-end">{t('total')}</th>
-                    <th scope="col" className="text-end">{t('colAvg')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {matrix.data!.rows.map((r) => (
-                    <tr key={r.categoryId ?? 'uncat'} className="border-t border-edge/30">
-                      <td>{r.name}</td>
-                      {r.cells.map((v, i) => {
-                        const prev = i > 0 ? BigInt(r.cells[i - 1]!) : null;
-                        const cur2 = BigInt(v);
-                        const delta =
-                          prev !== null && prev !== 0n
-                            ? Number(((cur2 - prev) * 1000n) / prev) / 10
-                            : null;
-                        return (
-                          <td key={i} className="text-end">
-                            {cur2 === 0n ? (
-                              <span className="text-faint">—</span>
-                            ) : (
-                              <button
-                                className="underline decoration-dotted"
-                                onClick={() =>
-                                  setCell({
-                                    categoryId: r.categoryId,
-                                    month: matrix.data!.months[i]!,
-                                    name: r.name,
-                                  })
-                                }
-                              >
-                                {m(v)}
-                              </button>
-                            )}
-                            {delta !== null && (
-                              <div className={`text-xs ${delta > 0 ? 'text-crit' : 'text-ok'}`}>
-                                {delta > 0 ? '+' : ''}
-                                {delta}%
-                              </div>
-                            )}
-                          </td>
-                        );
-                      })}
-                      <td className="text-end font-medium">{m(r.total)}</td>
-                      <td className="text-end text-dim">{m(r.average)}</td>
+                      <th scope="col" className="text-end">
+                        {t('colAvg')}
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-edge/60 font-medium">
-                    <td>{t('total')}</td>
-                    {matrix.data!.totals.perMonth.map((v, i) => (
-                      <td key={i} className="text-end">
-                        {m(v)}
-                      </td>
+                  </thead>
+                  <tbody>
+                    {matrix.data!.rows.map((r) => (
+                      <tr key={r.categoryId ?? 'uncat'} className="border-t border-edge/30">
+                        <td>{r.name}</td>
+                        {r.cells.map((v, i) => {
+                          const prev = i > 0 ? BigInt(r.cells[i - 1]!) : null;
+                          const cur2 = BigInt(v);
+                          const delta =
+                            prev !== null && prev !== 0n
+                              ? Number(((cur2 - prev) * 1000n) / prev) / 10
+                              : null;
+                          return (
+                            <td key={i} className="text-end">
+                              {cur2 === 0n ? (
+                                <span className="text-faint">—</span>
+                              ) : (
+                                <button
+                                  className="underline decoration-dotted"
+                                  onClick={() =>
+                                    setCell({
+                                      categoryId: r.categoryId,
+                                      month: matrix.data!.months[i]!,
+                                      name: r.name,
+                                    })
+                                  }
+                                >
+                                  {m(v)}
+                                </button>
+                              )}
+                              {delta !== null && (
+                                <div className={`text-xs ${delta > 0 ? 'text-crit' : 'text-ok'}`}>
+                                  {delta > 0 ? '+' : ''}
+                                  {delta}%
+                                </div>
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="text-end font-medium">{m(r.total)}</td>
+                        <td className="text-end text-dim">{m(r.average)}</td>
+                      </tr>
                     ))}
-                    <td className="text-end">{m(matrix.data!.totals.grand)}</td>
-                    <td className="text-end text-dim">{m(matrix.data!.totals.average)}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-          {/* Card layout on phones (#345): same rows and drill-down, no horizontal scroll. */}
-          <ul className="space-y-2 sm:hidden">
-            {matrix.data!.rows.map((r) => (
-              <li key={r.categoryId ?? 'uncat'} className="rounded-xl border border-edge/40 p-3">
-                <div className="flex justify-between gap-2 text-sm font-medium">
-                  <span>{r.name}</span>
-                  <span className="font-mono tabular-nums">{m(r.total)}</span>
-                </div>
-                <ul className="mt-1 divide-y divide-edge/30 text-sm">
-                  {r.cells.map((v, i) =>
-                    BigInt(v) === 0n ? null : (
-                      <li key={i} className="flex justify-between gap-2 py-0.5">
-                        <span className="text-dim">{matrix.data!.months[i]}</span>
-                        <button
-                          className="font-mono tabular-nums underline decoration-dotted"
-                          onClick={() =>
-                            setCell({
-                              categoryId: r.categoryId,
-                              month: matrix.data!.months[i]!,
-                              name: r.name,
-                            })
-                          }
-                        >
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t border-edge/60 font-medium">
+                      <td>{t('total')}</td>
+                      {matrix.data!.totals.perMonth.map((v, i) => (
+                        <td key={i} className="text-end">
                           {m(v)}
-                        </button>
-                      </li>
-                    ),
-                  )}
-                </ul>
-              </li>
-            ))}
-          </ul>
+                        </td>
+                      ))}
+                      <td className="text-end">{m(matrix.data!.totals.grand)}</td>
+                      <td className="text-end text-dim">{m(matrix.data!.totals.average)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+            {/* Card layout on phones (#345): same rows and drill-down, no horizontal scroll. */}
+            <ul className="space-y-2 sm:hidden">
+              {matrix.data!.rows.map((r) => (
+                <li key={r.categoryId ?? 'uncat'} className="rounded-xl border border-edge/40 p-3">
+                  <div className="flex justify-between gap-2 text-sm font-medium">
+                    <span>{r.name}</span>
+                    <span className="font-mono tabular-nums">{m(r.total)}</span>
+                  </div>
+                  <ul className="mt-1 divide-y divide-edge/30 text-sm">
+                    {r.cells.map((v, i) =>
+                      BigInt(v) === 0n ? null : (
+                        <li key={i} className="flex justify-between gap-2 py-0.5">
+                          <span className="text-dim">{matrix.data!.months[i]}</span>
+                          <button
+                            className="font-mono tabular-nums underline decoration-dotted"
+                            onClick={() =>
+                              setCell({
+                                categoryId: r.categoryId,
+                                month: matrix.data!.months[i]!,
+                                name: r.name,
+                              })
+                            }
+                          >
+                            {m(v)}
+                          </button>
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </li>
+              ))}
+            </ul>
           </>
         )}
         {matrix.data?.incomplete && (
