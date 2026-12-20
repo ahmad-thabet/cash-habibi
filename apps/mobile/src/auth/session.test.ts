@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { AddFormState, AddRequest } from '../add/add-form';
 
 import { createMemoryStore } from '../lib/secure-store';
 import { ServerStore } from '../lib/servers';
@@ -166,6 +167,76 @@ describe('AuthSession restore and silent refresh', () => {
     await session.restore();
     expect(session.state.kind).toBe('signedOut');
     expect(await store.tokens(SERVER)).not.toBeNull();
+  });
+});
+
+describe('Quick add recovery', () => {
+  const draft: AddFormState = { kind: 'expense', amountText: '4.50', toAmountText: '', accountId: 'fake-usd', date: '2027-01-05', note: 'Fixture note' };
+  const write: AddRequest = { type: 'transaction', body: { accountId: 'fake-usd', amount: '-450', postedDate: '2027-01-05', notes: 'Fixture note' } };
+
+  it('keeps a double tap to one request', async () => {
+    const { session, server } = sessionWith({
+      'POST /api/v1/auth/native/login': [loginOk],
+      'POST /api/v1/transactions': [{ status: 201 }],
+    });
+    await session.login(USER.email, 'dummy password');
+    session.rememberQuickAdd(draft);
+    expect(await Promise.all([session.submitQuickAdd(write), session.submitQuickAdd(write)]))
+      .toEqual([{ kind: 'saved' }, { kind: 'ignored' }]);
+    expect(server.calls.filter((c) => c.key === 'POST /api/v1/transactions')).toHaveLength(1);
+  });
+
+  it('never resends an unconfirmed write and recovers the draft after re-sign-in on the same server', async () => {
+    const { session, server } = sessionWith({
+      'POST /api/v1/auth/native/login': [loginOk],
+      'POST /api/v1/transactions': [() => { throw new TypeError('response lost'); }],
+      'GET /api/v1/me': [problem(401)],
+      'POST /api/v1/auth/native/refresh': [problem(401)],
+    });
+    await session.login(USER.email, 'dummy password');
+    session.rememberQuickAdd(draft);
+    expect(await session.submitQuickAdd(write)).toEqual({ kind: 'uncertain' });
+    expect(session.quickAdd).toEqual({ form: draft, uncertain: true });
+    await expect(session.api.get('/me')).rejects.toMatchObject({ status: 401 });
+    expect(session.quickAdd).toBeUndefined();
+    await session.login(USER.email, 'dummy password');
+    expect(session.quickAdd).toEqual({ form: draft, uncertain: true });
+    expect(await session.submitQuickAdd(write)).toEqual({ kind: 'uncertain' });
+    expect(server.calls.filter((c) => c.key === 'POST /api/v1/transactions')).toHaveLength(1);
+  });
+
+  it('resumes a rejected draft and writes once only after an explicit save', async () => {
+    let created = 0;
+    const { session } = sessionWith({
+      'POST /api/v1/auth/native/login': [loginOk],
+      'POST /api/v1/transactions': [problem(401), () => { created++; return { status: 201 }; }],
+      'POST /api/v1/auth/native/refresh': [problem(401)],
+    });
+    await session.login(USER.email, 'dummy password');
+    session.rememberQuickAdd(draft);
+    expect(await session.submitQuickAdd(write)).toEqual({ kind: 'signIn' });
+    await session.login(USER.email, 'dummy password');
+    expect(session.quickAdd).toEqual({ form: draft, uncertain: false });
+    expect(created).toBe(0);
+    expect(await session.submitQuickAdd(write)).toEqual({ kind: 'saved' });
+    expect(created).toBe(1);
+    expect(session.quickAdd).toBeUndefined();
+  });
+
+  it('does not expose a draft after a different user signs in or after explicit logout', async () => {
+    const next = { ...USER, id: 'u2', email: 'another@example.test' };
+    const { session } = sessionWith({
+      'POST /api/v1/auth/native/login': [loginOk, { status: 200, body: { ...loginOk.body as object, user: next } }, loginOk],
+      'POST /api/v1/auth/native/logout': [{ status: 204 }],
+    });
+    await session.login(USER.email, 'dummy password');
+    session.rememberQuickAdd(draft);
+    await session.login(next.email, 'dummy password');
+    expect(session.quickAdd).toBeUndefined();
+    session.rememberQuickAdd(draft);
+    await session.logout();
+    await session.login(USER.email, 'dummy password');
+    expect(session.quickAdd).toBeUndefined();
   });
 });
 

@@ -2,6 +2,13 @@
 
 One line per user-facing change. Tags and GitHub Releases are `mobile-vX.Y.Z`; web releases keep `vX.Y.Z`.
 
+## mobile-v0.1.1
+
+- Quick Add preserves the draft if the session expires and returns to it after the same account signs in on the same server (#514).
+- If a save response is lost, check the transaction list before entering it again. The app does not resend an unconfirmed save.
+- Same native-auth compatibility as mobile-v0.1.0: Cash-habibi server v1.21.0 or later, with API v1 and native auth.
+- Real iOS/Android testing and installed-build airplane-mode checks were not verified. Keep mobile-v0.1.0 available for rollback.
+
 ## mobile-v0.1.0
 
 - Walking skeleton: Expo app with a server-connection screen, mobile CI, and the Android release pipeline (#431).

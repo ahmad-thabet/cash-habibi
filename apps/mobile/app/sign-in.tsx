@@ -42,7 +42,7 @@ export default function SignInScreen() {
     setBusy(false);
     if (r.ok) {
       if (session.state.kind === 'twoFactor') router.push('/two-factor');
-      else router.replace('/home');
+      else router.replace(session.quickAdd ? '/add' : '/home');
     } else {
       setError(t(ERROR_KEYS[r.error]));
     }
