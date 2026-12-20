@@ -59,6 +59,11 @@ describe('FX', () => {
     expect(convert(money(1n, 'USD'), 'EUR', '2026-01-01', t).result.amount).toBe(1n); // 0.5 -> 1
     expect(convert(money(-1n, 'USD'), 'EUR', '2026-01-01', t).result.amount).toBe(-1n);
   });
+  it('rounds both signs the same way at a USD/JPY half-unit tie', () => {
+    const rate = parseRate('150');
+    expect(convertWithRate(money(3n, 'USD'), 'JPY', rate).amount).toBe(5n);
+    expect(convertWithRate(money(-3n, 'USD'), 'JPY', rate).amount).toBe(-5n);
+  });
   it('peg rows feed JOD without a provider', () => {
     const t = new RateTable(pegRows('2026-01-01'));
     expect(t.lookup('JOD', '2026-06-01').perUsd).toBe(parseRate('0.709'));

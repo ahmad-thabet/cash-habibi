@@ -60,16 +60,22 @@ export function VerticalChart(props: VerticalChartProps) {
   const y = linearScale(dMin, dMax, H - PAD_B, PAD_T);
   const y0 = Math.max(PAD_T, Math.min(H - PAD_B, y(0)));
 
-  const plotLeft = rtl ? PAD_END : PAD_AXIS;
-  const plotRight = (rtl ? W - PAD_AXIS : W - PAD_END) || 800;
-  const plotW = Math.max(1, plotRight - plotLeft);
-  const slotW = n ? plotW / n : plotW;
-  const cx = (i: number) => (rtl ? plotRight - slotW * (i + 0.5) : plotLeft + slotW * (i + 0.5));
-
   const fmtTick = useMemo(
     () => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }),
     [i18n.language],
   );
+  const tickLabels = ticks.map((value) => ({
+    value,
+    label: isPrivacyMask() ? PRIVACY_MASK : (props.formatTick?.(value) ?? fmtTick.format(value)),
+  }));
+  // Keep long grouped amounts inside the SVG on either side of the plot.
+  const widestTick = Math.max(0, ...tickLabels.map(({ label }) => Array.from(label).length));
+  const axisPad = Math.max(PAD_AXIS, Math.min((W || 800) - PAD_END - 72, 12 + widestTick * 8));
+  const plotLeft = rtl ? PAD_END : axisPad;
+  const plotRight = rtl ? (W || 800) - axisPad : (W || 800) - PAD_END;
+  const plotW = Math.max(1, plotRight - plotLeft);
+  const slotW = n ? plotW / n : plotW;
+  const cx = (i: number) => (rtl ? plotRight - slotW * (i + 0.5) : plotLeft + slotW * (i + 0.5));
 
   // Keyboard navigation: roving tabindex over data points; arrows move visually.
   const refs = useRef(new Map<string, SVGGElement>());
@@ -191,7 +197,7 @@ export function VerticalChart(props: VerticalChartProps) {
         className="block"
         style={{ direction: 'ltr' }}
       >
-        {ticks.map((tv) => (
+        {tickLabels.map(({ value: tv, label }) => (
           <g key={tv}>
             <line
               x1={plotLeft}
@@ -209,18 +215,11 @@ export function VerticalChart(props: VerticalChartProps) {
               className="fill-dim"
               fontSize={11}
             >
-              {isPrivacyMask() ? PRIVACY_MASK : (props.formatTick ?? ((x: number) => fmtTick.format(x)))(tv)}
+              {label}
             </text>
           </g>
         ))}
-        <line
-          x1={plotLeft}
-          x2={plotRight}
-          y1={y0}
-          y2={y0}
-          className="stroke-dim"
-          strokeWidth={1}
-        />
+        <line x1={plotLeft} x2={plotRight} y1={y0} y2={y0} className="stroke-dim" strokeWidth={1} />
         {labels.map((label, i) =>
           i % stride === 0 ? (
             <text

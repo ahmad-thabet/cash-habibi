@@ -91,6 +91,41 @@ describe('accounts and transfers e2e', () => {
     expect(await bal(usd.id)).toBe('104100');
   });
 
+  it('updates both USD/KWD balances on edits and restores them on deletion', async () => {
+    const from = await mkAcc('Transfer USD', 'USD', { openingBalance: '50000' });
+    const to = await mkAcc('Transfer KWD', 'KWD', { openingBalance: '20000' });
+    const date = '2026-02-01';
+    const rate = await c.req('PUT', '/api/v1/fx/rates', {
+      currency: 'KWD',
+      date,
+      perUsd: '0.3065',
+    });
+    expect(rate.statusCode, rate.body).toBe(200);
+    const tr = await post('/api/v1/transfers', {
+      fromAccountId: from.id,
+      toAccountId: to.id,
+      postedDate: date,
+      outAmount: '10000',
+      inAmount: '30650',
+      fxRate: '0.3065',
+    });
+    const balances = () =>
+      Promise.all([bal(from.id, `?asOf=${date}`), bal(to.id, `?asOf=${date}`)]);
+    expect(await balances()).toEqual(['40000', '50650']);
+    const mismatch = await c.req('PATCH', `/api/v1/transfers/${tr.id}`, { inAmount: '30640' });
+    expect(mismatch.statusCode).toBe(422);
+    expect(await balances()).toEqual(['40000', '50650']);
+    const edit = await c.req('PATCH', `/api/v1/transfers/${tr.id}`, {
+      inAmount: '30640',
+      fxRate: '0.3064',
+    });
+    expect(edit.statusCode, edit.body).toBe(200);
+    expect(edit.json().fxRate).toBe('0.3064000000');
+    expect(await balances()).toEqual(['40000', '50640']);
+    expect((await c.req('DELETE', `/api/v1/transfers/${tr.id}`)).statusCode).toBe(204);
+    expect(await balances()).toEqual(['50000', '20000']);
+  });
+
   it('same account and same-currency mismatches are rejected', async () => {
     await post(
       '/api/v1/transfers',

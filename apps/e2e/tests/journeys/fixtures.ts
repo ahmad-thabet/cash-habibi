@@ -9,6 +9,8 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { once } from 'node:events';
+import { freeLoopbackPort } from '../../scripts/free-port';
 
 /**
  * #139 journey harness.
@@ -21,7 +23,6 @@ import { fileURLToPath } from 'node:url';
 export const PASSWORD = 'correct horse battery';
 /** #313: must match SETUP_TOKEN in scripts/start-server.mjs. */
 export const SETUP_TOKEN = 'e2e-setup-token-0000';
-const PORT_BASE = 3200;
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 // The API helper returns the server's JSON as the caller's chosen type; journeys assert on exact values.
@@ -133,7 +134,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   server: [
     // eslint-disable-next-line no-empty-pattern
     async ({}, use, workerInfo) => {
-      const port = String(PORT_BASE + workerInfo.workerIndex);
+      const port = String(await freeLoopbackPort());
       const url = `http://127.0.0.1:${port}`;
       const child: ChildProcess = spawn(
         process.execPath,
@@ -143,46 +144,40 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
           stdio: process.env.E2E_SERVER_LOGS ? 'inherit' : ['ignore', 'ignore', 'inherit'], // server logs are noise; set E2E_SERVER_LOGS=1 to see them
         },
       );
-      let up = false;
-      for (let i = 0; i < 240 && !up; i++) {
-        try {
-          up = (await fetch(`${url}/readyz`)).ok;
-        } catch {
-          /* not up yet */
+      const done = once(child, 'close');
+      try {
+        let up = false;
+        for (let i = 0; i < 240 && !up && child.exitCode === null; i++) {
+          try {
+            up = (await fetch(`${url}/readyz`)).ok;
+          } catch {
+            // Server is still starting.
+          }
+          // eslint-disable-next-line no-restricted-syntax
+          if (!up) await new Promise((r) => setTimeout(r, 500));
         }
-        // Readiness poll of the server under test, not a wait inside a test step.
-        // eslint-disable-next-line no-restricted-syntax
-        if (!up) await new Promise((r) => setTimeout(r, 500));
+        if (!up) throw new Error(`journey server on port ${port} did not become ready`);
+        const ctx = await pwRequest.newContext({ baseURL: url });
+        try {
+          const admin = apiFor(ctx);
+          const email = `admin-w${workerInfo.workerIndex}@example.test`;
+          await admin.post('/auth/setup', {
+            email,
+            password: PASSWORD,
+            displayName: 'Worker admin',
+            baseCurrency: 'USD',
+            timezone: 'Asia/Amman',
+            setupToken: SETUP_TOKEN,
+          });
+          await admin.patch('/me', { onboarded: true });
+          await use({ url, admin: { email, password: PASSWORD, api: admin, request: ctx } });
+        } finally {
+          await ctx.dispose();
+        }
+      } finally {
+        if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
+        await done;
       }
-      if (!up) {
-        child.kill('SIGTERM');
-        throw new Error(`journey server on port ${port} did not become ready`);
-      }
-      const ctx = await pwRequest.newContext({ baseURL: url });
-      const admin = apiFor(ctx);
-      await admin.post('/auth/setup', {
-        email: `admin-w${workerInfo.workerIndex}@example.test`,
-        password: PASSWORD,
-        displayName: 'Worker admin',
-        baseCurrency: 'USD',
-        timezone: 'Asia/Amman',
-        setupToken: SETUP_TOKEN,
-      });
-      // #391: keep the first-run guide out of admin-driven journeys (see createUser).
-      await admin.patch('/me', { onboarded: true });
-      await use({
-        url,
-        admin: {
-          email: `admin-w${workerInfo.workerIndex}@example.test`,
-          password: PASSWORD,
-          api: admin,
-          request: ctx,
-        },
-      });
-      await ctx.dispose();
-      const done = new Promise((r) => child.once('exit', r));
-      child.kill('SIGTERM');
-      await done;
     },
     { scope: 'worker', timeout: 180_000 },
   ],

@@ -3,6 +3,14 @@
 One section per release, newest first. The release workflow publishes the
 section matching the new tag into the GitHub release notes.
 
+## v1.22.5
+
+- Reports date ranges now count calendar days, even across daylight-saving changes (#507).
+- Long amounts fit chart axes on small screens; all seven Reports tabs are checked at 360px in Arabic RTL with synthetic data (#509).
+- Added exact minor-unit money fixtures and cross-currency transfer balance checks (#505, #506).
+- Concurrent local browser test runs use separate ports and clean up their disposable database and files after normal or failed runs (#508).
+- No database migration. To roll back, redeploy the previous v1.22.4 build.
+
 ## v1.22.4
 
 - Local test runs now default to disposable local Postgres, and using the hosted dev database for them requires an explicit opt-in (`E2E_HOSTED_DB=1` plus an exact host scope check) - after leaked throwaway databases filled the dev project's storage allowance (#499).

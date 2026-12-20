@@ -1,6 +1,7 @@
 // Boots the API against a fresh, throwaway database and serves the built SPA.
 // Used by Playwright's webServer; the database name is random per run so parallel runs never clash.
 import { spawn } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +27,7 @@ await admin.end();
 
 const url = new URL(adminUrl);
 url.pathname = `/${name}`;
+const testDir = await mkdtemp(path.join(tmpdir(), 'ledger-e2e-'));
 
 const env = {
   ...process.env,
@@ -38,10 +40,10 @@ const env = {
   SESSION_COOKIE_SECURE: 'false',
   ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   WEB_DIST: path.join(root, 'apps/web/dist'),
-  ATTACHMENTS_DIR: path.join(root, `apps/e2e/.attachments${port === '3100' ? '' : '-' + port}`),
+  ATTACHMENTS_DIR: path.join(testDir, 'attachments'),
   LOGIN_RATE_LIMIT_MAX: '1000',
   // #139: backups go to a throwaway directory per server, never into the repository.
-  BACKUP_DIR: path.join(tmpdir(), `ledger-e2e-backups-${name}`),
+  BACKUP_DIR: path.join(testDir, 'backups'),
   // No outbound provider calls during e2e; rates are arranged through PUT /fx/rates.
   FX_FRANKFURTER_ENABLED: 'false',
   FX_ERAPI_ENABLED: 'false',
@@ -101,21 +103,35 @@ const child = process.env.E2E_IMAGE
       { stdio: 'inherit', env },
     );
 
-// Drop the throwaway database once the API is down, so repeated runs do not fill the server.
-const dropDb = async () => {
+// Wait for the child to close before dropping its database and storage, even on test failure.
+const cleanup = async () => {
+  const c = new pg.Client({ connectionString: adminUrl });
   try {
-    const c = new pg.Client({ connectionString: adminUrl });
     await c.connect();
     await c.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
-    await c.end();
-  } catch {
-    // best effort
+  } finally {
+    try {
+      await c.end();
+    } finally {
+      await rm(testDir, { recursive: true, force: true });
+    }
   }
 };
+let stopping = false;
 const shutdown = () => {
+  if (stopping) return;
+  stopping = true;
   child.kill('SIGTERM');
-  setTimeout(() => void dropDb().finally(() => process.exit(0)), 500);
 };
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
-child.on('exit', (code) => void dropDb().finally(() => process.exit(code ?? 0)));
+child.on('error', (error) => console.error(error));
+child.once('close', (code) => {
+  void cleanup().then(
+    () => process.exit(stopping ? 0 : (code ?? 1)),
+    (error) => {
+      console.error('Failed to clean up the disposable Playwright server', error);
+      process.exit(1);
+    },
+  );
+});

@@ -36,6 +36,26 @@ describe('Money', () => {
     expect(formatMoney(money(-5n, 'USD'))).toBe('-0.05');
     expect(formatMoney(money(500n, 'JPY'))).toBe('500');
   });
+  it.each([
+    ['1500', 'JPY', 1500n],
+    ['12.34', 'USD', 1234n],
+    ['12.345', 'KWD', 12345n],
+    ['-12.345', 'KWD', -12345n],
+    ['90071992547409.93', 'USD', 9007199254740993n],
+  ] as const)('round-trips %s %s without losing minor units', (text, currency, minor) => {
+    const parsed = parseMoney(text, currency);
+    expect(parsed.amount).toBe(minor);
+    expect(formatMoney(fromJson(toJson(parsed)))).toBe(text);
+  });
+  it('rejects excess KWD precision and sums ten dimes exactly', () => {
+    expect(() => parseMoney('12.3456', 'KWD')).toThrow(/max 3/);
+    expect(
+      sum(
+        Array.from({ length: 10 }, () => parseMoney('0.10', 'USD')),
+        'USD',
+      ).amount,
+    ).toBe(100n);
+  });
   it('rounds half away from zero', () => {
     expect(divRoundHalfAwayFromZero(5n, 2n)).toBe(3n);
     expect(divRoundHalfAwayFromZero(-5n, 2n)).toBe(-3n);

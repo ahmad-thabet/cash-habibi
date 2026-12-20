@@ -1,5 +1,6 @@
-/**
- * "Today" follows the signed-in user's time zone (set from /me), not UTC: just after midnight in Amman the UTC date is
+import { addDays } from '@cash-habibi/core';
+
+/** * "Today" follows the signed-in user's time zone (set from /me), not UTC: just after midnight in Amman the UTC date is
  * still yesterday, which put new transactions before an account opened the same day (#385).
  */
 let zone: string | undefined;
@@ -21,7 +22,7 @@ const ymd = (ms: number): string =>
 export const today = (): string => ymd(Date.now());
 
 /** N days before today as a YYYY-MM-DD date-input value. */
-export const daysAgo = (n: number): string => ymd(Date.now() - n * 86400000);
+export const daysAgo = (n: number): string => addDays(today(), -n);
 
 /** Display format for dates (#392): the user's choice from Settings, ISO by default. */
 export type DateFmt = 'ymd' | 'dmy' | 'mdy';
