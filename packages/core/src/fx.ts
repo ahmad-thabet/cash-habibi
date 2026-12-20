@@ -31,6 +31,8 @@ export interface RateRow {
   date: string;
   /** Units of currency per 1 USD, scaled by 10^10. USD itself is always 1. */
   perUsd: bigint;
+  /** Optional provider provenance for rates read from persisted data. */
+  source?: string;
 }
 
 /** Rate table: units per 1 USD per day. Lookup is latest on or before the date; never defaults to 1. */

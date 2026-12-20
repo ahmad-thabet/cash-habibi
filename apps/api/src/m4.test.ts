@@ -192,11 +192,7 @@ describe('import: parsing, dedupe, commit, revert', () => {
       '02/03/2026,Coffee,,-1.000',
     ].join('\n');
     const r2 = (await upload(f2, { accountId: acc.id, profileId: profile.id })).json();
-    expect(r2.rows.map((r: { status: string }) => r.status)).toEqual([
-      'warning',
-      'warning',
-      'ok',
-    ]);
+    expect(r2.rows.map((r: { status: string }) => r.status)).toEqual(['warning', 'warning', 'ok']);
   });
 
   it('supports debit/credit columns, inverted signs, skipped preamble rows and semicolons', async () => {
@@ -231,18 +227,60 @@ describe('import: parsing, dedupe, commit, revert', () => {
     expect(r2.rows[0].amount).toBe('-5000');
   });
 
-  it('reads a baseline OFX file', async () => {
-    const ofx =
-      '<OFX><CURDEF>JOD<BANKTRANLIST><STMTTRN><DTPOSTED>20260501<TRNAMT>-7.500<FITID>OFX1<NAME>Pharmacy</STMTTRN></BANKTRANLIST></OFX>';
+  it('preserves OFX minor units, keeps an existing FITID on conflict and reverts only the requested batch', async () => {
+    const kwd = await post(`${API}/accounts`, {
+      name: 'Invented OFX bank',
+      type: 'checking',
+      currency: 'KWD',
+      openingDate: '2027-01-01',
+      openingBalance: '20000',
+    });
     const prof = await post(`${API}/import-profiles`, { name: 'OFX', format: 'ofx', mapping: {} });
-    const res = (await upload(ofx, { accountId: acc.id, profileId: prof.id }, 'a.ofx')).json();
-    expect(res.rows).toEqual([
-      expect.objectContaining({
-        postedDate: '2026-05-01',
-        amount: '-7500',
-        externalId: 'OFX1',
-        status: 'ok',
-      }),
+    const fields = { accountId: kwd.id, profileId: prof.id };
+    const row = (date: string, amount: string, id: string) =>
+      `<STMTTRN><DTPOSTED>${date}<TRNAMT>${amount}<FITID>${id}<NAME>Sample shop</STMTTRN>`;
+    const file = (...rows: string[]) =>
+      `<OFX><CURDEF>KWD<BANKTRANLIST>${rows.join('')}</BANKTRANLIST></OFX>`;
+    const original = file(row('20270105', '-12.345', 'T001'), row('20270106', '1.000', 'T002'));
+    const preview = (await upload(original, fields, 'source.ofx')).json();
+    expect(preview.rows).toMatchObject([
+      { externalId: 'T001', postedDate: '2027-01-05', amount: '-12345', status: 'ok' },
+      { externalId: 'T002', postedDate: '2027-01-06', amount: '1000', status: 'ok' },
+    ]);
+    expect(await post(`${API}/imports/${preview.batch.id}/commit`, undefined, 200)).toMatchObject({
+      imported: 2,
+    });
+    expect((await upload(original, fields, 'source.ofx')).statusCode).toBe(409);
+    const followup = (
+      await upload(
+        file(row('20270105', '-9.999', 'T001'), row('20270107', '2.000', 'T003')),
+        fields,
+        'changed.ofx',
+      )
+    ).json();
+    expect(followup.rows.map((x: { status: string }) => x.status)).toEqual(['duplicate', 'ok']);
+    expect(
+      await post(`${API}/imports/${followup.batch.id}/commit`, { includeWarnings: true }, 200),
+    ).toMatchObject({ imported: 1 });
+    const balance = () => get(`/accounts/${kwd.id}/balance?asOf=2027-01-31`);
+    expect((await balance()).balance).toBe('10655');
+    const rows = (await get(`/transactions?accountId=${kwd.id}`)).items;
+    expect(rows.map((x: { amount: string }) => x.amount)).toContain('-12345');
+    const edited = await c.req(
+      'PATCH',
+      `${API}/transactions/${rows.find((r: { amount: string }) => r.amount === '-12345').id}`,
+      {
+        description: 'Edited synthetic line',
+        status: 'reconciled',
+      },
+    );
+    expect(edited.statusCode, edited.body).toBe(200);
+    expect(await post(`${API}/imports/${preview.batch.id}/revert`, undefined, 200)).toMatchObject({
+      removed: 2,
+    });
+    expect((await balance()).balance).toBe('22000');
+    expect((await get(`/transactions?accountId=${kwd.id}`)).items).toMatchObject([
+      { amount: '2000' },
     ]);
   });
 

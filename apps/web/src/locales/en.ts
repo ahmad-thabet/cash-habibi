@@ -12,7 +12,8 @@ const en = {
   setupIntro: 'Create the owner account. This only works once, on a fresh install.',
   setupToken: 'Setup token',
   setupDoneIntro: 'Setup is already complete.',
-  setupDoneBody: 'This install already has an owner account, so the setup form is closed. Sign in instead.',
+  setupDoneBody:
+    'This install already has an owner account, so the setup form is closed. Sign in instead.',
   setupTokenHint: 'From the server log on first boot, or your SETUP_TOKEN environment variable.',
   createAccount: 'Create account',
   loginTitle: 'Sign in',
@@ -109,7 +110,8 @@ const en = {
   billsTab: 'Bills',
   noBills: 'No bills yet.',
   edit: 'Edit',
-  billDeleteConfirm: 'Delete this bill? Its entries are removed from the people ledger; recorded repayments stay.',
+  billDeleteConfirm:
+    'Delete this bill? Its entries are removed from the people ledger; recorded repayments stay.',
   billRepay: 'Record repayment',
   fromBill: 'From bill: {{title}}',
   noPeople: 'No people yet. Add someone you lend to or borrow from.',
@@ -422,7 +424,8 @@ const en = {
   rulesHint: 'Categorize imported rows automatically. The first matching rule by priority wins.',
   ruleSummary: '{{field}} {{type}} "{{pattern}}" · priority {{priority}} · {{category}}',
   ruleTest: 'Test rule',
-  ruleTestSummary_one: 'One matching transaction (showing {{shown}}) · proposed category: {{category}}',
+  ruleTestSummary_one:
+    'One matching transaction (showing {{shown}}) · proposed category: {{category}}',
   ruleTestSummary_other:
     '{{total}} matching transactions (showing {{shown}}) · proposed category: {{category}}',
   ruleTestSummaryNoCat_one: 'One matching transaction (showing {{shown}})',
@@ -480,7 +483,8 @@ const en = {
   cancel: 'Cancel',
   save: 'Save',
   obTitle: 'Welcome! A 30-second setup',
-  obIntro: 'Pick your language and currencies, create your first account, and optionally add clearly labelled demo data you can remove later in one action.',
+  obIntro:
+    'Pick your language and currencies, create your first account, and optionally add clearly labelled demo data you can remove later in one action.',
   obLanguage: 'Language',
   obBaseCurrency: 'Base currency',
   obCurrencies: 'Currencies you use',
@@ -639,6 +643,8 @@ const en = {
   total: 'Total',
   cashFlowNote: 'Transfers, investment cash legs and adjustments are not counted.',
   spendingBy: 'Spending by',
+  reportEarlierRateNote: 'Some spending totals use earlier exchange rates:',
+  reportRateManual: 'Manual rate',
   other: 'Other',
   g_category: 'category',
   g_month: 'month',
@@ -767,7 +773,8 @@ const en = {
   outlookTotalTitle: 'Total in {{currency}}',
   outlookMissingRates: 'Left out of the total, no exchange rate: {{list}}',
   outlookAssumptionsTitle: 'How this is computed',
-  outlookAssumption_scheduled_exact: 'Scheduled payments are treated as exact amounts on their dates.',
+  outlookAssumption_scheduled_exact:
+    'Scheduled payments are treated as exact amounts on their dates.',
   outlookAssumption_baseline_trailing_window:
     'Typical unscheduled spending comes from the trailing {{days}} days of activity.',
   outlookAssumption_budgets_replace_category_average:
@@ -807,7 +814,8 @@ const en = {
   rolloverUnspent: 'Roll over unspent',
   addBudget: 'Add budget',
   reconciliation: 'Reconciliation',
-  reconNote: 'Check an account against your bank statement: enter the balance the bank shows and a date, and the ledger shows the difference. This is separate from the report tabs and does not change any figures.',
+  reconNote:
+    'Check an account against your bank statement: enter the balance the bank shows and a date, and the ledger shows the difference. This is separate from the report tabs and does not change any figures.',
   bankSays: '{{date}}: bank says {{asserted}}, difference ',
   noAssertion: 'no assertion yet',
   asOf: 'As of',
@@ -908,7 +916,8 @@ const en = {
   privacyHide: 'Hide amounts',
   privacyShow: 'Show amounts',
   screenLock: 'Screen lock',
-  screenLockNote: 'Locks this screen after 15 minutes without input. It hides the app from casual viewing on this device only; it is not account security.',
+  screenLockNote:
+    'Locks this screen after 15 minutes without input. It hides the app from casual viewing on this device only; it is not account security.',
   lockPinNew: 'PIN (4-12 digits)',
   lockPinConfirm: 'Confirm PIN',
   lockPinInvalid: 'Use 4 to 12 digits',
@@ -1259,8 +1268,10 @@ const en = {
   formTabAdvanced: 'Advanced',
   tagsLabel: 'Tags',
   importStatRows: 'Rows',
-  stmtClosingMatch: 'Statement closing balance {{amount}} matches the account balance after this import.',
-  stmtClosingMismatch: 'Statement closing balance {{amount}} does not match the balance after this import ({{expected}}).',
+  stmtClosingMatch:
+    'Statement closing balance {{amount}} matches the account balance after this import.',
+  stmtClosingMismatch:
+    'Statement closing balance {{amount}} does not match the balance after this import ({{expected}}).',
   importStatNew: 'New',
   importStatDup: 'Duplicates',
   importStatWarn: 'Possible duplicates',
