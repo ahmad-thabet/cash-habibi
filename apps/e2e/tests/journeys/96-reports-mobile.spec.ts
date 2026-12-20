@@ -1,5 +1,7 @@
 import { expect, test, type Api } from './fixtures';
 
+const arabicCategory = 'المصروفات المنزلية الشهرية للأسرة والاحتياجات اليومية المتنوعة';
+
 // #484: every reports tab must fit a 360px phone without sideways scrolling, with data present.
 test.describe('reports mobile fit (#484)', () => {
   async function seed(user: { api: Api }, admin: { api: Api }) {
@@ -19,7 +21,20 @@ test.describe('reports mobile fit (#484)', () => {
     });
     await admin.api.put('/fx/rates', { currency: 'EUR', date: '2026-11-01', perUsd: '1.1' });
     await admin.api.put('/fx/rates', { currency: 'EUR', date: '2026-12-01', perUsd: '1.2' });
-    const food = await user.api.post('/categories', { name: 'M484 food', kind: 'expense' });
+    for (const [currency, openingBalance, perUsd] of [
+      ['KWD', '9876543210987', '0.3065'],
+      ['JPY', '987654321098', '150'],
+    ] as const) {
+      await user.api.post('/accounts', {
+        name: `M484 ${currency}`,
+        type: 'checking',
+        currency,
+        openingBalance,
+        openingDate: '2026-11-01',
+      });
+      await admin.api.put('/fx/rates', { currency, date: '2026-11-01', perUsd });
+    }
+    const food = await user.api.post('/categories', { name: arabicCategory, kind: 'expense' });
     const salary = await user.api.post('/categories', { name: 'M484 salary', kind: 'income' });
     await user.api.post('/budgets', {
       categoryId: food.id,
@@ -69,15 +84,36 @@ test.describe('reports mobile fit (#484)', () => {
   ] as const;
 
   for (const tab of tabs) {
-    test(`${tab} fits a 360px phone with data @mobile`, async ({ user, server, app }) => {
+    test(`${tab} fits a 360px Arabic RTL phone with data @mobile`, async ({
+      user,
+      server,
+      app,
+    }, info) => {
+      await user.api.patch('/me', { locale: 'ar' });
       await seed(user, server.admin);
-      await app.goto(`/reports/${tab}?${range}`);
       await app.setViewportSize({ width: 360, height: 800 });
+      await app.goto(`/reports/${tab}?${range}`);
+      await expect(app.locator('html')).toHaveAttribute('dir', 'rtl');
       await app.waitForLoadState('networkidle');
-      await app.screenshot({ path: `test-results/reports-mobile-${tab}.png`, fullPage: true });
-      expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        360,
-      );
+      if (tab === 'net-worth') {
+        const chart = app.locator('svg[role="img"]').first();
+        const ticks = chart.locator('text[dominant-baseline="central"]');
+        await expect(ticks.first()).toBeVisible();
+        const clippedTicks = await ticks.evaluateAll((nodes) =>
+          nodes
+            .filter((node) => {
+              const bounds = node.getBoundingClientRect();
+              const canvas = node.closest('svg')!.getBoundingClientRect();
+              return bounds.left < canvas.left - 1 || bounds.right > canvas.right + 1;
+            })
+            .map((node) => node.textContent),
+        );
+        expect(clippedTicks).toEqual([]);
+      }
+      await app.screenshot({ path: info.outputPath(`reports-mobile-${tab}.png`), fullPage: true });
+      await expect
+        .poll(() => app.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(360);
     });
   }
 });

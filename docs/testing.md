@@ -47,7 +47,9 @@ await d.close();
 ## End to end (`apps/e2e`)
 
 The e2e server starts with `scripts/egress-guard.mjs` preloaded, so it can only reach loopback and the throwaway
-test database. For time-dependent specs set `TEST_CLOCK_CONTROL=true` and use `/__test/clock`. A spec that needs a
+test database. The server under test uses a free loopback port and isolated storage on every run. To run journeys only, set
+`E2E_JOURNEYS_ONLY=1`. A normal failure cleans up that run's database and temporary storage; a hard kill can still
+interrupt cleanup. For time-dependent specs set `TEST_CLOCK_CONTROL=true` and use `/__test/clock`. A spec that needs a
 provider starts a double on loopback and points the setting at it.
 
 README screenshots (`docs/assets/*.png`) are generated, not edited by hand: `pnpm build`, then
