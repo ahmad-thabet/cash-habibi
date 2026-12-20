@@ -1,5 +1,7 @@
 import { ApiError, NetworkError, TimeoutError, createClient, createHttp, type ApiClient } from '@cash-habibi/api-client';
 
+import type { AddFormState, AddRequest } from '../add/add-form';
+import { submitAdd } from '../add/data';
 import type { ServerStore, SessionTokens } from '../lib/servers';
 
 /**
@@ -38,6 +40,11 @@ export type AuthError =
 
 export type AuthResult = { ok: true } | { ok: false; error: AuthError };
 
+type QuickAddDraft = { form: AddFormState; uncertain: boolean };
+type QuickAddSave =
+  | { kind: 'saved' | 'signIn' | 'uncertain' | 'ignored' }
+  | { kind: 'rejected'; message: string };
+
 type Listener = (state: AuthState) => void;
 
 interface NativeTokenResponse {
@@ -48,6 +55,9 @@ interface NativeTokenResponse {
 export class AuthSession {
   state: AuthState = { kind: 'signedOut' };
   private tokens: SessionTokens | null = null;
+  // In memory only, scoped to this server session and the original user ID.
+  private pendingAdd?: { owner: string; draft: QuickAddDraft } | undefined;
+  private savingAdd = false;
   private readonly listeners = new Set<Listener>();
   private readonly http;
   private readonly client;
@@ -77,7 +87,47 @@ export class AuthSession {
     return () => this.listeners.delete(listener);
   }
 
+  get quickAdd(): QuickAddDraft | undefined {
+    return this.state.kind === 'signedIn' && this.pendingAdd?.owner === this.state.user.id
+      ? this.pendingAdd.draft
+      : undefined;
+  }
+
+  rememberQuickAdd(form: AddFormState): void {
+    if (this.state.kind !== 'signedIn' || this.savingAdd || this.quickAdd?.uncertain) return;
+    this.pendingAdd = { owner: this.state.user.id, draft: { form: { ...form }, uncertain: false } };
+  }
+
+  discardQuickAdd(): void {
+    this.pendingAdd = undefined;
+  }
+
+  async submitQuickAdd(request: AddRequest): Promise<QuickAddSave> {
+    const draft = this.quickAdd;
+    if (!draft || this.savingAdd) return { kind: 'ignored' };
+    if (draft.uncertain) return { kind: 'uncertain' };
+    const pending = this.pendingAdd!;
+    this.savingAdd = true;
+    try {
+      await submitAdd(this.api, request);
+      if (this.pendingAdd === pending) this.discardQuickAdd();
+      return { kind: 'saved' };
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401 && this.state.kind === 'signedOut') {
+        return { kind: 'signIn' };
+      }
+      if (err instanceof ApiError && err.status < 500) return { kind: 'rejected', message: err.message };
+      // A missing or failed response cannot tell us whether the server committed the write.
+      // Keep it for review and don't resend it, even after signing in again.
+      if (this.pendingAdd === pending) pending.draft = { ...draft, uncertain: true };
+      return { kind: 'uncertain' };
+    } finally {
+      this.savingAdd = false;
+    }
+  }
+
   private set(state: AuthState): void {
+    if (state.kind === 'signedIn' && this.pendingAdd?.owner !== state.user.id) this.discardQuickAdd();
     this.state = state;
     for (const l of this.listeners) l(state);
   }
@@ -191,6 +241,7 @@ export class AuthSession {
 
   /** Signs out: tells the server (best effort), then wipes tokens and any cached state. */
   async logout(): Promise<void> {
+    this.discardQuickAdd();
     const current = this.tokens;
     if (current) {
       try {

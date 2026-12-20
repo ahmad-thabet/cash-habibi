@@ -1,15 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { ApiError, NetworkError, TimeoutError } from '@cash-habibi/api-client';
-
-import { ACCOUNTS_QUERY_KEY, } from '../src/accounts/query-client';
+import { ACCOUNTS_QUERY_KEY } from '../src/accounts/query-client';
 import { useAccounts } from '../src/accounts/useAccounts';
-import { guardSubmit, validateAddForm, type AddError, type AddKind } from '../src/add/add-form';
-import { submitAdd } from '../src/add/data';
+import { validateAddForm, type AddError, type AddKind } from '../src/add/add-form';
 import { keypadAppend } from '../src/add/keypad';
 import { current } from '../src/auth/manager';
 import { defaultCurrencies } from '@cash-habibi/core';
@@ -60,14 +57,16 @@ export default function AddScreen() {
   const accountsQuery = useAccounts();
   const lookupsQuery = useTransactionLookups();
 
-  const [kind, setKind] = useState<AddKind>('expense');
-  const [amountText, setAmountText] = useState('');
-  const [toAmountText, setToAmountText] = useState('');
-  const [accountId, setAccountId] = useState<string | undefined>();
-  const [toAccountId, setToAccountId] = useState<string | undefined>();
-  const [categoryId, setCategoryId] = useState<string | undefined>();
-  const [date, setDate] = useState(todayLocal());
-  const [note, setNote] = useState('');
+  const recovered = session?.quickAdd;
+  const [kind, setKind] = useState<AddKind>(recovered?.form.kind ?? 'expense');
+  const [amountText, setAmountText] = useState(recovered?.form.amountText ?? '');
+  const [toAmountText, setToAmountText] = useState(recovered?.form.toAmountText ?? '');
+  const [accountId, setAccountId] = useState<string | undefined>(recovered?.form.accountId);
+  const [toAccountId, setToAccountId] = useState<string | undefined>(recovered?.form.toAccountId);
+  const [categoryId, setCategoryId] = useState<string | undefined>(recovered?.form.categoryId);
+  const [date, setDate] = useState(recovered?.form.date ?? todayLocal());
+  const [note, setNote] = useState(recovered?.form.note ?? '');
+  const [uncertain, setUncertain] = useState(recovered?.uncertain ?? false);
   const [errors, setErrors] = useState<AddError[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -86,38 +85,42 @@ export default function AddScreen() {
     return e ? t(ERROR_KEYS[`${e.field}:${e.reason}`] ?? 'validation.amountInvalid') : null;
   };
 
-  const save = useMemo(
-    () =>
-      guardSubmit(async () => {
-        if (!session) return;
-        const v = validateAddForm(
-          { kind, amountText, toAmountText, accountId, toAccountId, categoryId, date, note },
-          accounts,
-        );
-        if (!v.ok) {
-          setErrors(v.errors);
-          return;
-        }
-        setErrors([]);
-        setSaving(true);
-        try {
-          await submitAdd(session.api, v.value);
-          // The lists refetch from the server; nothing optimistic is written locally.
-          await queryClient.invalidateQueries({ queryKey: ['transactions'] });
-          await queryClient.invalidateQueries({ queryKey: ACCOUNTS_QUERY_KEY });
-          router.back();
-        } catch (err) {
-          if (err instanceof NetworkError || err instanceof TimeoutError)
-            setSubmitError(t('add.offline'));
-          else if (err instanceof ApiError)
-            setSubmitError(t('add.failed', { message: err.message }));
-          else throw err;
-        } finally {
-          setSaving(false);
-        }
-      }),
-    [session, kind, amountText, toAmountText, accountId, toAccountId, categoryId, date, note, accounts, queryClient, router, t],
-  );
+  const form = useMemo(() => ({ kind, amountText, toAmountText, accountId, toAccountId, categoryId, date, note }),
+    [kind, amountText, toAmountText, accountId, toAccountId, categoryId, date, note]);
+  useEffect(() => {
+    if (amountText || toAmountText || note || accountId || toAccountId || categoryId || kind !== 'expense') {
+      session?.rememberQuickAdd(form);
+    }
+  }, [session, form, amountText, toAmountText, note, accountId, toAccountId, categoryId, kind]);
+
+  useEffect(() => session?.subscribe((state) => {
+    if (state.kind === 'signedOut') router.replace('/sign-in');
+  }), [session, router]);
+
+  const leave = () => router.dismissTo('/home');
+  const save = async () => {
+    if (!session || saving || uncertain) return;
+    const v = validateAddForm(form, accounts);
+    if (!v.ok) {
+      setErrors(v.errors);
+      return;
+    }
+    setErrors([]);
+    setSubmitError(null);
+    session.rememberQuickAdd(form);
+    setSaving(true);
+    try {
+      const result = await session.submitQuickAdd(v.value);
+      if (result.kind === 'saved') {
+        void queryClient.invalidateQueries({ queryKey: ['transactions'] });
+        void queryClient.invalidateQueries({ queryKey: ACCOUNTS_QUERY_KEY });
+        leave();
+      } else if (result.kind === 'uncertain') setUncertain(true);
+      else if (result.kind === 'rejected') setSubmitError(t('add.failed', { message: result.message }));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   if (!session || session.state.kind !== 'signedIn') return null;
 
@@ -197,7 +200,21 @@ export default function AddScreen() {
         <TextField label={t('add.note')} value={note} onChangeText={setNote} placeholder={t('add.notePlaceholder')} />
 
         {submitError ? <Text style={styles.error}>{submitError}</Text> : null}
-        <Button title={t('add.save')} onPress={() => void save()} loading={saving} />
+        {uncertain ? (
+          <>
+            <Text accessibilityRole="alert" style={styles.error}>{t('add.saveUnconfirmed')}</Text>
+            <Button title={t('add.reviewTransactions')} onPress={() => {
+              void queryClient.invalidateQueries({ queryKey: ['transactions'] });
+              router.push('/transactions');
+            }} />
+          </>
+        ) : (
+          <Button title={t('add.save')} onPress={() => void save()} loading={saving} />
+        )}
+        <Button title={t('add.discardDraft')} disabled={saving} onPress={() => {
+          session.discardQuickAdd();
+          leave();
+        }} />
       </ScrollView>
     </Screen>
   );
